@@ -1,0 +1,67 @@
+{% extends 'qacenter/layout.html' %}
+{% block qa_content %}
+<div class="qa-header-block qa-hero-projects">
+  <div>
+    <div class="qa-breadcrumbs">QA Center / Projetos</div>
+    <h1>Central de testes estilo TestRail</h1>
+    <p class="qa-subtitle">Organize projetos, suítes, casos, execuções, milestones, planos e relatórios de aceite em um único fluxo.</p>
+  </div>
+  <div class="qa-header-actions"><a class="qa-btn qa-btn-primary" href="#createProjectCard">+ Novo projeto</a></div>
+</div>
+
+<div class="qa-grid qa-grid-2-1">
+  <section>
+    <div class="qa-card qa-card-section">
+      <div class="qa-card-title-row"><h2>Projetos de teste</h2><span class="qa-muted-small">{{ projects|length }} projeto(s)</span></div>
+      <div class="qa-project-grid">
+        {% for item in projects %}
+          <a class="qa-project-card" href="{{ url_for('qacenter_v2.project_overview', project_id=item.id) }}">
+            <div class="qa-project-card-title">🧪 {{ item.name }}</div>
+            <div class="qa-project-card-desc">{{ item.description or 'Sem descrição. Use a administração do projeto para detalhar escopo, objetivo e links.' }}</div>
+            <div class="qa-project-card-meta">
+              <span>{{ item.suites_count }} suíte(s)</span><span>{{ item.cases_count }} caso(s)</span><span>{{ item.active_runs_count }} run(s) ativo(s)</span><span>{{ item.active_milestones_count }} milestone(s)</span>
+            </div>
+            <div class="qa-progress-mini"><i style="width: {{ 100 if item.cases_count and not item.my_todos else 35 }}%"></i></div>
+          </a>
+        {% else %}
+          <div class="empty-state"><h3>Nenhum projeto criado</h3><p>Crie um projeto novo ou importe do Planner para começar.</p></div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="qa-card qa-card-section">
+      <div class="qa-card-title-row"><h2>Atividade recente</h2><span>rastreabilidade</span></div>
+      <div class="qa-activity-list">
+        {% for row in activity %}<div class="qa-activity-item"><div class="qa-activity-text"><strong>{{ row.by_user or 'Sistema' }}</strong> {{ row.summary }}</div><div class="qa-activity-date">{{ row.created_at }}</div></div>{% else %}<div class="qa-empty-inline">Sem atividade recente.</div>{% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <aside class="qa-right-column">
+    <div class="qa-card qa-card-section" id="createProjectCard">
+      <div class="qa-card-title-row"><h2>Criar projeto</h2></div>
+      <form method="post" action="{{ url_for('qacenter_v2.create_project') }}" class="qa-form qa-form-stack">
+        <label>Nome *</label><input name="name" required placeholder="Ex: Rastreabilidade PIN - Fase 2">
+        <label>Descrição</label><textarea name="description" rows="3" placeholder="Objetivo, escopo e observações do teste"></textarea>
+        <label>Modo do projeto</label><select name="mode"><option value="single_suite">Suíte única</option><option value="multiple_suites" selected>Múltiplas suítes</option><option value="baseline">Baseline</option></select>
+        <label>Dono/responsável</label><input name="owner_name" value="{{ current_user.name or current_user.username }}">
+        <label>URL de referência</label><input name="reference_url" placeholder="Link da demanda, planner ou documento">
+        <button class="qa-btn qa-btn-primary">Criar projeto</button>
+      </form>
+    </div>
+
+    <div class="qa-card qa-card-section">
+      <div class="qa-card-title-row"><h2>Importar do Planner</h2></div>
+      <form method="post" action="{{ url_for('qacenter_v2.import_planner_project') }}" class="qa-form qa-form-stack">
+        <label>Projeto do Planner QA</label><select name="planner_project_id">{% for row in planner_rows %}<option value="{{ row.id }}">{{ row.name }}</option>{% endfor %}</select>
+        <button class="qa-btn qa-btn-secondary">Vincular/importar</button>
+      </form>
+    </div>
+
+    <div class="qa-card qa-card-section">
+      <div class="qa-card-title-row"><h2>Minhas pendências</h2></div>
+      <div class="qa-todo-list">{% for row in todos %}<a class="qa-todo-item" href="{{ url_for('qacenter_v2.project_runs', project_id=row.project_id) }}"><div class="qa-status-pill status-{{ row.status|lower|replace(' ','_') }}">{{ row.status|pretty_status }}</div><div><strong>{{ row.case_code }}</strong> — {{ row.case_title }}<div class="qa-muted-small">{{ row.project_name }} · {{ row.run_name }}</div></div></a>{% else %}<div class="qa-empty-inline">Nenhum teste atribuído em aberto.</div>{% endfor %}</div>
+    </div>
+  </aside>
+</div>
+{% endblock %}

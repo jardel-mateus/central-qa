@@ -1,0 +1,160 @@
+{% extends 'qacenter/layout.html' %}
+{% block qa_content %}
+<div class="qa-header-block">
+  <div>
+    <div class="qa-breadcrumbs"><a href="{{ url_for('qacenter_v2.projects') }}">Dashboard</a> &gt; <a href="{{ url_for('qacenter_v2.project_overview', project_id=case.project_id) }}">{{ case.project_name }}</a> &gt; <a href="{{ url_for('qacenter_v2.repository', project_id=case.project_id, suite_id=case.suite_id) }}">{{ case.suite_name }}</a> &gt; {{ case.case_code }}</div>
+    <h1>{{ case.case_code }} — {{ case.title }}</h1>
+    <p class="qa-subtitle">{{ case.section_name or 'No section' }} · {{ case.test_type|title }} · {{ case.priority|title }}</p>
+  </div>
+  <div class="qa-header-actions">
+    <form method="post" action="{{ url_for('qacenter_v2.favorite_case', case_id=case.id) }}"><button class="qa-btn qa-btn-secondary">{% if case.is_favorite %}★ Favorited{% else %}☆ Favorite{% endif %}</button></form>
+    <form method="post" action="{{ url_for('qacenter_v2.clone_case', case_id=case.id) }}"><button class="qa-btn qa-btn-secondary">Copy</button></form>
+    <form method="post" action="{{ url_for('qacenter_v2.delete_case', case_id=case.id) }}" onsubmit="return confirm('Excluir este caso?');"><button class="qa-btn qa-btn-danger">Delete</button></form>
+  </div>
+</div>
+
+<div class="qa-grid qa-grid-2-1">
+  <section>
+    <div class="qa-card qa-card-section">
+      <div class="qa-card-title-row"><h2>Details</h2></div>
+      <div class="qa-case-meta-grid">
+        <div><span>Template</span><strong>{{ case.template_kind|title }}</strong></div>
+        <div><span>Type</span><strong>{{ case.test_type|title }}</strong></div>
+        <div><span>Priority</span><strong>{{ case.priority|title }}</strong></div>
+        <div><span>Estimate</span><strong>{{ case.estimate or '—' }}</strong></div>
+        <div><span>References</span><strong>{{ case.refs or '—' }}</strong></div>
+        <div><span>Automation</span><strong>{{ case.automation_status or '—' }}</strong></div>
+      </div>
+      <div class="qa-detail-block"><h3>Preconditions</h3><div>{{ case.preconditions or '—' }}</div></div>
+      {% if steps %}
+      <div class="qa-detail-block">
+        <h3>Steps</h3>
+        <table class="qa-table">
+          <thead><tr><th>#</th><th>Step</th><th>Expected Result</th></tr></thead>
+          <tbody>
+            {% for step in steps %}
+              <tr><td>{{ loop.index }}</td><td>{{ step.action }}</td><td>{{ step.expected }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+      <div class="qa-detail-block"><h3>Expected Result</h3><div>{{ case.expected_result or '—' }}</div></div>
+      {% if case.description_html %}<div class="qa-detail-block"><h3>Description</h3><div>{{ case.description_html }}</div></div>{% endif %}
+    </div>
+
+    <div class="qa-card qa-card-section">
+      <div class="qa-card-title-row"><h2>History</h2></div>
+      <div class="qa-activity-list">
+        {% for row in history %}
+          <div class="qa-activity-item">
+            <div class="qa-activity-text"><strong>{{ row.by_user or 'Sistema' }}</strong> — {{ row.details }}</div>
+            <div class="qa-activity-date">{{ row.created_at }}</div>
+          </div>
+        {% else %}
+          <div class="qa-empty-inline">Sem histórico.</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="qa-card qa-card-section">
+      <div class="qa-card-title-row"><h2>Results</h2></div>
+      <table class="qa-table">
+        <thead><tr><th>Date</th><th>Run</th><th>Status</th><th>Executed By</th><th>Comment</th></tr></thead>
+        <tbody>
+          {% for row in latest_results %}
+            <tr>
+              <td>{{ row.created_at }}</td>
+              <td><a href="{{ url_for('qacenter_v2.run_detail', run_id=row.run_id) }}">{{ row.run_name }}</a></td>
+              <td><span class="qa-status-pill status-{{ row.status }}">{{ row.status|pretty_status }}</span></td>
+              <td>{{ row.created_by or '—' }}</td>
+              <td>{{ row.comment or '—' }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5"><div class="qa-empty-inline">Nenhum resultado ainda.</div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <aside class="qa-right-column">
+    <div class="qa-card qa-card-section">
+      <div class="qa-card-title-row"><h2>Edit Case</h2></div>
+      <form method="post" action="{{ url_for('qacenter_v2.update_case', case_id=case.id) }}" class="qa-form qa-form-stack">
+        <label>Title *</label>
+        <input name="title" value="{{ case.title }}" required>
+        <label>Suite</label>
+        <select name="suite_id">
+          {% for row in suites %}<option value="{{ row.id }}" {% if row.id == case.suite_id %}selected{% endif %}>{{ row.name }}</option>{% endfor %}
+        </select>
+        <label>Section</label>
+        <select name="section_id">
+          <option value="">No section</option>
+          {% for row in sections %}<option value="{{ row.id }}" {% if row.id == case.section_id %}selected{% endif %}>{{ row.suite_name }} / {{ row.name }}</option>{% endfor %}
+        </select>
+        <label>Template</label>
+        <select name="template_kind">
+          <option value="steps" {% if case.template_kind=='steps' %}selected{% endif %}>Test Case (Steps)</option>
+          <option value="text" {% if case.template_kind=='text' %}selected{% endif %}>Test Case (Text)</option>
+          <option value="exploratory" {% if case.template_kind=='exploratory' %}selected{% endif %}>Exploratory Session</option>
+        </select>
+        <label>Type</label>
+        <select name="test_type">{% for val in ['functional','regression','smoke','integration','performance','usability','accessibility','security','other'] %}<option value="{{ val }}" {% if case.test_type==val %}selected{% endif %}>{{ val|title }}</option>{% endfor %}</select>
+        <label>Priority</label>
+        <select name="priority">{% for val in ['critical','high','medium','low'] %}<option value="{{ val }}" {% if case.priority==val %}selected{% endif %}>{{ val|title }}</option>{% endfor %}</select>
+        <label>Estimate</label><input name="estimate" value="{{ case.estimate or '' }}">
+        <label>References</label><input name="refs" value="{{ case.refs or '' }}">
+        <label>Automation</label><input name="automation_status" value="{{ case.automation_status or '' }}">
+        <label>Preconditions</label><textarea name="preconditions" rows="3">{{ case.preconditions or '' }}</textarea>
+        <div class="qa-steps-builder" data-steps-builder>
+          <div class="qa-steps-header">Steps</div>
+          {% if steps %}
+            {% for step in steps %}
+              <div class="qa-step-row"><input name="step_action[]" value="{{ step.action }}"><input name="step_expected[]" value="{{ step.expected }}"></div>
+            {% endfor %}
+          {% else %}
+            <div class="qa-step-row"><input name="step_action[]"><input name="step_expected[]"></div>
+          {% endif %}
+          <button type="button" class="qa-btn qa-btn-secondary qa-btn-small" data-add-step>+ Add Step</button>
+        </div>
+        <label>Expected Result</label><textarea name="expected_result" rows="3">{{ case.expected_result or '' }}</textarea>
+        <label>Description</label><textarea name="description_html" rows="3">{{ case.description_html or '' }}</textarea>
+        <button class="qa-btn qa-btn-primary">Save Changes</button>
+      </form>
+    </div>
+
+    <div class="qa-card qa-card-section">
+      <div class="qa-card-title-row"><h2>Attachments</h2></div>
+      <form method="post" action="{{ url_for('qacenter_v2.upload_case_attachment', case_id=case.id) }}" enctype="multipart/form-data" class="qa-form qa-form-stack">
+        <input type="file" name="attachment">
+        <button class="qa-btn qa-btn-secondary">Upload</button>
+      </form>
+      <div class="qa-list-stack">
+        {% for row in attachments %}
+          <a class="qa-list-line" href="{{ url_for('qacenter_v2.case_attachment_download', attachment_id=row.id) }}">{{ row.file_name }}</a>
+        {% else %}
+          <div class="qa-empty-inline">Nenhum anexo.</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="qa-card qa-card-section">
+      <div class="qa-card-title-row"><h2>Linked Cases</h2></div>
+      <form method="post" action="{{ url_for('qacenter_v2.link_case', case_id=case.id) }}" class="qa-form qa-form-stack">
+        <select name="related_case_id">
+          {% for row in related_options %}<option value="{{ row.id }}">{{ row.case_code }} — {{ row.title }}</option>{% endfor %}
+        </select>
+        <button class="qa-btn qa-btn-secondary">Link Case</button>
+      </form>
+      <div class="qa-list-stack">
+        {% for row in linked %}
+          <a class="qa-list-line" href="{{ url_for('qacenter_v2.case_detail', case_id=row.id) }}">{{ row.case_code }} — {{ row.title }}</a>
+        {% else %}
+          <div class="qa-empty-inline">Nenhum case relacionado.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}

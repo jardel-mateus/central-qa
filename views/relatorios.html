@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Relatórios | Central QA{% endblock %}
+{% block page_title %}Relatórios e Memoriais{% endblock %}
+{% block conteudo %}
+<div class="v8-page v8-reports" data-module="Relatórios">
+  <section class="v8-hero">
+    <div>
+      <div class="v8-eyebrow">Relatórios • dados reais</div>
+      <h1>Relatórios com filtros</h1>
+      <p>Gere status report, memorial de testes e visão executiva usando Planner, Indicadores e QA Center.</p>
+    </div>
+    <div class="v8-hero-actions"><button class="v8-btn ghost" id="btnReportRefresh">🔄 Recarregar projetos</button><button class="v8-btn primary" id="btnReportGenerate">📘 Gerar relatório</button></div>
+  </section>
+
+  <section class="v8-filter-card">
+    <label><span>Projeto</span><select id="reportProject" class="v8-input"><option value="">Carregando...</option></select></label>
+    <label><span>Tipo de relatório</span><select id="reportMode" class="v8-input"><option value="status_report">Status report técnico</option><option value="memorial">Memorial executivo com IA</option></select></label>
+    <label><span>Status</span><select id="reportStatus" class="v8-input"><option value="">Todos</option><option value="pass">Aprovados</option><option value="fail">Falhas</option><option value="blocked">Bloqueados</option><option value="retest">Reteste</option><option value="untested">Não iniciados</option></select></label>
+    <label><span>Módulo</span><input id="reportModule" class="v8-input" placeholder="Ex: Login, Coleta, QMS"></label>
+    <label><span>Busca</span><input id="reportSearch" class="v8-input" placeholder="ID, título, executor..."></label>
+  </section>
+
+  <section class="v9-report-shortcuts"><button class="v8-btn ghost" data-report-template="status">Status report GP</button><button class="v8-btn ghost" data-report-template="memorial">Memorial de aceite</button><button class="v8-btn ghost" data-report-template="pendencias">Pendências e riscos</button><button class="v8-btn ghost" data-report-template="teams">Mensagem Teams</button></section>
+
+  <section class="v8-kpi-grid compact">
+    <article class="v8-kpi"><span>Total</span><strong id="rTotal">0</strong><small>casos/registros</small></article>
+    <article class="v8-kpi"><span>Pass</span><strong id="rPass">0</strong><small>aprovados</small></article>
+    <article class="v8-kpi danger"><span>Falhas</span><strong id="rFail">0</strong><small>falha/reteste</small></article>
+    <article class="v8-kpi warn"><span>Bloqueados</span><strong id="rBlocked">0</strong><small>impedimentos</small></article>
+    <article class="v8-kpi"><span>Qualidade</span><strong id="rQuality">0%</strong><small>pass ÷ total</small></article>
+    <article class="v8-kpi"><span>Execução</span><strong id="rProgress">0%</strong><small>progresso</small></article>
+  </section>
+
+  <section class="v8-grid-2 wide-left">
+    <div class="v8-col">
+      <article class="v8-card">
+        <div class="v8-card-head"><h2>Distribuição</h2><span>status filtrados</span></div>
+        <div class="v8-chart"><canvas id="reportStatusChart"></canvas></div>
+      </article>
+      <article class="v8-card">
+        <div class="v8-card-head"><h2>Validações por módulo</h2><span>progresso e falhas</span></div>
+        <div id="reportModules" class="v8-stack-list"></div>
+      </article>
+      <article class="v8-card">
+        <div class="v8-card-head"><h2>Casos / execuções</h2><span id="reportRowsCount">0 registros</span></div>
+        <div class="v8-table-wrap"><table class="v8-table"><thead><tr><th>ID</th><th>Título</th><th>Status</th><th>Módulo</th><th>Executor</th><th>Data</th></tr></thead><tbody id="reportRows"><tr><td colspan="6">Selecione um projeto.</td></tr></tbody></table></div>
+      </article>
+    </div>
+    <aside class="v8-col">
+      <article class="v8-card report-output">
+        <div class="v8-card-head"><h2>Memorial gerado</h2><span>copiar/exportar</span></div>
+        <pre id="reportMemorial" class="v8-pre">Selecione um projeto e clique em gerar.</pre>
+        <div class="v8-actions-row"><button class="v8-btn ghost" id="btnReportCopy">Copiar</button><button class="v8-btn ghost" id="btnReportExport">Exportar .md</button><button class="v8-btn ghost" onclick="window.print()">Imprimir/PDF</button></div>
+      </article>
+      <article class="v8-card danger-soft"><div class="v8-card-head"><h2>Riscos encontrados</h2><span>Planner + QA</span></div><div id="reportRisks" class="v8-critical-list"></div></article>
+      <article class="v8-card"><div class="v8-card-head"><h2>Responsáveis</h2><span>itens do Planner</span></div><div id="reportOwners" class="v8-stack-list"></div></article>
+    </aside>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/v8-relatorios.js" defer></script><script src="/static/js/v9-relatorios.js" defer></script><script src="/static/js/v13-relatorios.js" defer></script>{% endblock %}

@@ -1,0 +1,45 @@
+{% extends 'qacenter/layout.html' %}
+{% block qa_content %}
+<div class="qa-header-block">
+  <div>
+    <div class="qa-breadcrumbs"><a href="{{ url_for('qacenter_v2.project_overview', project_id=project.id) }}">{{ project.name }}</a> &gt; Administration</div>
+    <h1>Administration</h1>
+    <p class="qa-subtitle">Membros, campos customizados, statuses, templates e configurações.</p>
+  </div>
+</div>
+
+<div class="qa-admin-grid">
+  <section class="qa-card qa-card-section">
+    <div class="qa-card-title-row"><h2>Members</h2></div>
+    <table class="qa-table"><thead><tr><th>Name</th><th>Email</th><th>Role</th></tr></thead><tbody>{% for row in members %}<tr><td>{{ row.user_name }}</td><td>{{ row.user_email or '—' }}</td><td>{{ row.role }}</td></tr>{% else %}<tr><td colspan="3"><div class="qa-empty-inline">Nenhum membro.</div></td></tr>{% endfor %}</tbody></table>
+    <form method="post" action="{{ url_for('qacenter_v2.add_member', project_id=project.id) }}" class="qa-form qa-form-inline-grid"><input name="user_name" placeholder="User name" required><input name="user_email" placeholder="Email"><select name="role"><option>project_admin</option><option>lead</option><option>designer</option><option>tester</option><option>viewer</option></select><button class="qa-btn qa-btn-secondary">Add</button></form>
+  </section>
+
+  <section class="qa-card qa-card-section">
+    <div class="qa-card-title-row"><h2>Custom Fields</h2></div>
+    <table class="qa-table"><thead><tr><th>Name</th><th>Key</th><th>Type</th><th>Scope</th></tr></thead><tbody>{% for row in field_rows %}<tr><td>{{ row.name }}</td><td>{{ row.field_key }}</td><td>{{ row.field_type }}</td><td>{{ row.scope }}</td></tr>{% else %}<tr><td colspan="4"><div class="qa-empty-inline">Sem campos.</div></td></tr>{% endfor %}</tbody></table>
+    <form method="post" action="{{ url_for('qacenter_v2.add_field', project_id=project.id) }}" class="qa-form qa-form-inline-grid"><input name="name" placeholder="Name" required><input name="field_key" placeholder="field_key" required><select name="field_type"><option>text</option><option>number</option><option>checkbox</option><option>dropdown</option><option>date</option><option>url</option><option>multi_select</option><option>user</option></select><button class="qa-btn qa-btn-secondary">Add</button></form>
+  </section>
+
+  <section class="qa-card qa-card-section">
+    <div class="qa-card-title-row"><h2>Custom Statuses</h2></div>
+    <table class="qa-table"><thead><tr><th>Name</th><th>Abbr</th><th>Color</th><th>Bucket</th></tr></thead><tbody>{% for row in statuses %}<tr><td>{{ row.name }}</td><td>{{ row.abbr }}</td><td><span class="qa-dot" style="background:{{ row.color }}"></span> {{ row.color }}</td><td>{{ row.bucket }}</td></tr>{% else %}<tr><td colspan="4"><div class="qa-empty-inline">Sem statuses.</div></td></tr>{% endfor %}</tbody></table>
+    <form method="post" action="{{ url_for('qacenter_v2.add_status', project_id=project.id) }}" class="qa-form qa-form-inline-grid"><input name="name" placeholder="Name" required><input name="abbr" placeholder="ABR" required><input name="color" value="#1F73B7"><button class="qa-btn qa-btn-secondary">Add</button></form>
+  </section>
+
+  <section class="qa-card qa-card-section">
+    <div class="qa-card-title-row"><h2>Templates</h2></div>
+    <table class="qa-table"><thead><tr><th>Name</th><th>Kind</th></tr></thead><tbody>{% for row in templates %}<tr><td>{{ row.name }}</td><td>{{ row.kind }}</td></tr>{% else %}<tr><td colspan="2"><div class="qa-empty-inline">Sem templates.</div></td></tr>{% endfor %}</tbody></table>
+    <form method="post" action="{{ url_for('qacenter_v2.add_template', project_id=project.id) }}" class="qa-form qa-form-inline-grid"><input name="name" placeholder="Name" required><select name="kind"><option>steps</option><option>text</option><option>exploratory</option></select><button class="qa-btn qa-btn-secondary">Add</button></form>
+  </section>
+
+  <section class="qa-card qa-card-section qa-admin-wide">
+    <div class="qa-card-title-row"><h2>Configurations</h2></div>
+    <table class="qa-table"><thead><tr><th>Group</th><th>Configuration</th></tr></thead><tbody>{% for row in configurations %}<tr><td>{{ row.group_name }}</td><td>{{ row.name }}</td></tr>{% else %}<tr><td colspan="2"><div class="qa-empty-inline">Sem configurações.</div></td></tr>{% endfor %}</tbody></table>
+    <div class="qa-grid qa-grid-2">
+      <form method="post" action="{{ url_for('qacenter_v2.add_config_group', project_id=project.id) }}" class="qa-form qa-form-inline-grid"><input name="name" placeholder="New group" required><button class="qa-btn qa-btn-secondary">Add Group</button></form>
+      <form method="post" action="{{ url_for('qacenter_v2.add_config', group_id=config_groups[0].id if config_groups else 0) }}" class="qa-form qa-form-inline-grid"><select name="group_id_visual" disabled>{% for row in config_groups %}<option>{{ row.name }}</option>{% endfor %}</select><input name="name" placeholder="New config" required><button class="qa-btn qa-btn-secondary">Add Config to first group</button></form>
+    </div>
+  </section>
+</div>
+{% endblock %}

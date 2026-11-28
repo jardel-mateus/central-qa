@@ -1,0 +1,9 @@
+{
+  "provider": "jan",
+  "model": "llama-3.1-8b-instruct",
+  "temp": 0.7,
+  "max_tokens": 2000,
+  "endpoint": "http://localhost:1337",
+  "system_prompt": "Você é um assistente avançado de QA.",
+  "openai_key": ""
+}

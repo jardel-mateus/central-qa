@@ -1,0 +1,6 @@
+{
+    "provider": "pollinations",
+    "model": "openai-fast",
+    "temp": "0.7",
+    "hf_key": ""
+}

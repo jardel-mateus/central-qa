@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block conteudo %}
+<link rel="stylesheet" href="{{ url_for('qacenter_v2.static', filename='qacenter/style.css') }}">
+<div class="qa-page">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="qa-toast-stack">
+        {% for category, message in messages %}
+          <div class="qa-toast qa-toast-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <div class="qa-topbar">
+    <div class="qa-topbar-left">
+      <div class="qa-brand">QA Center</div>
+      {% if project %}
+      <a class="qa-project-pill" href="{{ url_for('qacenter_v2.project_overview', project_id=project.id) }}">{{ project.name }}</a>
+      {% endif %}
+    </div>
+    <div class="qa-topbar-actions">
+      <a class="qa-btn qa-btn-secondary" href="{{ url_for('qacenter_v2.projects') }}">Projetos</a>
+      {% if project %}
+        <a class="qa-btn qa-btn-secondary" href="{{ url_for('qacenter_v2.repository', project_id=project.id) }}">+ Adicionar / Gerenciar</a>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if project %}
+  <div class="qa-shell qa-shell-with-nav">
+    <aside class="qa-project-nav">
+      <div class="qa-side-title">{{ project.name }}</div>
+      <nav class="qa-side-links">
+        {% for key, label, href in tabs %}
+          <a href="{{ href }}" class="qa-side-link {% if active_tab == key %}is-active{% endif %}">{{ label }}</a>
+        {% endfor %}
+      </nav>
+    </aside>
+    <section class="qa-content-area">
+  {% else %}
+  <div class="qa-shell">
+  {% endif %}
+
+      {% block qa_content %}{% endblock %}
+
+  {% if project %}
+    </section>
+  </div>
+  {% else %}
+  </div>
+  {% endif %}
+</div>
+<script src="{{ url_for('qacenter_v2.static', filename='qacenter/app.js') }}"></script>
+{% endblock %}

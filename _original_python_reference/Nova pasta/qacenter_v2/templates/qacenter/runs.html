@@ -1,0 +1,66 @@
+{% extends 'qacenter/layout.html' %}
+{% block qa_content %}
+<div class="qa-header-block">
+  <div>
+    <div class="qa-breadcrumbs"><a href="{{ url_for('qacenter_v2.projects') }}">Dashboard</a> &gt; <a href="{{ url_for('qacenter_v2.project_overview', project_id=project.id) }}">{{ project.name }}</a> &gt; Test Runs &amp; Results</div>
+    <h1>Test Runs &amp; Results</h1>
+    <p class="qa-subtitle">Runs ativos, fechados e criação rápida de novas execuções.</p>
+  </div>
+</div>
+
+<div class="qa-grid qa-grid-2-1">
+  <section>
+    <div class="qa-card qa-card-section">
+      <div class="qa-tabs-inline">
+        <a href="{{ url_for('qacenter_v2.project_runs', project_id=project.id, tab='active') }}" class="{% if tab=='active' %}is-active{% endif %}">Active Runs</a>
+        <a href="{{ url_for('qacenter_v2.project_runs', project_id=project.id, tab='closed') }}" class="{% if tab=='closed' %}is-active{% endif %}">Closed Runs</a>
+        <a href="{{ url_for('qacenter_v2.project_plans', project_id=project.id) }}">Test Plans</a>
+      </div>
+      <table class="qa-table">
+        <thead><tr><th>Run</th><th>Milestone</th><th>Assigned</th><th>Progress</th><th>Dates</th></tr></thead>
+        <tbody>
+          {% for run in (active_runs if tab != 'closed' else closed_runs) %}
+            <tr onclick="window.location='{{ url_for('qacenter_v2.run_detail', run_id=run.id) }}'">
+              <td>
+                <a href="{{ url_for('qacenter_v2.run_detail', run_id=run.id) }}">{{ run.name }}</a>
+                <div class="qa-muted-small">{{ run.suite_name or 'No suite' }}</div>
+              </td>
+              <td>{{ run.milestone_name or '—' }}</td>
+              <td>{{ run.owner_name or '—' }}</td>
+              <td>
+                <div class="qa-progress">{% for seg in run.segments %}<span style="width:{{ seg.pct or 0 }}%;background:{{ seg.color }}"></span>{% endfor %}</div>
+                <div class="qa-muted-small">{{ run.completion_pct }}%</div>
+              </td>
+              <td>{{ run.start_date or '—' }} → {{ run.due_date or '—' }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5"><div class="qa-empty-inline">Nenhum run nesta lista.</div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <aside class="qa-right-column">
+    <div class="qa-card qa-card-section">
+      <div class="qa-card-title-row"><h2>Create Test Run</h2></div>
+      <form method="post" action="{{ url_for('qacenter_v2.create_run', project_id=project.id) }}" class="qa-form qa-form-stack">
+        <label>Name *</label><input name="name" required>
+        <label>Suite</label>
+        <select name="suite_id">{% for row in suites %}<option value="{{ row.id }}">{{ row.name }}</option>{% endfor %}</select>
+        <label>Milestone</label>
+        <select name="milestone_id"><option value="">— None —</option>{% for row in milestones %}<option value="{{ row.id }}">{{ row.name }}</option>{% endfor %}</select>
+        <label>Assigned To</label><input name="assigned_to" value="{{ current_user.name or current_user.username }}">
+        <label>Description</label><textarea name="description" rows="3"></textarea>
+        <label>References</label><input name="refs">
+        <label>Configuration Label</label><input name="config_label" placeholder="Chrome / Windows 10">
+        <label>Include Cases</label>
+        <select name="selection_mode"><option value="all">All cases in suite</option><option value="section">Only selected section</option></select>
+        <label>Share public page</label>
+        <label class="qa-check"><input type="checkbox" name="share_enabled"> Enable public link</label>
+        <button class="qa-btn qa-btn-primary">Add Test Run</button>
+      </form>
+    </div>
+  </aside>
+</div>
+{% endblock %}

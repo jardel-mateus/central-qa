@@ -1,0 +1,43 @@
+<div class="qa-module-header mb-6">
+  <div>
+    <div class="qa-eyebrow">Central QA</div>
+    <div class="qa-module-title">QA Center</div>
+  </div>
+  <nav class="qa-topnav" aria-label="Navegacao do QA Center">
+    <a href="/qa_center" class="qa-tab {% if request.endpoint == 'qa_center' %}active{% endif %}">Visao geral</a>
+    <a href="/qa_center/catalog" class="qa-tab {% if request.endpoint == 'qa_center_catalog' %}active{% endif %}">Cadastros</a>
+    <a href="/qa_center/plans" class="qa-tab {% if request.endpoint == 'qa_center_plans' %}active{% endif %}">Planos</a>
+    <a href="/qa_center/cases" class="qa-tab {% if request.endpoint == 'qa_center_cases' %}active{% endif %}">Casos</a>
+    <a href="/qa_center/runs" class="qa-tab {% if request.endpoint in ['qa_center_runs','qa_center_run_detail'] %}active{% endif %}">Ciclos</a>
+    <a href="/qa_center/executions" class="qa-tab {% if request.endpoint == 'qa_center_executions' %}active{% endif %}">Resultados</a>
+    <a href="/qa_center/bugs" class="qa-tab {% if request.endpoint == 'qa_center_bugs' %}active{% endif %}">Defeitos</a>
+    <a href="/qa_center/reports" class="qa-tab {% if request.endpoint == 'qa_center_reports' %}active{% endif %}">Relatorios</a>
+  </nav>
+</div>
+<style>
+.qa-module-header{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;padding:18px;border:1px solid rgba(148,163,184,.18);border-radius:18px;background:linear-gradient(135deg,rgba(15,23,42,.96),rgba(6,78,59,.28));box-shadow:0 18px 45px rgba(2,6,23,.28)}
+.qa-eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:#7dd3fc;font-weight:800}
+.qa-module-title{font-size:24px;line-height:1.15;font-weight:900;color:#f8fafc}
+.qa-topnav{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.qa-tab{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:9px 13px;border-radius:999px;border:1px solid rgba(148,163,184,.20);background:rgba(15,23,42,.72);color:#cbd5e1;font-size:13px;font-weight:800;transition:background .18s,border-color .18s,color .18s,transform .18s;white-space:nowrap}
+.qa-tab:hover{border-color:rgba(45,212,191,.55);color:#fff;background:rgba(15,118,110,.22);transform:translateY(-1px)}
+.qa-tab.active{background:linear-gradient(135deg,#10b981,#0ea5e9);border-color:transparent;color:#02111d;box-shadow:0 10px 26px rgba(14,165,233,.22)}
+.qa-card{background:linear-gradient(180deg,rgba(15,23,42,.96),rgba(15,23,42,.88));border:1px solid rgba(148,163,184,.18);border-radius:16px;padding:18px;box-shadow:0 16px 36px rgba(2,6,23,.24)}
+.qa-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;background:#10b981;color:#03131f;padding:10px 14px;border-radius:12px;font-weight:900;border:none;cursor:pointer;transition:background .18s,transform .18s,box-shadow .18s;white-space:nowrap}
+.qa-btn:hover{background:#34d399;transform:translateY(-1px);box-shadow:0 12px 24px rgba(16,185,129,.18)}
+.qa-btn.secondary{background:#1e293b;color:#e2e8f0;border:1px solid rgba(148,163,184,.18)}
+.qa-btn.secondary:hover{background:#334155;box-shadow:none}
+.qa-btn.blue{background:#0ea5e9;color:#02111d}.qa-btn.blue:hover{background:#38bdf8}
+.qa-input,.qa-select,.qa-textarea{width:100%;min-height:42px;background:#020617;border:1px solid rgba(148,163,184,.24);border-radius:12px;padding:10px 12px;color:#e5e7eb;outline:none}
+.qa-input:focus,.qa-select:focus,.qa-textarea:focus{border-color:#22d3ee;box-shadow:0 0 0 3px rgba(34,211,238,.12)}
+.qa-textarea{min-height:112px;resize:vertical}
+.qa-label{display:block;font-size:11px;color:#94a3b8;margin-bottom:6px;font-weight:900;text-transform:uppercase;letter-spacing:.06em}
+.qa-table{width:100%;border-collapse:collapse}.qa-table th,.qa-table td{padding:13px 10px;border-bottom:1px solid rgba(148,163,184,.13);text-align:left;vertical-align:top}.qa-table th{font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em}.qa-table tbody tr:hover{background:rgba(45,212,191,.04)}
+.qa-pill{display:inline-flex;align-items:center;min-height:24px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:800;border:1px solid rgba(148,163,184,.22);background:#0f172a;color:#cbd5e1}
+.qa-grid{display:grid;gap:18px}.qa-grid.cols-5{grid-template-columns:repeat(5,minmax(0,1fr))}.qa-grid.cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.qa-grid.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.qa-grid.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.qa-flow-step{display:flex;gap:12px;align-items:flex-start;padding:14px;border:1px solid rgba(148,163,184,.18);border-radius:14px;background:#020617;color:inherit}
+.qa-flow-step:hover{border-color:rgba(45,212,191,.42);background:rgba(15,23,42,.92)}
+.qa-flow-step b{display:inline-flex;min-width:30px;width:30px;height:30px;align-items:center;justify-content:center;border-radius:999px;background:rgba(45,212,191,.14);color:#67e8f9}
+@media (max-width:1200px){.qa-module-header{align-items:flex-start;flex-direction:column}.qa-topnav{justify-content:flex-start}.qa-grid.cols-5,.qa-grid.cols-4,.qa-grid.cols-3,.qa-grid.cols-2{grid-template-columns:1fr}}
+@media (max-width:640px){.qa-module-header{padding:14px}.qa-tab{width:100%;justify-content:flex-start}.qa-topnav{width:100%}.qa-btn{width:100%}}
+</style>

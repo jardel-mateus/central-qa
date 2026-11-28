@@ -1,0 +1,5 @@
+(function(){
+  const $=id=>document.getElementById(id); const esc=v=>window.CentralQAV9?.esc?window.CentralQAV9.esc(v):String(v??'');
+  async function snapshot(){ const box=$('v9SupportSnapshot'); if(!box) return; box.innerHTML='<div class="v8-empty">Carregando snapshot...</div>'; try{ const r=await fetch('/api/v9/support/snapshot'); const d=await r.json(); if(!r.ok) throw new Error(d.error||'Erro'); box.innerHTML=`<div class="v9-support-card"><span>CentralQA DB</span><strong>${esc((d.tables||{}).projetos||0)}</strong><small>projetos/demandas</small></div><div class="v9-support-card"><span>Logs</span><strong>${esc((d.tables||{}).logs||0)}</strong><small>eventos registrados</small></div><div class="v9-support-card"><span>QA Center</span><strong>${esc((d.qacenter||{}).tr_runs||0)}</strong><small>runs cadastrados</small></div><div class="v9-support-card"><span>Gerado</span><strong>OK</strong><small>${esc(d.generated_at||'')}</small></div>`;}catch(e){box.innerHTML='<div class="v8-empty">Erro: '+esc(e.message||e)+'</div>';}}
+  document.addEventListener('DOMContentLoaded',()=>{snapshot(); $('btnV9Snapshot')?.addEventListener('click',snapshot);});
+})();

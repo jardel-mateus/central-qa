@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Perfis e Usuários | Central QA{% endblock %}
+{% block page_title %}Perfis, usuários e acessos{% endblock %}
+{% block conteudo %}
+<div class="v12-access-page" data-module="Perfis e Usuários">
+  <section class="v12-hero">
+    <div>
+      <div class="v12-eyebrow">Segurança e governança</div>
+      <h1>Perfis e usuários</h1>
+      <p>Gerencie acessos, perfis e permissões da plataforma.</p>
+    </div>
+    <div class="v12-hero-actions">
+      <button class="v12-btn ghost" id="btnReloadAll" type="button"><i data-lucide="refresh-cw"></i> Atualizar</button>
+      <button class="v12-btn primary" id="btnNewUser" type="button"><i data-lucide="user-plus"></i> Novo usuário</button>
+    </div>
+  </section>
+
+  <div class="v12-summary" id="accessSummary">
+    <div><b>0</b><span>usuários</span></div>
+    <div><b>0</b><span>ativos</span></div>
+    <div><b>0</b><span>bloqueados</span></div>
+    <div><b>0</b><span>com senha pendente</span></div>
+  </div>
+
+
+  <nav class="v12-tabs" id="accessTabs">
+    <button class="active" data-tab="users">Usuários</button>
+    <button data-tab="permissions">Permissões</button>
+    <button data-tab="profiles">Perfis</button>
+    <button data-tab="audit">Auditoria</button>
+  </nav>
+
+  <section id="tab-users" class="v12-tab active">
+    <div class="v12-grid-main">
+      <aside class="v12-card v12-users-list-card">
+        <div class="v12-card-head">
+          <h2>Usuários cadastrados</h2>
+          <input id="userSearch" class="v12-input" placeholder="Buscar usuário...">
+        </div>
+        <div id="usersList" class="v12-users-list"></div>
+      </aside>
+
+      <article class="v12-card">
+        <div class="v12-card-head split">
+          <div>
+            <h2 id="editorTitle">Novo usuário</h2>
+            <p id="editorSubtitle">Cadastre ou ajuste um usuário.</p>
+          </div>
+          <span id="editorBadge" class="v12-badge muted">novo</span>
+        </div>
+
+        <form id="userForm" class="v12-form">
+          <input type="hidden" id="editUserId">
+          <label><span>Nome completo</span><input id="name" class="v12-input" required></label>
+          <label><span>Login/usuário</span><input id="username" class="v12-input" required autocomplete="off"></label>
+          <label><span>E-mail</span><input id="email" class="v12-input" type="email"></label>
+          <label><span>Perfil base</span><select id="role" class="v12-input">{% for role in roles %}<option value="{{ role }}">{{ role|upper }}</option>{% endfor %}</select></label>
+          <label id="newPasswordWrap"><span>Senha inicial</span><input id="password" class="v12-input" type="password" autocomplete="new-password"></label>
+          <div id="roleHint" class="v12-role-hint v12-full"></div>
+          <label><span>Status</span><select id="is_active" class="v12-input"><option value="1">Ativo</option><option value="0">Inativo</option></select></label>
+          <label><span>Troca de senha no próximo acesso</span><select id="must_change_password" class="v12-input"><option value="0">Não</option><option value="1">Sim</option></select></label>
+          <label class="v12-full"><span>Observações</span><textarea id="access_notes" class="v12-input" rows="3" placeholder="Ex.: acesso temporário, usuário-chave, observações internas..."></textarea></label>
+        </form>
+
+        <div class="v12-actions-row">
+          <button class="v12-btn primary" id="btnSaveUser" type="button"><i data-lucide="save"></i> Salvar usuário</button>
+          <button class="v12-btn" id="btnResetPassword" type="button"><i data-lucide="key-round"></i> Redefinir senha</button>
+          <button class="v12-btn" id="btnUnlockUser" type="button"><i data-lucide="lock-open"></i> Desbloquear</button>
+          <button class="v12-btn danger" id="btnDisableUser" type="button"><i data-lucide="user-x"></i> Desativar</button>
+        </div>
+        <div id="userFeedback" class="v12-feedback"></div>
+      </article>
+    </div>
+  </section>
+
+  <section id="tab-permissions" class="v12-tab">
+    <div class="v12-grid-main">
+      <aside class="v12-card">
+        <div class="v12-card-head"><h2>Selecionar usuário</h2></div>
+        <select id="permissionUserSelect" class="v12-input"></select>
+        <div id="selectedUserInfo" class="v12-user-mini-box"></div>
+      </aside>
+      <article class="v12-card">
+        <div class="v12-card-head split">
+          <div><h2>Permissões por tela</h2><p>Use exceções somente quando necessário.</p></div>
+          <button id="btnClearOverrides" class="v12-btn ghost" type="button">Restaurar herança</button>
+        </div>
+        <div class="v12-toolbar">
+          <input id="permissionSearch" class="v12-input" placeholder="Filtrar tela: dashboard, GLPI, QA Center...">
+          <button id="btnOnlyDashboards" class="v12-btn" type="button">Liberar dashboards</button>
+          <button id="btnOnlyGlpi" class="v12-btn" type="button">Liberar GLPI</button>
+          <button id="btnBlockGlpi" class="v12-btn danger" type="button">Bloquear GLPI</button>
+        </div>
+        <div id="permissionsGrid" class="v12-permission-grid"></div>
+        <div class="v12-card-head mt"><h2>Ações extras</h2></div>
+        <div id="featureGrid" class="v12-feature-grid"></div>
+        <div class="v12-actions-row"><button class="v12-btn primary" id="btnSavePermissions" type="button"><i data-lucide="save"></i> Salvar permissões</button><span id="permFeedback" class="v12-feedback inline"></span></div>
+      </article>
+    </div>
+  </section>
+
+  <section id="tab-profiles" class="v12-tab">
+    <article class="v12-card">
+      <div class="v12-card-head split"><div><h2>Permissões por perfil</h2><p>Base padrão de acesso por perfil.</p></div><button id="btnSaveRoleMatrix" class="v12-btn primary" type="button"><i data-lucide="save"></i> Salvar matriz</button></div>
+      <div id="roleSummary" class="v12-profile-summary"></div>
+      <div class="v12-toolbar"><input id="roleMatrixSearch" class="v12-input" placeholder="Filtrar módulo na matriz..."></div>
+      <div id="roleMatrix" class="v12-table-wrap"></div>
+      <div id="roleFeedback" class="v12-feedback"></div>
+    </article>
+  </section>
+
+  <section id="tab-audit" class="v12-tab">
+    <div class="v12-grid-2">
+      <article class="v12-card"><div class="v12-card-head split"><div><h2>Logins</h2></div><button id="btnRefreshLoginAudit" class="v12-btn ghost" type="button">Atualizar</button></div><div id="loginAudit" class="v12-audit-list"></div></article>
+      <article class="v12-card"><div class="v12-card-head split"><div><h2>Alterações de acesso</h2></div><button id="btnRefreshAccessAudit" class="v12-btn ghost" type="button">Atualizar</button></div><div id="accessAudit" class="v12-audit-list"></div></article>
+    </div>
+  </section>
+</div>
+
+<dialog id="passwordDialog" class="work-dialog user-password-dialog">
+  <button class="work-dialog-close" id="btnClosePasswordDialog" type="button" aria-label="Fechar"><i data-lucide="x"></i></button>
+  <div class="work-dialog-body">
+    <div class="work-dialog-title">
+      <span>SEGURANÇA DE ACESSO</span>
+      <h2>Redefinir senha</h2>
+      <p>Defina uma senha temporária ou deixe o campo vazio para gerar uma senha segura automaticamente.</p>
+    </div>
+    <div class="work-form">
+      <label class="full"><span>Nova senha</span><input id="resetPasswordValue" type="password" minlength="10" autocomplete="new-password" placeholder="Mínimo de 10 caracteres"></label>
+      <label class="full"><span><input id="resetMustChange" type="checkbox" checked> Solicitar troca no próximo acesso</span></label>
+      <div class="work-form-actions">
+        <button class="work-button secondary" id="btnCancelPasswordReset" type="button">Cancelar</button>
+        <button class="work-button primary" id="btnConfirmPasswordReset" type="button">Redefinir senha</button>
+      </div>
+    </div>
+    <div id="passwordResetFeedback" class="v12-feedback"></div>
+  </div>
+</dialog>
+{% endblock %}
+{% block scripts %}<script src="/static/js/v12-access.js?v=38" defer></script>{% endblock %}

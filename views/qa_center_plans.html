@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block conteudo %}
+{% include "qa_center_nav.html" %}
+
+<div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+  <div>
+    <h1 class="text-3xl font-bold text-green-400">Planos de teste</h1>
+    <p class="text-slate-400 mt-1">Planejamento por projeto, versao, build, ambiente, casos ligados e ciclos criados a partir do plano.</p>
+  </div>
+  <div class="flex gap-3 flex-wrap">
+    <div class="min-w-72"><label class="qa-label">Projeto</label><select id="filterProject" class="qa-select"></select></div>
+    <div class="min-w-56"><label class="qa-label">Busca</label><input id="filterSearch" class="qa-input" placeholder="Plano, build, tag..."></div>
+    <button class="qa-btn" onclick="openPlanModal()">+ Plano</button>
+  </div>
+</div>
+
+<div class="qa-card">
+  <div class="overflow-x-auto">
+    <table class="qa-table">
+      <thead><tr><th>Plano</th><th>Projeto</th><th>Versao / Build</th><th>Ambiente</th><th>Casos</th><th>Ciclos</th><th>Acoes</th></tr></thead>
+      <tbody id="planRows"></tbody>
+    </table>
+  </div>
+</div>
+
+<div id="planModal" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50 p-6 overflow-y-auto">
+  <div class="qa-card w-full max-w-6xl">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-2xl font-bold text-white">Novo plano</h2>
+      <button class="qa-btn secondary" onclick="closePlanModal()">Fechar</button>
+    </div>
+    <div class="qa-grid cols-3">
+      <div><label class="qa-label">Projeto</label><select id="planProject" class="qa-select"></select></div>
+      <div><label class="qa-label">Nome do plano</label><input id="planName" class="qa-input" placeholder="Regressao Sprint 12"></div>
+      <div><label class="qa-label">Tipo</label><select id="planType" class="qa-select"><option>Regressao</option><option>Smoke</option><option>Aceitacao</option><option>Exploratorio</option><option>Certificacao</option></select></div>
+      <div><label class="qa-label">Versao</label><input id="planVersion" class="qa-input" value="unspecified"></div>
+      <div><label class="qa-label">Build</label><input id="planBuild" class="qa-input" value="unspecified"></div>
+      <div><label class="qa-label">Ambiente</label><input id="planEnvironment" class="qa-input" placeholder="QA, HML, PRD..."></div>
+      <div><label class="qa-label">Responsavel</label><input id="planManager" class="qa-input"></div>
+      <div><label class="qa-label">Tags</label><input id="planTags" class="qa-input" placeholder="release, regressao, fiscal"></div>
+    </div>
+    <div class="mt-4"><label class="qa-label">Documento do plano</label><textarea id="planDescription" class="qa-textarea" placeholder="Escopo, criterio de entrada/saida, riscos e observacoes."></textarea></div>
+    <div class="mt-4">
+      <div class="flex items-center justify-between mb-2">
+        <label class="qa-label !mb-0">Casos do plano</label>
+        <button class="qa-btn secondary" onclick="togglePlanCases(true)">Marcar todos</button>
+      </div>
+      <div id="planCaseList" class="max-h-[420px] overflow-y-auto space-y-2 border border-slate-700 rounded-xl p-3 bg-slate-900"></div>
+    </div>
+    <div class="mt-5 flex justify-end"><button class="qa-btn" onclick="savePlan()">Salvar plano</button></div>
+  </div>
+</div>
+
+<script>
+let projects=[], plans=[], planCases=[];
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function fetchJSON(url, opts={}){
+  const res = await fetch(url, opts);
+  const data = await res.json().catch(()=>({}));
+  if(!res.ok) throw new Error(data.error || 'Falha na requisicao');
+  return data;
+}
+async function loadProjects(){
+  const data = await fetchJSON('/api/qa_center/projects');
+  projects = data.items || [];
+  const initialProject = new URLSearchParams(location.search).get('projeto') || '';
+  const opts = '<option value="">Todos os projetos</option>' + projects.map(p=>`<option value="${esc(p.nome)}">${esc(p.nome)}</option>`).join('');
+  document.getElementById('filterProject').innerHTML = opts;
+  document.getElementById('filterProject').value = initialProject;
+  document.getElementById('planProject').innerHTML = opts.replace('Todos os projetos','Selecione o projeto');
+  document.getElementById('filterProject').addEventListener('change', loadPlans);
+  document.getElementById('filterSearch').addEventListener('input', loadPlans);
+  document.getElementById('planProject').addEventListener('change', loadPlanCases);
+}
+async function loadPlans(){
+  const projeto = document.getElementById('filterProject').value;
+  const q = document.getElementById('filterSearch').value;
+  const data = await fetchJSON('/api/qa_center/plans?' + new URLSearchParams({projeto,q}));
+  plans = data.items || [];
+  document.getElementById('planRows').innerHTML = plans.map(p => `<tr>
+    <td><div class="font-semibold text-white">${esc(p.nome)}</div><div class="text-xs text-slate-500">${esc(p.tipo || '-')} ${p.parent_nome ? ' / filho de ' + esc(p.parent_nome) : ''}</div></td>
+    <td>${esc(p.projeto_nome)}</td>
+    <td><span class="qa-pill">${esc(p.product_version || 'unspecified')}</span><div class="text-xs text-slate-500 mt-1">${esc(p.build || 'unspecified')}</div></td>
+    <td>${esc(p.ambiente || '-')}</td>
+    <td>${p.total_cases || 0}</td>
+    <td>${p.total_runs || 0}</td>
+    <td><div class="flex flex-wrap gap-2"><button class="qa-btn blue" onclick="createRunFromPlan(${p.id})">Criar ciclo</button><button class="qa-btn secondary" onclick="clonePlan(${p.id})">Clonar</button><button class="qa-btn secondary" onclick="archivePlan(${p.id})">${Number(p.is_active)===1?'Arquivar':'Restaurar'}</button></div></td>
+  </tr>`).join('') || '<tr><td colspan="7" class="text-slate-500">Nenhum plano criado para este filtro.</td></tr>';
+}
+async function loadPlanCases(){
+  const projeto = document.getElementById('planProject').value;
+  if(!projeto){ document.getElementById('planCaseList').innerHTML='<div class="text-slate-500">Selecione um projeto.</div>'; return; }
+  const data = await fetchJSON('/api/qa_center/cases?' + new URLSearchParams({projeto}));
+  planCases = data.items || [];
+  document.getElementById('planCaseList').innerHTML = planCases.map(c => `<label class="flex items-start gap-3 rounded-xl border border-slate-700 p-3 bg-slate-950">
+    <input type="checkbox" class="mt-1 plan-case" value="${c.id}" checked>
+    <div><div class="font-semibold text-white">${esc(c.case_code)} / ${esc(c.titulo)}</div><div class="text-xs text-slate-500">${esc(c.suite_nome || 'Sem suite')} / ${esc(c.prioridade || '-')} / ${esc(c.tipo || '-')}</div></div>
+  </label>`).join('') || '<div class="text-slate-500">Nenhum caso neste projeto. Crie casos ou importe do Pipeline primeiro.</div>';
+}
+function togglePlanCases(flag){ document.querySelectorAll('.plan-case').forEach(el=>el.checked=flag); }
+function openPlanModal(){
+  document.getElementById('planModal').classList.remove('hidden');
+  document.getElementById('planModal').classList.add('flex');
+  document.getElementById('planProject').value = document.getElementById('filterProject').value || '';
+  ['planName','planEnvironment','planManager','planTags','planDescription'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('planVersion').value='unspecified';
+  document.getElementById('planBuild').value='unspecified';
+  loadPlanCases();
+}
+function closePlanModal(){ document.getElementById('planModal').classList.add('hidden'); document.getElementById('planModal').classList.remove('flex'); }
+async function savePlan(){
+  const projeto_nome = document.getElementById('planProject').value;
+  const ref = (projects.find(p=>p.nome===projeto_nome)||{}).ref || '';
+  const case_ids = [...document.querySelectorAll('.plan-case:checked')].map(el=>Number(el.value));
+  const body = {
+    projeto_nome, projeto_ref:ref, nome:document.getElementById('planName').value,
+    tipo:document.getElementById('planType').value, product_version:document.getElementById('planVersion').value,
+    build:document.getElementById('planBuild').value, ambiente:document.getElementById('planEnvironment').value,
+    manager:document.getElementById('planManager').value, tags:document.getElementById('planTags').value,
+    descricao:document.getElementById('planDescription').value, case_ids
+  };
+  const data = await fetchJSON('/api/qa_center/plans',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  closePlanModal();
+  await loadPlans();
+  if(data.id && confirm('Plano criado. Deseja criar um ciclo de execucao agora?')) createRunFromPlan(data.id);
+}
+async function createRunFromPlan(id){
+  const p = plans.find(x=>Number(x.id)===Number(id)) || (await fetchJSON('/api/qa_center/plans/'+id)).plan;
+  const nome = prompt('Nome do ciclo:', `${p.nome} - Ciclo`);
+  if(!nome) return;
+  const res = await fetchJSON('/api/qa_center/runs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({projeto_nome:p.projeto_nome,projeto_ref:p.projeto_ref,plan_id:p.id,nome,descricao:p.descricao,status:'Ativo',responsavel:p.manager,build:p.build,ambiente:p.ambiente})});
+  window.location.href = '/qa_center/runs/' + res.id;
+}
+async function clonePlan(id){
+  const nome = prompt('Nome da copia:', 'Copia do plano');
+  if(!nome) return;
+  await fetchJSON('/api/qa_center/plans/'+id+'/clone',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nome,set_parent:true})});
+  await loadPlans();
+}
+async function archivePlan(id){
+  const p = plans.find(x=>Number(x.id)===Number(id));
+  const url = `/api/qa_center/plans/${id}/${Number(p?.is_active)===1?'archive':'restore'}`;
+  await fetchJSON(url,{method:'POST'});
+  await loadPlans();
+}
+(async()=>{ await loadProjects(); await loadPlans(); })().catch(e=>alert(e.message));
+</script>
+{% endblock %}

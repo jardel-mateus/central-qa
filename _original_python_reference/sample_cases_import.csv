@@ -1,0 +1,3 @@
+Title,Section,Template,Type,Priority,Estimate,References,Automation Status,Preconditions,Steps,Expected Result,Description
+Login com credenciais válidas,Autenticação,steps,functional,high,00:05,AUTH-001,not_automated,Usuário ativo cadastrado.,Abrir tela de login => Tela abre || Informar usuário e senha válidos => Campos aceitam dados || Clicar em Entrar => Dashboard exibido,Usuário autenticado com sucesso.,Fluxo feliz de autenticação
+Login com senha inválida,Autenticação,steps,regression,critical,00:03,AUTH-002,not_automated,Usuário ativo cadastrado.,Abrir tela de login => Tela abre || Informar senha inválida => Sistema valida || Clicar em Entrar => Mensagem de erro exibida,Sistema deve impedir o acesso.,Fluxo negativo de autenticação

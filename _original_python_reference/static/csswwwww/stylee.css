@@ -1,0 +1,137 @@
+﻿/* 🌙 Tema escuro e claro automático */
+:root {
+  --bg-dark: #0f172a;
+  --bg-light: #f9fafb;
+  --text-dark: #e2e8f0;
+  --text-light: #111827;
+  --accent: #22c55e;
+}
+
+body {
+  font-family: 'Inter', sans-serif;
+  background: var(--bg-dark);
+  color: var(--text-dark);
+  transition: background 0.3s, color 0.3s;
+}
+
+/* Tema claro */
+body.light {
+  background: var(--bg-light);
+  color: var(--text-light);
+}
+
+/* Navbar e Sidebar */
+aside {
+  transition: all 0.3s ease;
+}
+
+aside a.active {
+  background-color: #15803d;
+  color: white;
+}
+
+button, .btn {
+  transition: all 0.2s ease;
+}
+
+button:hover {
+  transform: scale(1.03);
+}
+
+/* Scrollbar estilizada */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-thumb {
+  background: #22c55e;
+  border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #16a34a;
+}
+
+/* Cards */
+.card {
+  background-color: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  padding: 1rem;
+  transition: all 0.2s ease-in-out;
+}
+.card:hover {
+  transform: translateY(-3px);
+  border-color: #22c55e;
+}
+
+/* Tabelas */
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+th, td {
+  padding: 0.5rem;
+  text-align: left;
+  border-bottom: 1px solid #334155;
+}
+thead {
+  background-color: #1e293b;
+}
+
+/* Inputs */
+input, select, textarea {
+  background-color: #1e293b;
+  color: white;
+  border: 1px solid #334155;
+  border-radius: 4px;
+  padding: 6px;
+}
+input:focus, select:focus, textarea:focus {
+  outline: 2px solid #22c55e;
+}
+
+/* Transições suaves */
+.fade {
+  animation: fadein 0.5s;
+}
+@keyframes fadein {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Rodapé */
+footer {
+  text-align: center;
+  font-size: 10px;
+  color: #64748b;
+  margin-top: 1rem;
+}
+/* ====== MELHORIA REAL DE RESPONSIVIDADE ====== */
+
+/* contêiner geral mais confortável no desktop */
+.kanbanContainer {
+    display:flex;
+    gap:16px;
+    overflow-x:auto;
+    padding-bottom:15px;
+    scroll-behavior:smooth;
+    scrollbar-width:thin;
+    scrollbar-color:#334155 #0f172a;
+}
+
+/* colunas ajustam melhor em várias resoluções */
+.kanbanCol {
+    min-width:300px;
+    max-width:300px;
+}
+
+/* cards não quebram o layout */
+.card {
+    width:100%;
+}
+
+/* sombra indicando continuidade lateral */
+.kanbanContainer::after {
+    content:"";
+    min-width:40px;
+    background:linear-gradient(to right, transparent, #0f172a);
+}

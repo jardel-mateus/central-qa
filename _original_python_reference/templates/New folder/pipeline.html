@@ -1,0 +1,832 @@
+{% extends "base.html" %}
+{% block conteudo %}
+
+<div class="qa-market" data-page="indicadores-qa">
+  <header class="qa-page-head">
+    <div>
+      <div class="qa-eyebrow">Central QA • Indicadores</div>
+      <h1>📊 Indicadores de Qualidade – QA</h1>
+      <p>Visão executiva no padrão de mercado: execução, aprovação, falhas, bloqueios, reteste e risco por módulo.</p>
+    </div>
+    <div class="qa-actions">
+      <button class="qa-btn qa-btn-secondary" type="button" onclick="exportarCSVFiltrado()">⬇️ Exportar visão</button>
+      <button class="qa-btn qa-btn-primary" type="button" onclick="abrirModalCSV()">📁 Importar CSV</button>
+      <button class="qa-btn qa-btn-danger" type="button" onclick="resetQA()">🗑 Zerar QA</button>
+    </div>
+  </header>
+
+  <section class="qa-filter-card">
+    <div class="qa-filter-grid">
+      <label>
+        <span>Projeto</span>
+        <select id="filtroProjeto"></select>
+      </label>
+      <label>
+        <span>Mês</span>
+        <select id="filtroMes">
+          <option value="">Todos</option>
+          <option value="01">Janeiro</option>
+          <option value="02">Fevereiro</option>
+          <option value="03">Março</option>
+          <option value="04">Abril</option>
+          <option value="05">Maio</option>
+          <option value="06">Junho</option>
+          <option value="07">Julho</option>
+          <option value="08">Agosto</option>
+          <option value="09">Setembro</option>
+          <option value="10">Outubro</option>
+          <option value="11">Novembro</option>
+          <option value="12">Dezembro</option>
+        </select>
+      </label>
+      <label>
+        <span>Status</span>
+        <select id="filtroStatus">
+          <option value="">Todos</option>
+          <option value="pass">Pass</option>
+          <option value="fail">Fail</option>
+          <option value="blocked">Blocked</option>
+          <option value="retest">Retest</option>
+          <option value="exec">Em execução</option>
+          <option value="untested">Não iniciado</option>
+        </select>
+      </label>
+      <label>
+        <span>Módulo</span>
+        <select id="filtroModulo"><option value="">Todos</option></select>
+      </label>
+      <label class="qa-search-label">
+        <span>Busca rápida</span>
+        <input id="filtroBusca" type="search" placeholder="ID, título, módulo ou executor" autocomplete="off">
+      </label>
+    </div>
+    <div class="qa-rule-strip">
+      <span><b>Execução</b> = tudo que saiu de Untested ÷ total</span>
+      <span><b>Qualidade</b> = Pass ÷ (Pass + Fail + Retest)</span>
+      <span><b>Risco</b> = Fail + Blocked + Retest</span>
+    </div>
+  </section>
+
+  <nav class="qa-tabs" aria-label="Abas do módulo">
+    <button class="qa-tab active" data-aba="dashboard" type="button">📊 Dashboard</button>
+    <button class="qa-tab" data-aba="modulos" type="button">🧩 Módulos</button>
+    <button class="qa-tab" data-aba="falhas" type="button">❌ Falhas & Reteste</button>
+    <button class="qa-tab" data-aba="historico" type="button">📜 Execuções</button>
+  </nav>
+
+  <section id="dashboard" class="qa-aba active">
+    <div class="qa-kpis">
+      <article class="qa-kpi">
+        <span class="qa-kpi-label">Escopo total</span>
+        <strong id="kpi_total">0</strong>
+        <small id="kpi_total_sub">casos importados</small>
+      </article>
+      <article class="qa-kpi accent-blue">
+        <span class="qa-kpi-label">Execução</span>
+        <strong id="kpi_execucao_pct">0%</strong>
+        <small id="kpi_execucao_sub">0 executados</small>
+      </article>
+      <article class="qa-kpi accent-green">
+        <span class="qa-kpi-label">Qualidade</span>
+        <strong id="kpi_qualidade_pct">0%</strong>
+        <small id="kpi_qualidade_sub">0 pass</small>
+      </article>
+      <article class="qa-kpi accent-red">
+        <span class="qa-kpi-label">Falhas</span>
+        <strong id="kpi_fail">0</strong>
+        <small id="kpi_fail_sub">0% sobre válidos</small>
+      </article>
+      <article class="qa-kpi accent-yellow">
+        <span class="qa-kpi-label">Bloqueados</span>
+        <strong id="kpi_blocked">0</strong>
+        <small id="kpi_blocked_sub">0% do escopo</small>
+      </article>
+      <article class="qa-kpi accent-purple">
+        <span class="qa-kpi-label">Reteste</span>
+        <strong id="kpi_retest">0</strong>
+        <small id="kpi_retest_sub">itens para validar</small>
+      </article>
+      <article class="qa-kpi accent-gray">
+        <span class="qa-kpi-label">Pendentes</span>
+        <strong id="kpi_untested">0</strong>
+        <small id="kpi_untested_sub">não iniciados</small>
+      </article>
+    </div>
+
+    <div class="qa-health" id="painelSaude">
+      <div>
+        <span class="qa-health-label">Saúde da entrega</span>
+        <strong id="health_title">Sem dados</strong>
+        <p id="health_text">Importe um CSV ou selecione um projeto para visualizar os indicadores.</p>
+      </div>
+      <div class="qa-health-score" id="health_score">0%</div>
+    </div>
+
+    <div class="qa-chart-grid">
+      <article class="qa-card qa-chart-card">
+        <div class="qa-card-head">
+          <h3>Distribuição dos status</h3>
+          <span id="status_total_label">0 casos</span>
+        </div>
+        <canvas id="grafStatus"></canvas>
+      </article>
+      <article class="qa-card qa-chart-card">
+        <div class="qa-card-head">
+          <h3>Tendência mensal</h3>
+          <span>Execução x Qualidade</span>
+        </div>
+        <canvas id="grafTrend"></canvas>
+      </article>
+      <article class="qa-card qa-chart-card">
+        <div class="qa-card-head">
+          <h3>Top módulos em risco</h3>
+          <span>Fail + Blocked + Retest</span>
+        </div>
+        <canvas id="grafRiscoModulo"></canvas>
+      </article>
+    </div>
+
+    <div class="qa-two-cols">
+      <article class="qa-card">
+        <div class="qa-card-head">
+          <h3>Resumo por projeto</h3>
+          <span id="resumoProjetoCount">0 projetos</span>
+        </div>
+        <div class="qa-table-wrap">
+          <table class="qa-table">
+            <thead>
+              <tr>
+                <th>Projeto</th>
+                <th>Total</th>
+                <th>Execução</th>
+                <th>Qualidade</th>
+                <th>Falhas</th>
+                <th>Bloqueios</th>
+              </tr>
+            </thead>
+            <tbody id="resumoProjetosBody"></tbody>
+          </table>
+        </div>
+      </article>
+      <article class="qa-card">
+        <div class="qa-card-head">
+          <h3>Resumo por executor</h3>
+          <span id="resumoExecutorCount">0 executores</span>
+        </div>
+        <div class="qa-table-wrap">
+          <table class="qa-table">
+            <thead>
+              <tr>
+                <th>Executor</th>
+                <th>Total</th>
+                <th>Pass</th>
+                <th>Fail</th>
+                <th>Blocked</th>
+                <th>Qualidade</th>
+              </tr>
+            </thead>
+            <tbody id="resumoExecutorBody"></tbody>
+          </table>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section id="modulos" class="qa-aba">
+    <article class="qa-card">
+      <div class="qa-card-head">
+        <h3>Qualidade por módulo/funcionalidade</h3>
+        <span>Usado para direcionar reteste, correção e priorização</span>
+      </div>
+      <div class="qa-table-wrap">
+        <table class="qa-table qa-table-large">
+          <thead>
+            <tr>
+              <th>Módulo</th>
+              <th>Total</th>
+              <th>Execução</th>
+              <th>Qualidade</th>
+              <th>Pass</th>
+              <th>Fail</th>
+              <th>Blocked</th>
+              <th>Retest</th>
+              <th>Untested</th>
+              <th>Risco</th>
+            </tr>
+          </thead>
+          <tbody id="modulosBody"></tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+
+  <section id="falhas" class="qa-aba">
+    <article class="qa-card">
+      <div class="qa-card-head">
+        <h3>Falhas, bloqueios e retestes</h3>
+        <span id="falhasCount">0 registros</span>
+      </div>
+      <div class="qa-table-wrap">
+        <table class="qa-table qa-table-large">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Projeto</th>
+              <th>Título</th>
+              <th>Status</th>
+              <th>Módulo</th>
+              <th>Executor</th>
+              <th>Data</th>
+            </tr>
+          </thead>
+          <tbody id="falhasBody"></tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+
+  <section id="historico" class="qa-aba">
+    <article class="qa-card">
+      <div class="qa-card-head">
+        <h3>Últimas execuções filtradas</h3>
+        <span id="historicoCount">0 registros</span>
+      </div>
+      <div id="timeline" class="qa-timeline"></div>
+    </article>
+  </section>
+</div>
+
+<div id="modalCSV" class="qa-modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalCsvTitle">
+  <div class="qa-modal-box">
+    <div class="qa-card-head modal-head">
+      <div>
+        <h2 id="modalCsvTitle">📁 Importar CSV de execução</h2>
+        <p>Compatível com exportações comuns do TestRail, QMeter e planilhas manuais.</p>
+      </div>
+      <button class="qa-icon-btn" type="button" onclick="fecharModalCSV()">✕</button>
+    </div>
+
+    <label class="qa-field">
+      <span>Projeto vinculado ao Planner/QA</span>
+      <select id="importProjeto"></select>
+    </label>
+
+    <label class="qa-field">
+      <span>Novo projeto ou nome manual <small>(opcional)</small></span>
+      <input id="importProjetoNome" type="text" placeholder="Ex.: Rastreabilidade PIN - Fase 2">
+    </label>
+
+    <label class="qa-field">
+      <span>Arquivo CSV</span>
+      <input type="file" id="arquivoCSV" accept=".csv,text/csv" />
+    </label>
+
+    <div class="qa-import-help">
+      Colunas reconhecidas: <b>ID</b>, <b>Title/Título</b>, <b>Status</b>, <b>Section/Módulo</b>, <b>Assigned To/Executor</b>, <b>Executed On/Data</b> e <b>Project/Projeto</b>.
+    </div>
+
+    <div class="qa-modal-actions">
+      <button class="qa-btn qa-btn-secondary" type="button" onclick="fecharModalCSV()">Cancelar</button>
+      <button class="qa-btn qa-btn-primary" type="button" onclick="importarCSV()">Importar execução</button>
+    </div>
+  </div>
+</div>
+
+<style>
+:root {
+  --qa-bg: #0b1220;
+  --qa-panel: #0f172a;
+  --qa-panel-2: #111827;
+  --qa-border: rgba(148, 163, 184, .22);
+  --qa-text: #e5e7eb;
+  --qa-muted: #94a3b8;
+  --qa-green: #22c55e;
+  --qa-blue: #38bdf8;
+  --qa-red: #ef4444;
+  --qa-yellow: #facc15;
+  --qa-purple: #a855f7;
+  --qa-gray: #94a3b8;
+  --qa-shadow: 0 20px 55px rgba(0, 0, 0, .28);
+}
+.qa-market { color: var(--qa-text); display: grid; gap: 18px; }
+.qa-page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
+.qa-eyebrow { color: var(--qa-blue); font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 7px; }
+.qa-page-head h1 { font-size: clamp(25px, 2.4vw, 36px); font-weight: 900; line-height: 1.12; margin: 0; }
+.qa-page-head p { color: var(--qa-muted); margin: 8px 0 0; max-width: 760px; }
+.qa-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.qa-btn, .qa-icon-btn { border: 1px solid transparent; border-radius: 12px; font-weight: 800; cursor: pointer; transition: .18s ease; }
+.qa-btn { padding: 11px 15px; min-height: 42px; }
+.qa-btn:hover, .qa-icon-btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+.qa-btn-primary { background: linear-gradient(135deg, #22c55e, #16a34a); color: #04130a; box-shadow: 0 12px 28px rgba(34, 197, 94, .17); }
+.qa-btn-secondary { background: rgba(15, 23, 42, .82); border-color: var(--qa-border); color: var(--qa-text); }
+.qa-btn-danger { background: linear-gradient(135deg, #ef4444, #dc2626); color: white; box-shadow: 0 12px 28px rgba(239, 68, 68, .17); }
+.qa-icon-btn { width: 40px; height: 40px; background: rgba(255,255,255,.06); border-color: var(--qa-border); color: var(--qa-text); }
+.qa-filter-card, .qa-card, .qa-kpi, .qa-health { background: linear-gradient(180deg, rgba(15,23,42,.94), rgba(15,23,42,.76)); border: 1px solid var(--qa-border); border-radius: 18px; box-shadow: var(--qa-shadow); }
+.qa-filter-card { padding: 16px; }
+.qa-filter-grid { display: grid; grid-template-columns: minmax(240px, 2fr) repeat(3, minmax(130px, .75fr)) minmax(220px, 1.4fr); gap: 12px; }
+.qa-filter-grid label, .qa-field { display: grid; gap: 7px; }
+.qa-filter-grid span, .qa-field span { color: #cbd5e1; font-size: 12px; font-weight: 800; letter-spacing: .02em; }
+.qa-filter-card select, .qa-filter-card input, .qa-field select, .qa-field input { width: 100%; border: 1px solid var(--qa-border); border-radius: 12px; background: #0b1220; color: var(--qa-text); min-height: 43px; padding: 0 12px; outline: none; }
+.qa-filter-card select:focus, .qa-filter-card input:focus, .qa-field select:focus, .qa-field input:focus { border-color: rgba(56,189,248,.8); box-shadow: 0 0 0 3px rgba(56,189,248,.12); }
+.qa-rule-strip { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; color: var(--qa-muted); font-size: 12px; }
+.qa-rule-strip span { border: 1px solid var(--qa-border); background: rgba(255,255,255,.035); border-radius: 999px; padding: 7px 10px; }
+.qa-tabs { display: flex; gap: 10px; flex-wrap: wrap; }
+.qa-tab { border: 1px solid var(--qa-border); background: rgba(15,23,42,.82); color: var(--qa-text); border-radius: 12px; padding: 11px 16px; font-weight: 800; cursor: pointer; transition: .18s ease; }
+.qa-tab.active { background: linear-gradient(135deg, #22c55e, #16a34a); color: #04130a; border-color: transparent; }
+.qa-tab:hover { transform: translateY(-1px); }
+.qa-aba { display: none; }
+.qa-aba.active { display: grid; gap: 18px; }
+.qa-kpis { display: grid; grid-template-columns: repeat(7, minmax(138px, 1fr)); gap: 14px; }
+.qa-kpi { padding: 18px; min-height: 122px; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; }
+.qa-kpi::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--accent, #e5e7eb); opacity: .95; }
+.qa-kpi-label { color: var(--qa-muted); font-size: 13px; font-weight: 800; }
+.qa-kpi strong { font-size: clamp(28px, 2.4vw, 42px); line-height: 1; color: var(--accent, #fff); }
+.qa-kpi small { color: var(--qa-muted); font-weight: 700; }
+.accent-blue { --accent: var(--qa-blue); }
+.accent-green { --accent: var(--qa-green); }
+.accent-red { --accent: var(--qa-red); }
+.accent-yellow { --accent: var(--qa-yellow); }
+.accent-purple { --accent: var(--qa-purple); }
+.accent-gray { --accent: var(--qa-gray); }
+.qa-health { padding: 18px 20px; display: flex; justify-content: space-between; gap: 16px; align-items: center; border-left: 5px solid var(--qa-gray); }
+.qa-health.good { border-left-color: var(--qa-green); }
+.qa-health.warn { border-left-color: var(--qa-yellow); }
+.qa-health.bad { border-left-color: var(--qa-red); }
+.qa-health-label { color: var(--qa-muted); font-weight: 900; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+.qa-health strong { display: block; font-size: 20px; margin: 4px 0; }
+.qa-health p { margin: 0; color: var(--qa-muted); }
+.qa-health-score { font-size: clamp(28px, 3vw, 46px); font-weight: 950; color: var(--qa-text); }
+.qa-chart-grid { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 18px; }
+.qa-card { padding: 18px; min-width: 0; }
+.qa-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.qa-card-head h3, .qa-modal-box h2 { margin: 0; font-size: 17px; font-weight: 900; }
+.qa-card-head span, .qa-card-head p { color: var(--qa-muted); font-size: 12px; margin: 2px 0 0; }
+.qa-chart-card canvas { width: 100% !important; max-height: 320px; }
+.qa-two-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.qa-table-wrap { overflow: auto; border: 1px solid rgba(148,163,184,.13); border-radius: 14px; }
+.qa-table { width: 100%; border-collapse: collapse; min-width: 680px; }
+.qa-table-large { min-width: 980px; }
+.qa-table th, .qa-table td { padding: 12px 13px; border-bottom: 1px solid rgba(148,163,184,.13); text-align: left; vertical-align: middle; }
+.qa-table th { color: #cbd5e1; background: rgba(255,255,255,.035); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+.qa-table td { color: #e2e8f0; font-size: 13px; }
+.qa-table tr:hover td { background: rgba(255,255,255,.025); }
+.qa-empty { color: var(--qa-muted) !important; text-align: center !important; padding: 24px !important; }
+.qa-progress { min-width: 130px; }
+.qa-progress-bar { height: 8px; background: rgba(148,163,184,.22); border-radius: 999px; overflow: hidden; margin-bottom: 5px; }
+.qa-progress-bar span { display: block; height: 100%; border-radius: 999px; background: var(--bar-color, var(--qa-green)); width: 0%; }
+.qa-progress small { color: var(--qa-muted); font-weight: 800; }
+.qa-pill { display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; padding: 5px 9px; font-weight: 900; font-size: 11px; text-transform: uppercase; border: 1px solid transparent; white-space: nowrap; }
+.qa-pill.pass { background: rgba(34,197,94,.14); color: #86efac; border-color: rgba(34,197,94,.28); }
+.qa-pill.fail { background: rgba(239,68,68,.15); color: #fca5a5; border-color: rgba(239,68,68,.28); }
+.qa-pill.blocked { background: rgba(250,204,21,.14); color: #fde68a; border-color: rgba(250,204,21,.28); }
+.qa-pill.retest { background: rgba(168,85,247,.14); color: #d8b4fe; border-color: rgba(168,85,247,.28); }
+.qa-pill.exec { background: rgba(56,189,248,.14); color: #bae6fd; border-color: rgba(56,189,248,.28); }
+.qa-pill.untested { background: rgba(148,163,184,.14); color: #cbd5e1; border-color: rgba(148,163,184,.25); }
+.qa-risk-high { color: #fca5a5; font-weight: 900; }
+.qa-risk-mid { color: #fde68a; font-weight: 900; }
+.qa-risk-low { color: #86efac; font-weight: 900; }
+.qa-timeline { display: grid; gap: 10px; max-height: 620px; overflow: auto; padding-right: 6px; }
+.qa-timeline-item { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: flex-start; padding: 13px; border: 1px solid rgba(148,163,184,.16); border-radius: 14px; background: rgba(255,255,255,.025); }
+.qa-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; background: var(--dot-color, var(--qa-gray)); box-shadow: 0 0 0 4px rgba(148,163,184,.12); }
+.qa-timeline-title { font-weight: 900; color: #f8fafc; }
+.qa-timeline-meta { color: var(--qa-muted); font-size: 12px; margin-top: 4px; }
+.qa-modal { position: fixed; inset: 0; background: rgba(2, 6, 23, .78); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 20px; }
+.qa-modal.hidden { display: none; }
+.qa-modal-box { width: min(560px, 100%); background: #0f172a; border: 1px solid var(--qa-border); border-radius: 20px; box-shadow: 0 35px 90px rgba(0,0,0,.45); padding: 20px; display: grid; gap: 14px; }
+.modal-head { margin-bottom: 0; }
+.qa-import-help { border: 1px solid rgba(56,189,248,.25); background: rgba(56,189,248,.08); color: #dbeafe; border-radius: 14px; padding: 12px; font-size: 12px; line-height: 1.45; }
+.qa-modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px; }
+@media (max-width: 1400px) { .qa-kpis { grid-template-columns: repeat(4, minmax(150px, 1fr)); } .qa-chart-grid { grid-template-columns: 1fr; } }
+@media (max-width: 980px) { .qa-page-head, .qa-card-head, .qa-health { flex-direction: column; align-items: stretch; } .qa-actions { justify-content: stretch; } .qa-actions .qa-btn { flex: 1; } .qa-filter-grid, .qa-two-cols { grid-template-columns: 1fr; } .qa-kpis { grid-template-columns: repeat(2, minmax(140px, 1fr)); } }
+@media (max-width: 560px) { .qa-kpis { grid-template-columns: 1fr; } .qa-tabs, .qa-modal-actions { flex-direction: column; } .qa-btn, .qa-tab { width: 100%; } }
+</style>
+
+<script>
+const statusMeta = {
+  pass: { label: 'Pass', color: '#22c55e', order: 1 },
+  fail: { label: 'Fail', color: '#ef4444', order: 2 },
+  blocked: { label: 'Blocked', color: '#facc15', order: 3 },
+  retest: { label: 'Retest', color: '#a855f7', order: 4 },
+  exec: { label: 'Em execução', color: '#38bdf8', order: 5 },
+  untested: { label: 'Untested', color: '#94a3b8', order: 6 }
+};
+
+let qaRaw = [];
+let qaRows = [];
+let qaFiltered = [];
+let projetosCatalogo = [];
+let charts = {};
+
+function esc(v) {
+  return String(v ?? '').replace(/[&<>'"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[ch]));
+}
+function norm(v) { return String(v ?? '').trim(); }
+function lower(v) { return norm(v).toLowerCase(); }
+function pct(num, den) { return den ? Math.round((num / den) * 1000) / 10 : 0; }
+function fmtPct(v) { return `${Number(v || 0).toFixed(1)}%`; }
+function dateRef(row) { return norm(row.data_execucao || row.data || row.created_on || row.executed_on || ''); }
+function monthRef(row) { const d = dateRef(row); const m = d.match(/\d{4}-(\d{2})-/); if (m) return m[1]; const br = d.match(/\d{2}\/(\d{2})\/\d{4}/); return br ? br[1] : ''; }
+function dateSortValue(row) {
+  const d = dateRef(row);
+  if (!d) return 0;
+  const br = d.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  const iso = br ? `${br[3]}-${br[2]}-${br[1]}` : d;
+  const t = Date.parse(iso);
+  return Number.isFinite(t) ? t : 0;
+}
+function statusBucket(status) {
+  const s = lower(status);
+  if (s.includes('pass') || s.includes('aprov')) return 'pass';
+  if (s.includes('fail') || s.includes('falh') || s.includes('reprov')) return 'fail';
+  if (s.includes('block') || s.includes('bloq') || s.includes('imped')) return 'blocked';
+  if (s.includes('retest') || s.includes('reteste')) return 'retest';
+  if (s.includes('exec') || s.includes('run') || s.includes('andamento')) return 'exec';
+  return 'untested';
+}
+function projectName(row) { return norm(row.projeto_nome || row.projeto || row.demanda || 'Sem Projeto') || 'Sem Projeto'; }
+function moduleName(row) { return norm(row.modulo || row.section || row.suite || 'Não informado') || 'Não informado'; }
+function caseKey(row) {
+  const proj = lower(projectName(row));
+  const id = lower(row.id_ct || row.case_id || row.id || '');
+  const title = lower(row.titulo || row.title || row.name || '');
+  const mod = lower(moduleName(row));
+  return `${proj}|${id || title || mod}|${mod}`;
+}
+function latestRows(rows) {
+  const map = new Map();
+  rows.forEach((row, idx) => {
+    const r = { ...row, bucket: statusBucket(row.status), projeto_nome: projectName(row), modulo_final: moduleName(row), _idx: idx };
+    const key = caseKey(r);
+    const current = map.get(key);
+    if (!current) { map.set(key, r); return; }
+    const a = dateSortValue(r) || Number(r.id || 0) || r._idx;
+    const b = dateSortValue(current) || Number(current.id || 0) || current._idx;
+    if (a >= b) map.set(key, r);
+  });
+  return Array.from(map.values());
+}
+function countStats(rows) {
+  const c = { total: rows.length, pass: 0, fail: 0, blocked: 0, retest: 0, exec: 0, untested: 0 };
+  rows.forEach(r => c[r.bucket] = (c[r.bucket] || 0) + 1);
+  c.executed = c.total - c.untested;
+  c.validQuality = c.pass + c.fail + c.retest;
+  c.executionPct = pct(c.executed, c.total);
+  c.qualityPct = pct(c.pass, c.validQuality);
+  c.defectRate = pct(c.fail, c.validQuality);
+  c.blockRate = pct(c.blocked, c.total);
+  c.risk = c.fail + c.blocked + c.retest;
+  return c;
+}
+function progressHtml(value, color) {
+  const v = Math.max(0, Math.min(100, Number(value || 0)));
+  return `<div class="qa-progress"><div class="qa-progress-bar"><span style="width:${v}%;--bar-color:${color}"></span></div><small>${fmtPct(v)}</small></div>`;
+}
+function pill(bucket, original) {
+  return `<span class="qa-pill ${bucket}">${esc(original || statusMeta[bucket]?.label || bucket)}</span>`;
+}
+function setText(id, text) { const el = document.getElementById(id); if (el) el.textContent = text; }
+function destroyChart(id) { if (charts[id]) { charts[id].destroy(); charts[id] = null; } }
+function emptyRow(colspan, text) { return `<tr><td colspan="${colspan}" class="qa-empty">${esc(text)}</td></tr>`; }
+
+async function getJson(url, fallback = null) {
+  try {
+    const res = await fetch(url, { credentials: 'same-origin' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.warn('Falha ao carregar', url, err);
+    return fallback;
+  }
+}
+
+async function carregarTudo() {
+  setLoadingState(true);
+  const dados = await getJson('/api/qa/indicadores', []);
+  qaRaw = Array.isArray(dados) ? dados : [];
+  qaRows = latestRows(qaRaw);
+
+  const catalogo = await getJson('/api/projetos/catalogo', null);
+  if (catalogo && Array.isArray(catalogo.projetos)) {
+    projetosCatalogo = catalogo.projetos.map(p => ({ id: p.id || '', nome: p.nome || p.demanda || '' })).filter(p => p.nome);
+  } else {
+    const planner = await getJson('/api/planner', []);
+    projetosCatalogo = Array.isArray(planner) ? planner.map(p => ({ id: p.id || '', nome: p.demanda || p.projeto_nome || '' })).filter(p => p.nome) : [];
+  }
+  const nomesQa = [...new Set(qaRows.map(projectName))].filter(Boolean).map(nome => ({ id: '', nome }));
+  const unique = new Map();
+  [...projetosCatalogo, ...nomesQa].forEach(p => { if (p.nome && !unique.has(lower(p.nome))) unique.set(lower(p.nome), p); });
+  projetosCatalogo = [...unique.values()].sort((a,b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+
+  preencherFiltros();
+  aplicarFiltros();
+  setLoadingState(false);
+}
+function setLoadingState(loading) {
+  if (loading) {
+    setText('health_title', 'Carregando dados...');
+    setText('health_text', 'Buscando execuções importadas e projetos vinculados ao Planner.');
+  }
+}
+
+function preencherFiltros() {
+  const fp = document.getElementById('filtroProjeto');
+  const selectedProject = fp.value;
+  fp.innerHTML = '<option value="">Todos os projetos</option>' + projetosCatalogo.map(p => `<option value="${esc(p.nome)}">${esc(p.nome)}</option>`).join('');
+  if ([...fp.options].some(o => o.value === selectedProject)) fp.value = selectedProject;
+
+  const fm = document.getElementById('filtroModulo');
+  const selectedModule = fm.value;
+  const modules = [...new Set(qaRows.map(moduleName))].filter(Boolean).sort((a,b) => a.localeCompare(b, 'pt-BR'));
+  fm.innerHTML = '<option value="">Todos</option>' + modules.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
+  if ([...fm.options].some(o => o.value === selectedModule)) fm.value = selectedModule;
+}
+
+function aplicarFiltros() {
+  const projeto = norm(document.getElementById('filtroProjeto').value);
+  const mes = norm(document.getElementById('filtroMes').value);
+  const status = norm(document.getElementById('filtroStatus').value);
+  const modulo = norm(document.getElementById('filtroModulo').value);
+  const busca = lower(document.getElementById('filtroBusca').value);
+
+  qaFiltered = qaRows.filter(row => {
+    if (projeto && lower(projectName(row)) !== lower(projeto)) return false;
+    if (mes && monthRef(row) !== mes) return false;
+    if (status && row.bucket !== status) return false;
+    if (modulo && lower(moduleName(row)) !== lower(modulo)) return false;
+    if (busca) {
+      const hay = [row.id_ct, row.titulo, row.title, row.status, moduleName(row), row.executor, projectName(row)].map(lower).join(' ');
+      if (!hay.includes(busca)) return false;
+    }
+    return true;
+  });
+
+  renderDashboard();
+  renderModuloTable();
+  renderFalhas();
+  renderHistorico();
+}
+
+function renderDashboard() {
+  const s = countStats(qaFiltered);
+  setText('kpi_total', s.total);
+  setText('kpi_total_sub', s.total === 1 ? 'caso importado' : 'casos importados');
+  setText('kpi_execucao_pct', fmtPct(s.executionPct));
+  setText('kpi_execucao_sub', `${s.executed} de ${s.total} executados`);
+  setText('kpi_qualidade_pct', fmtPct(s.qualityPct));
+  setText('kpi_qualidade_sub', `${s.pass} pass de ${s.validQuality} válidos`);
+  setText('kpi_fail', s.fail);
+  setText('kpi_fail_sub', `${fmtPct(s.defectRate)} sobre válidos`);
+  setText('kpi_blocked', s.blocked);
+  setText('kpi_blocked_sub', `${fmtPct(s.blockRate)} do escopo`);
+  setText('kpi_retest', s.retest);
+  setText('kpi_retest_sub', s.retest === 1 ? 'item para validar' : 'itens para validar');
+  setText('kpi_untested', s.untested);
+  setText('kpi_untested_sub', 'não iniciados');
+  setText('status_total_label', `${s.total} casos`);
+  renderHealth(s);
+  renderCharts(s);
+  renderProjectSummary();
+  renderExecutorSummary();
+}
+
+function renderHealth(s) {
+  const panel = document.getElementById('painelSaude');
+  const score = Math.round((s.qualityPct * .65) + (s.executionPct * .25) + ((100 - Math.min(100, s.defectRate)) * .10));
+  let cls = 'bad', title = 'Entrega em risco', text = 'Há impacto relevante de falhas/reteste ou baixa execução. Priorize correção e rodada de regressão.';
+  if (!s.total) { cls = ''; title = 'Sem dados'; text = 'Importe um CSV ou selecione um projeto para visualizar os indicadores.'; }
+  else if (s.executionPct < 70) { cls = 'warn'; title = 'Execução ainda baixa'; text = 'O escopo ainda não tem volume suficiente para leitura final de qualidade.'; }
+  else if (s.qualityPct >= 90 && s.fail === 0) { cls = 'good'; title = 'Entrega saudável'; text = 'Boa taxa de aprovação e sem falhas abertas dentro do filtro atual.'; }
+  else if (s.qualityPct >= 80 && s.defectRate <= 10) { cls = 'warn'; title = 'Entrega acompanhável'; text = 'Resultado aceitável, mas ainda exige atenção em falhas, bloqueios ou retestes.'; }
+  panel.className = `qa-health ${cls}`;
+  setText('health_title', title);
+  setText('health_text', text);
+  setText('health_score', s.total ? `${score}%` : '0%');
+}
+
+function renderCharts(s) {
+  const labels = ['Pass', 'Fail', 'Blocked', 'Retest', 'Em execução', 'Untested'];
+  const keys = ['pass', 'fail', 'blocked', 'retest', 'exec', 'untested'];
+  const colors = keys.map(k => statusMeta[k].color);
+  destroyChart('status');
+  charts.status = new Chart(document.getElementById('grafStatus'), {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data: keys.map(k => s[k]), backgroundColor: colors, borderColor: '#0f172a', borderWidth: 3 }] },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '66%', plugins: { legend: { position: 'bottom', labels: { color: '#cbd5e1', boxWidth: 10, padding: 14 } }, tooltip: { callbacks: { label: ctx => `${ctx.label}: ${ctx.raw} (${fmtPct(pct(ctx.raw, s.total))})` } } } }
+  });
+
+  const meses = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+  const trend = Array.from({ length: 12 }, () => ({ total: 0, pass: 0, fail: 0, retest: 0, untested: 0 }));
+  qaFiltered.forEach(row => {
+    const m = Number(monthRef(row)) - 1;
+    if (m < 0 || m > 11) return;
+    trend[m].total++;
+    trend[m][row.bucket] = (trend[m][row.bucket] || 0) + 1;
+  });
+  const execData = trend.map(t => pct(t.total - t.untested, t.total));
+  const qualData = trend.map(t => pct(t.pass, t.pass + t.fail + t.retest));
+  destroyChart('trend');
+  charts.trend = new Chart(document.getElementById('grafTrend'), {
+    type: 'line',
+    data: {
+      labels: meses,
+      datasets: [
+        { label: 'Execução %', data: execData, borderColor: '#38bdf8', backgroundColor: 'rgba(56,189,248,.12)', tension: .35, pointRadius: 3 },
+        { label: 'Qualidade %', data: qualData, borderColor: '#22c55e', backgroundColor: 'rgba(34,197,94,.12)', tension: .35, pointRadius: 3 }
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 100, grid: { color: 'rgba(148,163,184,.1)' }, ticks: { color: '#cbd5e1', callback: v => `${v}%` } }, x: { grid: { color: 'rgba(148,163,184,.06)' }, ticks: { color: '#cbd5e1' } } }, plugins: { legend: { labels: { color: '#cbd5e1' } } } }
+  });
+
+  const mods = groupStats(qaFiltered, moduleName).map(item => ({ name: item.name, risk: item.stats.fail + item.stats.blocked + item.stats.retest })).filter(x => x.risk > 0).sort((a,b) => b.risk - a.risk).slice(0, 8);
+  destroyChart('risk');
+  charts.risk = new Chart(document.getElementById('grafRiscoModulo'), {
+    type: 'bar',
+    data: { labels: mods.length ? mods.map(x => x.name) : ['Sem risco'], datasets: [{ label: 'Risco', data: mods.length ? mods.map(x => x.risk) : [0], backgroundColor: '#ef4444', borderRadius: 10 }] },
+    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: { y: { ticks: { color: '#cbd5e1' }, grid: { display: false } }, x: { beginAtZero: true, ticks: { color: '#cbd5e1', precision: 0 }, grid: { color: 'rgba(148,163,184,.1)' } } }, plugins: { legend: { display: false } } }
+  });
+}
+
+function groupStats(rows, nameFn) {
+  const map = new Map();
+  rows.forEach(row => {
+    const name = nameFn(row) || 'Não informado';
+    if (!map.has(name)) map.set(name, []);
+    map.get(name).push(row);
+  });
+  return Array.from(map.entries()).map(([name, list]) => ({ name, rows: list, stats: countStats(list) }));
+}
+
+function renderProjectSummary() {
+  const tbody = document.getElementById('resumoProjetosBody');
+  const groups = groupStats(qaFiltered, projectName).sort((a,b) => b.stats.total - a.stats.total || a.name.localeCompare(b.name, 'pt-BR')).slice(0, 12);
+  setText('resumoProjetoCount', `${groups.length} projetos`);
+  if (!groups.length) { tbody.innerHTML = emptyRow(6, 'Nenhum dado encontrado para os filtros atuais.'); return; }
+  tbody.innerHTML = groups.map(g => `
+    <tr>
+      <td><b>${esc(g.name)}</b></td>
+      <td>${g.stats.total}</td>
+      <td>${progressHtml(g.stats.executionPct, '#38bdf8')}</td>
+      <td>${progressHtml(g.stats.qualityPct, '#22c55e')}</td>
+      <td>${g.stats.fail}</td>
+      <td>${g.stats.blocked}</td>
+    </tr>`).join('');
+}
+function renderExecutorSummary() {
+  const tbody = document.getElementById('resumoExecutorBody');
+  const groups = groupStats(qaFiltered, r => norm(r.executor || 'Sem executor') || 'Sem executor').sort((a,b) => b.stats.total - a.stats.total || a.name.localeCompare(b.name, 'pt-BR')).slice(0, 12);
+  setText('resumoExecutorCount', `${groups.length} executores`);
+  if (!groups.length) { tbody.innerHTML = emptyRow(6, 'Nenhum executor encontrado para os filtros atuais.'); return; }
+  tbody.innerHTML = groups.map(g => `
+    <tr>
+      <td><b>${esc(g.name)}</b></td>
+      <td>${g.stats.total}</td>
+      <td>${g.stats.pass}</td>
+      <td>${g.stats.fail}</td>
+      <td>${g.stats.blocked}</td>
+      <td>${progressHtml(g.stats.qualityPct, '#22c55e')}</td>
+    </tr>`).join('');
+}
+function renderModuloTable() {
+  const tbody = document.getElementById('modulosBody');
+  const groups = groupStats(qaFiltered, moduleName).sort((a,b) => (b.stats.risk - a.stats.risk) || b.stats.total - a.stats.total || a.name.localeCompare(b.name, 'pt-BR'));
+  if (!groups.length) { tbody.innerHTML = emptyRow(10, 'Nenhum módulo encontrado para os filtros atuais.'); return; }
+  tbody.innerHTML = groups.map(g => {
+    const riskPct = pct(g.stats.risk, g.stats.total);
+    const riskClass = riskPct >= 25 ? 'qa-risk-high' : riskPct >= 10 ? 'qa-risk-mid' : 'qa-risk-low';
+    return `<tr>
+      <td><b>${esc(g.name)}</b></td>
+      <td>${g.stats.total}</td>
+      <td>${progressHtml(g.stats.executionPct, '#38bdf8')}</td>
+      <td>${progressHtml(g.stats.qualityPct, '#22c55e')}</td>
+      <td>${g.stats.pass}</td>
+      <td>${g.stats.fail}</td>
+      <td>${g.stats.blocked}</td>
+      <td>${g.stats.retest}</td>
+      <td>${g.stats.untested}</td>
+      <td class="${riskClass}">${g.stats.risk} • ${fmtPct(riskPct)}</td>
+    </tr>`;
+  }).join('');
+}
+function renderFalhas() {
+  const tbody = document.getElementById('falhasBody');
+  const list = qaFiltered.filter(r => ['fail', 'blocked', 'retest'].includes(r.bucket)).sort((a,b) => statusMeta[a.bucket].order - statusMeta[b.bucket].order || dateSortValue(b) - dateSortValue(a));
+  setText('falhasCount', `${list.length} registros`);
+  if (!list.length) { tbody.innerHTML = emptyRow(7, 'Nenhuma falha, bloqueio ou reteste encontrado.'); return; }
+  tbody.innerHTML = list.map(r => `
+    <tr>
+      <td><b>${esc(r.id_ct || r.id || '—')}</b></td>
+      <td>${esc(projectName(r))}</td>
+      <td>${esc(r.titulo || r.title || 'Sem título')}</td>
+      <td>${pill(r.bucket, r.status)}</td>
+      <td>${esc(moduleName(r))}</td>
+      <td>${esc(r.executor || '—')}</td>
+      <td>${esc(dateRef(r) || '—')}</td>
+    </tr>`).join('');
+}
+function renderHistorico() {
+  const div = document.getElementById('timeline');
+  const list = [...qaFiltered].sort((a,b) => dateSortValue(b) - dateSortValue(a) || Number(b.id || 0) - Number(a.id || 0)).slice(0, 80);
+  setText('historicoCount', `${list.length} registros`);
+  if (!list.length) { div.innerHTML = '<div class="qa-empty">Nenhuma execução encontrada para os filtros atuais.</div>'; return; }
+  div.innerHTML = list.map(r => `
+    <div class="qa-timeline-item">
+      <span class="qa-dot" style="--dot-color:${statusMeta[r.bucket].color}"></span>
+      <div>
+        <div class="qa-timeline-title">${esc(r.id_ct || r.id || '')} ${esc(r.titulo || r.title || 'Sem título')}</div>
+        <div class="qa-timeline-meta">${esc(projectName(r))} • ${esc(moduleName(r))} • ${esc(r.executor || 'Sem executor')}</div>
+      </div>
+      <div>${pill(r.bucket, r.status)}</div>
+    </div>`).join('');
+}
+
+function abrirModalCSV() {
+  const modal = document.getElementById('modalCSV');
+  const select = document.getElementById('importProjeto');
+  select.innerHTML = '<option value="">Usar nome manual ou nome do CSV</option>' + projetosCatalogo.map(p => `<option value="${esc(p.id || '')}" data-nome="${esc(p.nome)}">${esc(p.nome)}</option>`).join('');
+  const filtro = document.getElementById('filtroProjeto').value;
+  if (filtro) {
+    const opt = [...select.options].find(o => lower(o.dataset.nome) === lower(filtro));
+    if (opt) select.value = opt.value;
+    document.getElementById('importProjetoNome').value = filtro;
+  }
+  modal.classList.remove('hidden');
+}
+function fecharModalCSV() { document.getElementById('modalCSV').classList.add('hidden'); }
+
+async function importarCSV() {
+  const projetoSelect = document.getElementById('importProjeto');
+  const selectedOpt = projetoSelect.options[projetoSelect.selectedIndex];
+  const manualName = norm(document.getElementById('importProjetoNome').value);
+  const arquivo = document.getElementById('arquivoCSV').files[0];
+  if (!arquivo) { alert('Selecione um arquivo CSV.'); return; }
+
+  let projetoId = projetoSelect.value || '';
+  let projetoNome = manualName || selectedOpt?.dataset?.nome || '';
+  if (manualName && !projetoId) {
+    const criado = await nullPost('/api/projetos/rapido', { nome: manualName });
+    if (criado && criado.ok) projetoId = criado.id || '';
+  }
+
+  const form = new FormData();
+  form.append('projeto_id', projetoId);
+  form.append('projeto_nome', projetoNome);
+  form.append('arquivo', arquivo);
+  const res = await fetch('/api/qa/importar', { method: 'POST', body: form, credentials: 'same-origin' });
+  let json = {};
+  try { json = await res.json(); } catch (_) {}
+  if (!res.ok || !json.ok) {
+    alert(json.erro || json.error || 'Não foi possível importar o CSV.');
+    return;
+  }
+  fecharModalCSV();
+  document.getElementById('arquivoCSV').value = '';
+  await carregarTudo();
+  alert(`Importação concluída: ${json.inseridos || 0} registro(s).`);
+}
+async function nullPost(url, body) {
+  try {
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}), credentials: 'same-origin' });
+    return await res.json();
+  } catch (e) { return null; }
+}
+
+async function resetQA() {
+  if (!confirm('Tem certeza que deseja apagar todos os dados importados nos indicadores QA?')) return;
+  const res = await fetch('/api/qa/reset', { method: 'POST', credentials: 'same-origin' });
+  if (!res.ok) { alert('Não foi possível zerar os dados.'); return; }
+  await carregarTudo();
+  alert('Dados QA zerados.');
+}
+function exportarCSVFiltrado() {
+  const rows = qaFiltered;
+  if (!rows.length) { alert('Não há dados filtrados para exportar.'); return; }
+  const cols = ['Projeto','ID','Título','Status','Bucket','Módulo','Executor','Data'];
+  const lines = [cols.join(';')];
+  rows.forEach(r => {
+    const values = [projectName(r), r.id_ct || r.id || '', r.titulo || r.title || '', r.status || '', r.bucket, moduleName(r), r.executor || '', dateRef(r)];
+    lines.push(values.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';'));
+  });
+  const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `indicadores_qa_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+['filtroProjeto','filtroMes','filtroStatus','filtroModulo'].forEach(id => document.getElementById(id).addEventListener('change', aplicarFiltros));
+document.getElementById('filtroBusca').addEventListener('input', () => window.clearTimeout(window.__qaSearchTimer) || (window.__qaSearchTimer = window.setTimeout(aplicarFiltros, 180)));
+document.querySelectorAll('.qa-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.qa-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.qa-aba').forEach(a => a.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.aba).classList.add('active');
+  });
+});
+document.getElementById('modalCSV').addEventListener('click', e => { if (e.target.id === 'modalCSV') fecharModalCSV(); });
+carregarTudo();
+</script>
+
+{% endblock %}

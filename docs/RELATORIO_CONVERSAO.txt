@@ -1,0 +1,21 @@
+CONVERSÃO CENTRAL QA - BACKEND NODE.JS + SQLITE
+
+Entregue:
+- Backend novo em Node.js/Express: server.js
+- Banco mantido em SQLite: pasta data com centralqa.db, ia_center.db, qa_center_v2.sqlite3 e glpi_dashboard.db
+- Telas HTML/CSS/JS atuais mantidas e adaptadas para renderização Nunjucks
+- Login com validação de hash scrypt no padrão do Flask/Werkzeug
+- Rotas recriadas para: usuários/permissões, dashboards, GLPI, Planner, Planner Projetos, Planner Clássico, QA Center, ROI, Logs, Configuração e IA local
+- Scripts Windows: instalar_dependencias.bat e rodar_plataforma_node.bat
+
+Como rodar:
+1. Instalar Node.js LTS
+2. Executar instalar_dependencias.bat
+3. Executar rodar_plataforma_node.bat
+4. Acessar http://localhost:5080 ou http://IP_DO_SERVIDOR:5080
+
+Observações:
+- O backend agora é Node.js, mantendo o banco atual em SQLite conforme solicitado.
+- A integração GLPI automática via browser Python foi substituída por configuração + importação CSV/XLSX no Node, mantendo o banco GLPI local.
+- O código Python original foi mantido apenas como referência na pasta _original_python_reference.
+- Se a empresa quiser seguir o padrão final dela, o próximo passo é migrar SQLite para PostgreSQL sem mudar a lógica das rotas.

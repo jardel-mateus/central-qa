@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block conteudo %}
+{% include "qa_center_nav.html" %}
+<div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+  <div>
+    <h1 class="text-3xl font-bold text-green-400">Milestones</h1>
+    <p class="text-slate-400 mt-1">Separe ciclos, releases e entregas por projeto do planner.</p>
+  </div>
+  <div class="flex gap-3 flex-wrap">
+    <div class="min-w-72">
+      <label class="qa-label">Projeto</label>
+      <select id="filterProject" class="qa-select"></select>
+    </div>
+    <button class="qa-btn" onclick="openCreate()">+ Novo milestone</button>
+  </div>
+</div>
+<div class="qa-card">
+  <div class="overflow-x-auto">
+    <table class="qa-table">
+      <thead><tr><th>Projeto</th><th>Milestone</th><th>Status</th><th>Período</th><th>Runs</th><th>Descrição</th></tr></thead>
+      <tbody id="milestoneRows"></tbody>
+    </table>
+  </div>
+</div>
+
+<div id="modalMilestone" class="fixed inset-0 bg-black/70 hidden items-center justify-center z-50 p-6">
+  <div class="qa-card w-full max-w-3xl">
+    <div class="flex items-center justify-between mb-4"><h2 class="text-2xl font-bold text-white">Novo milestone</h2><button class="qa-btn secondary" onclick="closeCreate()">Fechar</button></div>
+    <div class="qa-grid cols-2">
+      <div><label class="qa-label">Projeto</label><select id="mProjeto" class="qa-select"></select></div>
+      <div><label class="qa-label">Status</label><select id="mStatus" class="qa-select"><option>Aberto</option><option>Em andamento</option><option>Fechado</option></select></div>
+      <div><label class="qa-label">Nome</label><input id="mNome" class="qa-input"></div>
+      <div><label class="qa-label">Descrição</label><input id="mDescricao" class="qa-input"></div>
+      <div><label class="qa-label">Data início</label><input id="mInicio" type="date" class="qa-input"></div>
+      <div><label class="qa-label">Data fim</label><input id="mFim" type="date" class="qa-input"></div>
+    </div>
+    <div class="mt-5 flex justify-end"><button class="qa-btn" onclick="saveMilestone()">Salvar milestone</button></div>
+  </div>
+</div>
+<script>
+let projects = [];
+async function loadProjects(){const res=await fetch('/api/qa_center/projects'); const data=await res.json(); projects=data.items||[]; const initialProject=new URLSearchParams(location.search).get('projeto')||''; const opts='<option value="">Todos os projetos</option>'+projects.map(p=>`<option value="${p.nome}">${p.nome}</option>`).join(''); document.getElementById('filterProject').innerHTML=opts; document.getElementById('filterProject').value=initialProject; document.getElementById('mProjeto').innerHTML=opts.replace('Todos os projetos','Selecione o projeto'); document.getElementById('filterProject').addEventListener('change',loadMilestones);}
+async function loadMilestones(){const projeto=document.getElementById('filterProject').value; const res=await fetch('/api/qa_center/milestones?'+new URLSearchParams({projeto})); const data=await res.json(); document.getElementById('milestoneRows').innerHTML=(data.items||[]).map(m=>`<tr><td>${m.projeto_nome}</td><td class="font-semibold text-white">${m.nome}</td><td><span class="qa-pill">${m.status||'-'}</span></td><td>${m.data_inicio||'-'} → ${m.data_fim||'-'}</td><td>${m.total_runs||0}</td><td>${m.descricao||'-'}</td></tr>`).join('') || '<tr><td colspan="6" class="text-slate-500">Nenhum milestone cadastrado.</td></tr>';}
+function openCreate(){document.getElementById('modalMilestone').classList.remove('hidden');document.getElementById('modalMilestone').classList.add('flex');}
+function closeCreate(){document.getElementById('modalMilestone').classList.add('hidden');document.getElementById('modalMilestone').classList.remove('flex');}
+async function saveMilestone(){const projeto_nome=document.getElementById('mProjeto').value; const ref=(projects.find(p=>p.nome===projeto_nome)||{}).ref||''; const body={projeto_nome,projeto_ref:ref,nome:document.getElementById('mNome').value,descricao:document.getElementById('mDescricao').value,data_inicio:document.getElementById('mInicio').value,data_fim:document.getElementById('mFim').value,status:document.getElementById('mStatus').value}; const res=await fetch('/api/qa_center/milestones',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}); const data=await res.json(); if(!res.ok){alert(data.error||'Erro ao salvar'); return;} closeCreate(); loadMilestones();}
+(async()=>{await loadProjects(); await loadMilestones();})();
+</script>
+<script src="/static/js/v10-qacenter.js" defer></script>
+{% endblock %}

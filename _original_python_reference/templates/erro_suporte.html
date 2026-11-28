@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Erro {{ status }} | Central QA{% endblock %}
+{% block page_title %}Tratamento de erro{% endblock %}
+{% block conteudo %}
+<div class="v8-page">
+  <section class="v8-card v8-error-card">
+    <div class="v8-error-code">{{ status }}</div>
+    <h1>Algo não saiu como esperado</h1>
+    <p>{{ mensagem }}</p>
+    <div class="v8-actions-row"><a class="v8-btn primary" href="/dashboard">Voltar ao dashboard</a><a class="v8-btn ghost" href="/system_logs">Ver logs</a></div>
+    <p class="v8-note">O erro foi registrado nos logs para facilitar análise de suporte.</p>
+  </section>
+</div>
+{% endblock %}

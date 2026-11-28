@@ -1,0 +1,156 @@
+{% extends 'qacenter/layout.html' %}
+{% block qa_content %}
+<div class="qa-header-block">
+  <div>
+    <div class="qa-breadcrumbs"><a href="{{ url_for('qacenter_v2.projects') }}">Dashboard</a> &gt; <a href="{{ url_for('qacenter_v2.project_overview', project_id=run.project_id) }}">{{ run.project_name }}</a> &gt; <a href="{{ url_for('qacenter_v2.project_runs', project_id=run.project_id) }}">Runs</a> &gt; {{ run.name }}</div>
+    <h1>{{ run.name }}</h1>
+    <p class="qa-subtitle">{{ run.suite_name or 'No suite' }} · {{ run.milestone_name or 'No milestone' }} · {{ run.config_label or 'Default config' }}</p>
+  </div>
+  <div class="qa-header-actions">
+    <a class="qa-btn qa-btn-secondary" href="{{ url_for('qacenter_v2.run_mode', run_id=run.id) }}">Execution Mode</a>
+    <form method="post" action="{{ url_for('qacenter_v2.close_run', run_id=run.id) }}"><button class="qa-btn qa-btn-secondary">{% if run.is_closed %}Reopen Run{% else %}Close Run{% endif %}</button></form>
+    <form method="post" action="{{ url_for('qacenter_v2.toggle_run_share', run_id=run.id) }}"><button class="qa-btn qa-btn-primary">{% if run.share_enabled %}Disable Share{% else %}Enable Share{% endif %}</button></form>
+  </div>
+</div>
+
+<div class="qa-run-layout">
+  <aside class="qa-run-list">
+    <div class="qa-run-list-head">
+      <strong>Total: {{ progress.total }}</strong>
+      <div class="qa-run-counters">
+        {% for seg in progress.segments %}<span style="color:{{ seg.color }}">{{ seg.value }} {{ seg.label }}</span>{% endfor %}
+      </div>
+      <form method="get" class="qa-form qa-form-stack qa-form-compact">
+        <select name="status">
+          <option value="">All statuses</option>
+          {% for st in statuses %}<option value="{{ st.slug }}" {% if filters.status==st.slug %}selected{% endif %}>{{ st.label }}</option>{% endfor %}
+        </select>
+        <input name="assigned_to" value="{{ filters.assigned_to }}" placeholder="Assigned to">
+        <button class="qa-btn qa-btn-secondary qa-btn-small">Apply</button>
+      </form>
+    </div>
+    <div class="qa-run-items-scroll">
+      {% for item in items %}
+        <a class="qa-run-item {% if current and current.id == item.id %}is-active{% endif %}" href="{{ url_for('qacenter_v2.run_detail', run_id=run.id, item_id=item.id, status=filters.status, assigned_to=filters.assigned_to) }}">
+          <span class="qa-dot" style="background:{{ item.status|status_color }}"></span>
+          <div>
+            <div><strong>{{ item.case_code }}</strong> {{ item.title }}</div>
+            <div class="qa-muted-small">{{ item.section_name or 'No section' }}</div>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  </aside>
+
+  <section class="qa-run-center">
+    {% if current %}
+      <div class="qa-card qa-card-section">
+        <div class="qa-card-title-row"><h2>{{ current.case_code }} — {{ current.title }}</h2></div>
+        <div class="qa-case-meta-grid qa-case-meta-grid-tight">
+          <div><span>Type</span><strong>{{ current.test_type|title }}</strong></div>
+          <div><span>Priority</span><strong>{{ current.priority|title }}</strong></div>
+          <div><span>Section</span><strong>{{ current.section_name or '—' }}</strong></div>
+          <div><span>Status</span><strong>{{ current.status|pretty_status }}</strong></div>
+        </div>
+        <div class="qa-detail-block"><h3>Preconditions</h3><div>{{ current.preconditions or '—' }}</div></div>
+        {% if current.steps %}
+        <div class="qa-detail-block"><h3>Steps</h3>
+          <table class="qa-table"><thead><tr><th>#</th><th>Step</th><th>Expected Result</th></tr></thead><tbody>
+            {% for step in current.steps %}<tr><td>{{ loop.index }}</td><td>{{ step.action }}</td><td>{{ step.expected }}</td></tr>{% endfor %}
+          </tbody></table>
+        </div>
+        {% endif %}
+        <div class="qa-detail-block"><h3>Expected Result</h3><div>{{ current.expected_result or '—' }}</div></div>
+      </div>
+
+      <div class="qa-card qa-card-section">
+        <div class="qa-card-title-row"><h2>Add Result</h2></div>
+        <form method="post" action="{{ url_for('qacenter_v2.add_result', item_id=current.id) }}" enctype="multipart/form-data" class="qa-form qa-form-stack">
+          <label>Status</label>
+          <select name="status" class="qa-status-select">
+            {% for st in statuses %}<option value="{{ st.slug }}" {% if current.status==st.slug %}selected{% endif %}>{{ st.label }}</option>{% endfor %}
+          </select>
+          <label>Comment</label>
+          <textarea name="comment" rows="4"></textarea>
+          <div class="qa-grid qa-grid-2">
+            <div><label>Time Spent</label><input name="elapsed" placeholder="00:10"></div>
+            <div><label>Assign To</label><input name="assigned_to" value="{{ current.assigned_to or current_user.name or current_user.username }}"></div>
+          </div>
+          <label>Attachments</label>
+          <input type="file" name="result_attachments" multiple>
+          <div class="qa-actions-row">
+            <button class="qa-btn qa-btn-primary">Save Result</button>
+            <button class="qa-btn qa-btn-secondary" name="next_case" value="1">Save &amp; Next</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="qa-card qa-card-section">
+        <div class="qa-card-title-row"><h2>Result History</h2></div>
+        <div class="qa-activity-list">
+          {% for row in current.results %}
+            <div class="qa-activity-item">
+              <div class="qa-activity-text"><span class="qa-status-pill status-{{ row.status }}">{{ row.status|pretty_status }}</span> {{ row.comment or 'Sem comentário' }}</div>
+              <div class="qa-activity-date">{{ row.created_by or 'Sistema' }} · {{ row.created_at }}</div>
+            </div>
+          {% else %}
+            <div class="qa-empty-inline">Nenhum resultado para este teste.</div>
+          {% endfor %}
+        </div>
+      </div>
+    {% else %}
+      <div class="qa-empty-state"><h3>No tests found</h3><p>Ajuste os filtros ou adicione casos ao run.</p></div>
+    {% endif %}
+  </section>
+
+  <aside class="qa-run-right">
+    <div class="qa-card qa-card-section">
+      <div class="qa-card-title-row"><h2>Status</h2></div>
+      <canvas id="runDonut" height="200"></canvas>
+      <div class="qa-status-legend">
+        {% for seg in progress.segments %}
+          <div><span class="qa-dot" style="background:{{ seg.color }}"></span>{{ seg.label }}: {{ seg.value }}</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="qa-card qa-card-section">
+      <div class="qa-card-title-row"><h2>Progress</h2></div>
+      <div class="qa-progress qa-progress-lg">{% for seg in progress.segments %}<span style="width:{{ seg.pct or 0 }}%;background:{{ seg.color }}"></span>{% endfor %}</div>
+      <div class="qa-muted-small">{{ progress.completion_pct }}% completed</div>
+      <div class="qa-divider"></div>
+      <div class="qa-field-inline"><span>Shared page</span><input value="{{ public_url }}" readonly onclick="this.select()"></div>
+    </div>
+
+    <div class="qa-card qa-card-section">
+      <div class="qa-card-title-row"><h2>Recent Activity</h2></div>
+      <div class="qa-activity-list">
+        {% for row in activity %}
+          <div class="qa-activity-item">
+            <div class="qa-activity-text"><span class="qa-status-pill status-{{ row.status }}">{{ row.status|pretty_status }}</span> {{ row.comment or 'Sem comentário' }}</div>
+            <div class="qa-activity-date">{{ row.created_by or 'Sistema' }} · {{ row.created_at }}</div>
+          </div>
+        {% else %}
+          <div class="qa-empty-inline">Sem atividade.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script>
+window.qaCharts = window.qaCharts || [];
+window.qaCharts.push(function(){
+  const ctx = document.getElementById('runDonut');
+  if (!ctx) return;
+  new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: {{ progress.segments | map(attribute='label') | list | tojson }},
+      datasets: [{ data: {{ progress.segments | map(attribute='value') | list | tojson }}, backgroundColor: {{ progress.segments | map(attribute='color') | list | tojson }} }]
+    },
+    options: { plugins:{legend:{display:false}} }
+  });
+});
+</script>
+{% endblock %}

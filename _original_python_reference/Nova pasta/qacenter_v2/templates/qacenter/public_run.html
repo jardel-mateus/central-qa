@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ run.name }}</title>
+  <link rel="stylesheet" href="{{ url_for('qacenter_v2.static', filename='qacenter/style.css') }}">
+</head>
+<body style="background:#f1f4f8;padding:18px;font-family:Helvetica Neue, Arial, sans-serif;">
+  <div style="max-width:1200px;margin:0 auto;">
+    <div style="background:#27313d;color:#fff;padding:18px 20px;border-radius:14px;">
+      <div style="opacity:.8;text-transform:uppercase;font-size:11px;font-weight:700;letter-spacing:.08em;">Execução compartilhada</div>
+      <h1 style="margin:6px 0 0;font-size:24px;color:#fff;">{{ run.name }}</h1>
+      <div style="margin-top:6px;opacity:.9">{{ run.project_name }} · {{ run.suite_name or '-' }} · {{ run.config_label or '-' }}</div>
+    </div>
+    <div style="background:#fff;border:1px solid #e4e7eb;border-radius:14px;margin-top:16px;overflow:hidden;">
+      <div style="padding:14px 16px;border-bottom:1px solid #e4e7eb;font-weight:700;">Resumo da execução</div>
+      <div style="padding:16px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;">
+        <div><strong style="display:block;font-size:22px;">{{ counts.passed or 0 }}</strong><span>Aprovados</span></div>
+        <div><strong style="display:block;font-size:22px;">{{ counts.failed or 0 }}</strong><span>Reprovados</span></div>
+        <div><strong style="display:block;font-size:22px;">{{ counts.blocked or 0 }}</strong><span>Bloqueados</span></div>
+        <div><strong style="display:block;font-size:22px;">{{ counts.retest or 0 }}</strong><span>Reteste</span></div>
+        <div><strong style="display:block;font-size:22px;">{{ counts.untested or 0 }}</strong><span>Não testados</span></div>
+      </div>
+    </div>
+    <div style="background:#fff;border:1px solid #e4e7eb;border-radius:14px;margin-top:16px;overflow:hidden;">
+      <div style="padding:14px 16px;border-bottom:1px solid #e4e7eb;font-weight:700;">Itens da execução</div>
+      <div style="overflow:auto;">
+        <table style="width:100%;border-collapse:collapse;">
+          <thead><tr><th style="text-align:left;padding:10px 12px;background:#f9fafb;border-bottom:1px solid #e4e7eb;">Caso</th><th style="text-align:left;padding:10px 12px;background:#f9fafb;border-bottom:1px solid #e4e7eb;">Título</th><th style="text-align:left;padding:10px 12px;background:#f9fafb;border-bottom:1px solid #e4e7eb;">Seção</th><th style="text-align:left;padding:10px 12px;background:#f9fafb;border-bottom:1px solid #e4e7eb;">Status</th></tr></thead>
+          <tbody>{% for item in items %}<tr><td style="padding:10px 12px;border-bottom:1px solid #eef0f2;">{{ item.case_code }}</td><td style="padding:10px 12px;border-bottom:1px solid #eef0f2;">{{ item.title }}</td><td style="padding:10px 12px;border-bottom:1px solid #eef0f2;">{{ item.section_name or '-' }}</td><td style="padding:10px 12px;border-bottom:1px solid #eef0f2;">{{ item.status|pretty_status }}</td></tr>{% else %}<tr><td colspan="4" style="padding:10px 12px;">Sem itens.</td></tr>{% endfor %}</tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

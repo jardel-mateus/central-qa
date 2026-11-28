@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block conteudo %}
+{% include "qa_center_nav.html" %}
+
+<div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+  <div>
+    <h1 class="text-3xl font-bold text-green-400">Execucoes</h1>
+    <p class="text-slate-400 mt-1">Fila consolidada de casos executados, defeitos, evidencias e status.</p>
+  </div>
+  <div class="flex gap-3 flex-wrap">
+    <div class="min-w-72"><label class="qa-label">Projeto</label><select id="filterProject" class="qa-select"></select></div>
+    <div class="min-w-48"><label class="qa-label">Status</label><select id="filterStatus" class="qa-select"><option value="">Todos</option><option value="Not Run">Nao executado</option><option value="Passed">Aprovado</option><option value="Failed">Falha</option><option value="Blocked">Bloqueado</option><option value="Retest">Reteste</option><option value="Waived">Dispensado</option></select></div>
+    <div class="min-w-56"><label class="qa-label">Busca</label><input id="filterSearch" class="qa-input" placeholder="Ciclo, caso, defeito"></div>
+  </div>
+</div>
+
+<div class="qa-grid cols-4 mb-6">
+  <div class="qa-card"><div class="text-slate-400 text-xs uppercase">Total</div><div id="sumTotal" class="text-3xl font-bold text-white mt-2">0</div></div>
+  <div class="qa-card"><div class="text-slate-400 text-xs uppercase">Aprovados</div><div id="sumPassed" class="text-3xl font-bold text-green-400 mt-2">0</div></div>
+  <div class="qa-card"><div class="text-slate-400 text-xs uppercase">Falhas</div><div id="sumFailed" class="text-3xl font-bold text-red-400 mt-2">0</div></div>
+  <div class="qa-card"><div class="text-slate-400 text-xs uppercase">Bloqueados</div><div id="sumBlocked" class="text-3xl font-bold text-yellow-400 mt-2">0</div></div>
+</div>
+
+<div class="qa-card">
+  <div class="overflow-x-auto">
+    <table class="qa-table">
+      <thead><tr><th>Caso</th><th>Ciclo</th><th>Status</th><th>Executor</th><th>Defeito</th><th>Evidencias</th><th>Acoes</th></tr></thead>
+      <tbody id="executionRows"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+let projects=[], executions=[];
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function fetchJSON(url, opts={}){
+  const res = await fetch(url, opts);
+  const data = await res.json().catch(()=>({}));
+  if(!res.ok) throw new Error(data.error || 'Falha na requisicao');
+  return data;
+}
+async function loadProjects(){
+  const data = await fetchJSON('/api/qa_center/projects');
+  projects = data.items || [];
+  const initialProject = new URLSearchParams(location.search).get('projeto') || '';
+  document.getElementById('filterProject').innerHTML = '<option value="">Todos os projetos</option>' + projects.map(p=>`<option value="${esc(p.nome)}">${esc(p.nome)}</option>`).join('');
+  document.getElementById('filterProject').value = initialProject;
+  ['filterProject','filterStatus'].forEach(id=>document.getElementById(id).addEventListener('change', loadExecutions));
+  document.getElementById('filterSearch').addEventListener('input', loadExecutions);
+}
+function count(status){ return executions.filter(x=>(x.status || 'Not Run')===status).length; }
+function statusOptions(current){
+  const labels = {'Not Run':'Nao executado', Passed:'Aprovado', Failed:'Falha', Blocked:'Bloqueado', Retest:'Reteste', Waived:'Dispensado'};
+  return Object.keys(labels).map(value=>`<option value="${value}" ${current===value?'selected':''}>${labels[value]}</option>`).join('');
+}
+async function loadExecutions(){
+  const params = new URLSearchParams({projeto:document.getElementById('filterProject').value,status:document.getElementById('filterStatus').value,q:document.getElementById('filterSearch').value});
+  const data = await fetchJSON('/api/qa_center/executions?' + params);
+  executions = data.items || [];
+  document.getElementById('sumTotal').textContent = executions.length;
+  document.getElementById('sumPassed').textContent = count('Passed');
+  document.getElementById('sumFailed').textContent = count('Failed');
+  document.getElementById('sumBlocked').textContent = count('Blocked');
+  document.getElementById('executionRows').innerHTML = executions.map(x=>`<tr>
+    <td><div class="font-semibold text-white">${esc(x.case_code)} - ${esc(x.titulo)}</div><div class="text-xs text-slate-500">${esc(x.suite_nome || 'Sem suite')} / ${esc(x.prioridade || '-')}</div></td>
+    <td><a class="text-sky-400 font-semibold" href="/qa_center/runs/${x.run_id}">${esc(x.run_nome)}</a><div class="text-xs text-slate-500">${esc(x.build || '-')} / ${esc(x.ambiente || '-')}</div></td>
+    <td><select id="status_${x.id}" class="qa-select">${statusOptions(x.status || 'Not Run')}</select></td>
+    <td><input id="executor_${x.id}" class="qa-input" value="${esc(x.executor || x.tested_by || '')}"></td>
+    <td><input id="defect_${x.id}" class="qa-input" value="${esc(x.defeito || '')}"></td>
+    <td>${(x.attachments||[]).length} arquivo(s)<div class="text-xs mt-1">${(x.links||[]).map(l=>`<a class="text-sky-400 mr-2" target="_blank" href="${esc(l.url)}">${esc(l.title || 'link')}</a>`).join('')}</div></td>
+    <td><button class="qa-btn blue" onclick="saveExecution(${x.id})">Salvar</button></td>
+  </tr>`).join('') || '<tr><td colspan="7" class="text-slate-500">Nenhuma execucao encontrada.</td></tr>';
+}
+async function saveExecution(id){
+  const fd = new FormData();
+  fd.append('status', document.getElementById(`status_${id}`).value);
+  fd.append('executor', document.getElementById(`executor_${id}`).value);
+  fd.append('defeito', document.getElementById(`defect_${id}`).value);
+  await fetchJSON('/api/qa_center/run_cases/' + id, {method:'POST', body:fd});
+  await loadExecutions();
+}
+(async()=>{ await loadProjects(); await loadExecutions(); })().catch(e=>alert(e.message));
+</script>
+<script src="/static/js/v10-qacenter.js" defer></script>
+{% endblock %}

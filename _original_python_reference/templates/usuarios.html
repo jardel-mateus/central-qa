@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Perfis e Usuários | Central QA{% endblock %}
+{% block page_title %}Perfis, usuários e acessos{% endblock %}
+{% block conteudo %}
+<div class="v12-access-page" data-module="Perfis e Usuários">
+  <section class="v12-hero">
+    <div>
+      <div class="v12-eyebrow">Administração de acesso • produção</div>
+      <h1>Perfis e usuários</h1>
+      <p>Controle usuários, reset de senha, bloqueios e permissões por tela sem alterar os dados dos módulos.</p>
+    </div>
+    <div class="v12-hero-actions">
+      <button class="v12-btn ghost" id="btnReloadAll" type="button">🔄 Atualizar</button>
+      <button class="v12-btn primary" id="btnNewUser" type="button">➕ Novo usuário</button>
+    </div>
+  </section>
+
+  <div class="v12-summary" id="accessSummary">
+    <div><b>0</b><span>usuários</span></div>
+    <div><b>0</b><span>ativos</span></div>
+    <div><b>0</b><span>bloqueados</span></div>
+    <div><b>0</b><span>com senha pendente</span></div>
+  </div>
+
+  <nav class="v12-tabs" id="accessTabs">
+    <button class="active" data-tab="users">👤 Usuários</button>
+    <button data-tab="permissions">🎛️ Permissões por usuário</button>
+    <button data-tab="profiles">🧩 Perfis padrão</button>
+    <button data-tab="audit">🕓 Auditoria</button>
+  </nav>
+
+  <section id="tab-users" class="v12-tab active">
+    <div class="v12-grid-main">
+      <aside class="v12-card v12-users-list-card">
+        <div class="v12-card-head">
+          <h2>Usuários cadastrados</h2>
+          <input id="userSearch" class="v12-input" placeholder="Buscar usuário...">
+        </div>
+        <div id="usersList" class="v12-users-list"></div>
+      </aside>
+
+      <article class="v12-card">
+        <div class="v12-card-head split">
+          <div>
+            <h2 id="editorTitle">Novo usuário</h2>
+            <p id="editorSubtitle">Crie ou edite um usuário sem afetar os módulos em uso.</p>
+          </div>
+          <span id="editorBadge" class="v12-badge muted">novo</span>
+        </div>
+
+        <form id="userForm" class="v12-form">
+          <input type="hidden" id="editUserId">
+          <label><span>Nome completo</span><input id="name" class="v12-input" required></label>
+          <label><span>Login/usuário</span><input id="username" class="v12-input" required autocomplete="off"></label>
+          <label><span>E-mail</span><input id="email" class="v12-input" type="email"></label>
+          <label><span>Perfil base</span><select id="role" class="v12-input">{% for role in roles %}<option value="{{ role }}">{{ role|upper }}</option>{% endfor %}</select></label>
+          <label id="newPasswordWrap"><span>Senha inicial</span><input id="password" class="v12-input" type="password" autocomplete="new-password"></label>
+          <label><span>Status</span><select id="is_active" class="v12-input"><option value="1">Ativo</option><option value="0">Inativo</option></select></label>
+          <label><span>Forçar troca de senha</span><select id="must_change_password" class="v12-input"><option value="0">Não</option><option value="1">Sim</option></select></label>
+          <label class="v12-full"><span>Observações de acesso</span><textarea id="access_notes" class="v12-input" rows="3" placeholder="Ex.: usuário-chave, acesso temporário, módulo liberado para aceite..."></textarea></label>
+        </form>
+
+        <div class="v12-actions-row">
+          <button class="v12-btn primary" id="btnSaveUser" type="button">💾 Salvar usuário</button>
+          <button class="v12-btn" id="btnResetPassword" type="button">🔑 Resetar senha</button>
+          <button class="v12-btn" id="btnUnlockUser" type="button">🔓 Desbloquear</button>
+          <button class="v12-btn danger" id="btnDisableUser" type="button">🚫 Desativar</button>
+        </div>
+        <div id="userFeedback" class="v12-feedback"></div>
+      </article>
+    </div>
+  </section>
+
+  <section id="tab-permissions" class="v12-tab">
+    <div class="v12-grid-main">
+      <aside class="v12-card">
+        <div class="v12-card-head"><h2>Selecionar usuário</h2><p>Escolha um usuário para liberar ou bloquear telas específicas.</p></div>
+        <select id="permissionUserSelect" class="v12-input"></select>
+        <div id="selectedUserInfo" class="v12-user-mini-box"></div>
+      </aside>
+      <article class="v12-card">
+        <div class="v12-card-head split">
+          <div><h2>Permissões por tela</h2><p>Herdar usa o perfil base. Permitir/Bloquear cria exceção individual.</p></div>
+          <button id="btnClearOverrides" class="v12-btn ghost" type="button">↩️ Voltar para herdar tudo</button>
+        </div>
+        <div id="permissionsGrid" class="v12-permission-grid"></div>
+        <div class="v12-card-head mt"><h2>Flags de ação</h2><p>Marque capacidades especiais para este usuário.</p></div>
+        <div id="featureGrid" class="v12-feature-grid"></div>
+        <div class="v12-actions-row"><button class="v12-btn primary" id="btnSavePermissions" type="button">💾 Salvar permissões</button><span id="permFeedback" class="v12-feedback inline"></span></div>
+      </article>
+    </div>
+  </section>
+
+  <section id="tab-profiles" class="v12-tab">
+    <article class="v12-card">
+      <div class="v12-card-head split"><div><h2>Permissões por perfil padrão</h2><p>Define o acesso base de cada perfil. Usuários individuais podem herdar ou sobrescrever.</p></div><button id="btnSaveRoleMatrix" class="v12-btn primary" type="button">💾 Salvar matriz</button></div>
+      <div id="roleMatrix" class="v12-table-wrap"></div>
+      <div id="roleFeedback" class="v12-feedback"></div>
+    </article>
+  </section>
+
+  <section id="tab-audit" class="v12-tab">
+    <div class="v12-grid-2">
+      <article class="v12-card"><div class="v12-card-head split"><div><h2>Auditoria de login</h2><p>Últimos acessos e tentativas inválidas.</p></div><button id="btnRefreshLoginAudit" class="v12-btn ghost" type="button">Atualizar</button></div><div id="loginAudit" class="v12-audit-list"></div></article>
+      <article class="v12-card"><div class="v12-card-head split"><div><h2>Auditoria de permissões</h2><p>Alterações feitas por administradores.</p></div><button id="btnRefreshAccessAudit" class="v12-btn ghost" type="button">Atualizar</button></div><div id="accessAudit" class="v12-audit-list"></div></article>
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/v12-access.js" defer></script>{% endblock %}

@@ -1,0 +1,940 @@
+{% extends "base.html" %}
+{% block conteudo %}
+
+<h1 class="text-3xl font-bold text-green-400 mb-3 flex items-center gap-3">
+    Alocação – Status atual
+</h1>
+<div class="aloc-v18-note">
+    <strong>Critério:</strong> a distribuição abaixo considera somente demandas ativas
+    (<b>Mapeamento</b>, <b>Execução</b> e <b>Implementação</b>) e usa horas/dias/pesos do Planner.
+    A lógica da distribuição foi preservada; os ajustes são visuais e de leitura.
+</div>
+
+
+<div class="flex flex-wrap gap-4 mb-8">
+
+    <select id="filtroColaborador" class="filterSelect">
+        <option value="Todos">Todos os Colaboradores</option>
+    </select>
+
+    <select id="filtroProjeto" class="filterSelect">
+        <option value="Todos">Todos os Projetos</option>
+    </select>
+
+    <button onclick="exportarCSV()" class="btnExport">📤 Exportar CSV</button>
+</div>
+
+<div class="aloc-v18-kpis">
+
+    <div class="cardResumo">
+        <p class="labelResumo">Colaboradores</p>
+        <p id="totalColabs" class="valorResumo">0</p>
+    </div>
+
+    <div class="cardResumo">
+        <p class="labelResumo">Projetos Ativos</p>
+        <p id="totalProjetos" class="valorResumo">0</p>
+    </div>
+
+    <div class="cardResumo">
+        <p class="labelResumo">Carga Total</p>
+        <p id="totalHoras" class="valorResumo text-green-400">0h</p>
+    </div>
+
+    <div class="cardResumo">
+        <p class="labelResumo">Sobrecarga</p>
+        <p id="totalSobreCarga" class="valorResumo text-red-400">0</p>
+    </div>
+
+    <div class="cardResumo">
+        <p class="labelResumo">Média da Equipe</p>
+        <p id="mediaCargaEquipe" class="valorResumo text-blue-400">0%</p>
+    </div>
+
+</div>
+
+<div class="bg-slate-800 p-6 rounded-xl border border-slate-700 shadow mb-10">
+
+    <h2 class="text-xl font-semibold text-yellow-300 mb-4">📋 Distribuição da Equipe</h2>
+
+    <div class="tabelaWrapper">
+        <table class="w-full border-collapse">
+            <thead>
+                <tr class="bg-slate-700 text-slate-300 text-sm uppercase tracking-wide">
+                    <th class="p-3 text-left">Colaborador</th>
+                    <th class="p-3 text-left">Projetos</th>
+                    <th class="p-3 text-left">Hora Semana</th>
+                    <th class="p-3 text-left">Capacidade (80%)</th>
+                    <th class="p-3 text-left w-60">Carga</th>
+                    <th class="p-3 text-left w-20">Detalhes</th>
+                </tr>
+            </thead>
+            <tbody id="tabelaAloc" class="text-sm"></tbody>
+        </table>
+    </div>
+
+</div>
+
+<div id="modalDetalhes" class="modal hidden">
+    <div class="modalContentLarge modalContentEstilizado"> 
+
+        <h2 id="modalTitle" class="text-2xl font-bold text-white mb-4"></h2>
+
+        <div class="modalListWrapper">
+            <table class="tabelaModal tabelaModalEstilizada"> 
+                <thead>
+                    <tr>
+                        <th>Demanda</th>
+                        <th>Horas</th>
+                        <th>Tipo</th>
+                        <th>Status</th>
+                        
+                    </tr>
+                </thead>
+                <tbody id="modalProjetos"></tbody>
+            </table>
+        </div>
+
+        <div class="flex gap-3 mt-6">
+            <button onclick="exportarProjetosColaborador()" class="btnExport"> 
+                📤 Exportar Projetos
+            </button>
+
+            <button onclick="fecharModal()" 
+                    class="bg-slate-700 hover:bg-slate-600 px-4 py-2 rounded-lg text-white font-bold">
+                Fechar
+            </button>
+        </div>
+
+    </div>
+</div>
+
+
+<div class="box-section mt-10 shadow-md shadow-black/30">
+    <h2 class="section-title-dashboard flex items-center gap-2 text-blue-400">
+        📅 Planejamento <span class="text-white"></span>
+    </h2>
+
+    <div class="tabelaWrapper scroll-table-planejamento">
+        <table class="tabelaDashboard tabelaPadraoBonita">
+            <thead>
+                <tr>
+                    <th>Projeto</th>
+                    <th>Responsável</th>
+                    <th>Dias</th>
+                    <th>Início Previsto</th>
+                    <th>Fim Previsto</th>
+                </tr>
+            </thead>
+            <tbody id="tabelaPlanejamentoBacklog"></tbody>
+        </table>
+        </div>
+</div>
+<div class="box-section mt-10 shadow-md shadow-black/30">
+    <h2 class="section-title-dashboard flex items-center gap-2 text-yellow-400">
+        🐞 Planejamento Bugs <span class="text-white"></span>
+    </h2>
+
+    <div class="tabelaWrapper scroll-table-planejamento">
+        <table class="tabelaDashboard tabelaPadraoBonita">
+            <thead>
+                <tr>
+                    <th>Projeto</th>
+                    <th>Responsável</th>
+                    <th>Dias</th>
+                    <th>Início Previsto</th>
+                    <th>Fim Previsto</th>
+                </tr>
+            </thead>
+            <tbody id="tabelaPlanejamentoBugs"></tbody>
+        </table>
+        </div>
+</div>
+<style>
+/* ... seu CSS original (omitido para brevidade, mas deve ser mantido) ... */
+
+/* ... (continuação do seu CSS) ... */
+
+/* Estilos de Botões e Cards de Resumo */
+.filterSelect {
+    background:#0f172a; border:1px solid #1e293b;
+    padding:6px 10px; border-radius:6px; color:white;
+}
+/* Reajustado para ser mais genérico e usado no modal */
+.btnExport { 
+    background:#38bdf8; padding:8px 12px;
+    color:white; border-radius:6px; font-weight:bold;
+    transition: background 0.2s; /* Adicionado transição */
+}
+.btnExport:hover {
+    background: #0ea5e9; /* Cor um pouco mais escura no hover */
+}
+.cardResumo {
+    background:#0f172a; padding:18px; border-radius:10px;
+    border:1px solid #1e293b; width:200px;
+}
+.labelResumo { font-size:12px; color:#94a3b8; }
+.valorResumo { font-size:32px; font-weight:bold; color:white; }
+
+/* Estilos de Tabela Wrapper/Scroll */
+.tabelaWrapper {
+    overflow-x:auto;
+    scrollbar-width:auto;
+    scrollbar-color:#3b82f6 #0f172a;
+}
+.tabelaWrapper::-webkit-scrollbar { height:14px; }
+.tabelaWrapper::-webkit-scrollbar-track {
+    background:#0f172a; border-radius:8px;
+}
+.tabelaWrapper::-webkit-scrollbar-thumb {
+    background:linear-gradient(90deg,#3b82f6,#6366f1);
+    border-radius:8px; border:2px solid #0f172a;
+}
+/* Estilos da Carga */
+.cargaBar { background:#1e293b; height:10px; border-radius:6px; overflow:hidden; }
+.cargaFill { height:100%; transition:width .4s; }
+
+/* Estilos do Modal */
+.modal {
+    position:fixed; inset:0; background:rgba(0,0,0,.8); /* Background mais escuro */
+    display:flex; align-items:center; justify-content:center;
+    z-index: 50; /* Z-index maior para ficar acima de tudo */
+}
+.modal.hidden { display:none; }
+
+/* Estilo do Conteúdo do Modal */
+.modalContentEstilizado { 
+    background:#1e293b; /* Fundo mais escuro/padrão */
+    padding:30px; /* Mais espaço interno */
+    width:550px; /* Largura um pouco maior */
+    max-height:90vh; 
+    overflow-y:auto;
+    border-radius:12px; 
+    border:1px solid #334155;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.5); /* Sombra mais destacada */
+}
+
+/* Botão de Detalhes (usando .btnExport agora) */
+/* .btnDetails { display:none; } Removido pois usamos .btnExport */
+
+.modalListWrapper {
+    max-height:350px; /* Altura máxima um pouco maior */
+    overflow-y:auto;
+    background:#0f172a; 
+    padding:0px; /* Removendo padding do wrapper */
+    border-radius:8px; 
+    border:1px solid #1e293b;
+}
+
+/* Tabela Interna do Modal */
+.tabelaModalEstilizada { 
+    width:100%; 
+    color:#e2e8f0; 
+    border-collapse:collapse; 
+    font-size: 14px;
+}
+.tabelaModalEstilizada thead tr { 
+    background:#334155; 
+    font-size:13px; 
+    font-weight:bold;
+    color: #cbd5e1;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+.tabelaModalEstilizada td, .tabelaModalEstilizada th {
+    padding:12px; /* Mais espaço interno */
+    border-bottom:1px solid #1e293b;
+    text-align: left;
+}
+.tabelaModalEstilizada tbody tr:hover {
+    background: #162033; /* Hover sutil */
+    transition: background 0.2s;
+}
+
+/* Box Section Padrão (Manter coêrencia) */
+.box-section {
+    background: #0f172a;
+    padding: 20px;
+    border-radius: 12px;
+    border: 1px solid #1e293b;
+    margin-bottom: 25px; /* Ajustado */
+}
+
+/* Título Padrão */
+.section-title-dashboard {
+    font-size: 22px;
+    font-weight: 700;
+    color: #e5e7eb;
+}
+
+/* Tabela Padrão (Backlog/Bugs) */
+.tabelaPadraoBonita {
+    width: 100%;
+    border-collapse: collapse;
+    color: #e2e8f0;
+    font-size: 14px;
+}
+/* Estilo do cabeçalho igual ao da tabela principal */
+.tabelaPadraoBonita thead tr {
+    background: #1e293b; 
+    color: #cbd5e1;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.tabelaPadraoBonita th {
+    padding: 12px;
+    font-size: 13px;
+    letter-spacing: 1px;
+    font-weight: bold;
+    text-transform: uppercase;
+    color: #cbd5e1;
+    border-bottom: 1px solid #334155;
+}
+
+.tabelaPadraoBonita td {
+    padding: 10px 12px; /* Padronizado */
+    border-bottom: 1px solid #1e293b;
+}
+
+.tabelaPadraoBonita tr {
+    transition: background 0.2s ease;
+}
+
+.tabelaPadraoBonita tr:nth-child(even) {
+    background: #162033;
+}
+
+.tabelaPadraoBonita tr:hover {
+    background: #1e293b;
+}
+
+/* Seu CSS original */
+/* ... (continuação do seu CSS) ... */
+/* ... Seu CSS anterior ... */
+
+/* Título Padrão */
+.section-title-dashboard {
+    font-size: 22px;
+    font-weight: 700;
+    color: #e5e7eb;
+    /* Adicionando cores e estilo ao título dos módulos de planejamento */
+    border-left: 5px solid #ef4444; /* Cor chamativa */
+    padding-left: 10px;
+    margin-bottom: 18px;
+}
+
+/* Tabela Padrão (Backlog/Bugs) */
+/* ... (Seu CSS tabelaPadraoBonita mantido) ... */
+
+/* NOVA CLASSE: Scroll específico para Planejamento */
+.scroll-table-planejamento {
+    max-height: 400px; /* Altura máxima razoável */
+    overflow-y: auto;
+    overflow-x: auto;
+    border-radius: 8px;
+    border: 1px solid #1e293b;
+    /* Aplicando o mesmo estilo de scroll do wrapper */
+    scrollbar-width: auto;
+    scrollbar-color: #949999 #0f172a; /* Cor mais viva no scrollbar */
+}
+.scroll-table-planejamento::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+.scroll-table-planejamento::-webkit-scrollbar-track {
+    background: #0f172a;
+    border-radius: 8px;
+}
+/* RESTAURA O TAMANHO DO MODAL */
+.modalContentLarge {
+    width: 650px;          /* tamanho original */
+    max-height: 85vh;      /* mantém scroll interno */
+    overflow-y: auto;      /* scroll dentro do modal */
+    background: #1e293b;   /* fundo escuro */
+    border-radius: 12px;
+    border: 1px solid #334155;
+    padding: 25px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+}
+.modalListWrapper {
+    max-height: 350px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    background: #0f172a;
+    padding: 0px;
+    border-radius: 8px;
+    border: 1px solid #1e293b;
+
+    /* SCROLLPADRAO */
+    scrollbar-width: auto;
+    scrollbar-color: #3b82f6 #0f172a;
+}
+
+.modalListWrapper::-webkit-scrollbar {
+    width: 10px;
+}
+.modalListWrapper::-webkit-scrollbar-track {
+    background: #0f172a;
+    border-radius: 8px;
+}
+.modalListWrapper::-webkit-scrollbar-thumb {
+    background: linear-gradient(90deg,#3b82f6,#6366f1);
+    border-radius: 8px;
+    border: 2px solid #0f172a;
+}
+.tabelaModalEstilizada tbody tr:hover {
+    background: #162033;
+    transition: background 0.2s;
+}
+h1, h2, .section-title-dashboard {
+    font-size: 26px !important;
+}
+/* ============================================
+   AUMENTA A TABELA PRINCIPAL DE ALOCAÇÃO
+   ============================================ */
+
+/* Células */
+#tabelaAloc td {
+    font-size: 16px !important;     /* antes ~13px */
+    padding: 14px 12px !important;  /* mais espaço vertical */
+}
+
+/* Cabeçalho */
+#tabelaAloc th {
+    font-size: 14.5px !important;
+    letter-spacing: 0.7px;
+    padding: 14px 12px !important;
+}
+
+/* Linhas */
+#tabelaAloc tr {
+    height: 45px;  /* aumenta altura total por linha */
+}
+
+/* Nome do colaborador mais forte */
+#tabelaAloc td:first-child {
+    font-size: 17px !important;
+    font-weight: 600 !important;
+}
+
+</style>
+<script>
+// ======================================================
+// CONFIG
+// ======================================================
+const CAPACIDADE_SEMANAL = 36.5; // 80% de 44h (8.8h * 5)
+let listaOriginal = [];
+let pesosProjeto = {};
+let agrupadoGlobal = {};
+
+
+// ======================================================
+// mapStatus — mesmo do Planner
+// ======================================================
+function mapStatus(status) {
+    if (!status) return "Backlog";
+    const s = status.toLowerCase();
+    if (s.includes("back")) return "Backlog";
+    if (s.includes("map")) return "Mapeamento";
+    if (s.includes("congel")) return "Congelado";
+    if (s.includes("exec") && !s.includes("aguar")) return "Execução";
+    if (s.includes("bug")) return "Bugs";
+    if (s.includes("aguard")) return "Aguardando Implementação";
+    if (s.includes("implem")) return "Implementação";
+    if (s.includes("conc")) return "Concluído";
+    return "Backlog";
+}
+
+const STATUS_ATIVOS = ["Mapeamento", "Execução", "Implementação"];
+
+
+// ======================================================
+// CARREGAR ALOCAÇÃO
+// ======================================================
+async function carregarAlocacao() {
+
+    const r1 = await fetch("/api/planner");
+    listaOriginal = await r1.json();
+
+    const r2 = await fetch("/config/pesos/projeto");
+    const pesos = await r2.json();
+
+    pesosProjeto = {};
+    pesos.forEach(p => {
+        pesosProjeto[p.projeto] = {
+            peso: Number(p.peso || 0),
+            critico: Number(p.critico || 0)
+        };
+    });
+
+    montarFiltros();
+    renderizarTabela();
+}
+
+
+// ======================================================
+// MONTAR FILTROS
+// ======================================================
+function montarFiltros() {
+
+    const fc = document.getElementById("filtroColaborador");
+    fc.innerHTML = `<option value="Todos">Todos</option>`;
+
+    [...new Set(listaOriginal.map(x => x.responsavel).filter(Boolean))]
+        .forEach(r => fc.innerHTML += `<option value="${r}">${r}</option>`);
+
+    const fp = document.getElementById("filtroProjeto");
+    fp.innerHTML = `<option value="Todos">Todos</option>`;
+
+    [...new Set(listaOriginal.map(x => x.demanda || "Outros"))]
+        .forEach(p => fp.innerHTML += `<option value="${p}">${p}</option>`);
+}
+
+
+
+// ======================================================
+// RENDERIZAR TABELA — COM CÁLCULO REAL DE DIAS ÚTEIS
+// ======================================================
+function renderizarTabela() {
+
+    const tabela = document.getElementById("tabelaAloc");
+    tabela.innerHTML = "";
+    agrupadoGlobal = {};
+
+    const fColab = document.getElementById("filtroColaborador").value;
+    const fProj = document.getElementById("filtroProjeto").value;
+
+    const ativos = listaOriginal.filter(x =>
+        STATUS_ATIVOS.includes(mapStatus(x.status))
+    ).filter(x =>
+        (fColab === "Todos" || x.responsavel === fColab)
+    ).filter(x =>
+        (fProj === "Todos" || x.demanda === fProj)
+    );
+
+    ativos.forEach(item => {
+
+        const resp = item.responsavel || "Não definido";
+
+        if (!agrupadoGlobal[resp]) {
+            agrupadoGlobal[resp] = {
+                projetos: new Set(),
+                detalhes: [],
+                horasSemana: 0
+            };
+        }
+
+        agrupadoGlobal[resp].projetos.add(item.demanda);
+
+        // ============================================================
+        // 1) Percentual do planner → 8.8h por dia
+        // ============================================================
+        const percentual = Number(item.horas || 0);
+        let horasDia = (percentual / 100) * 8.8;
+
+        // ============================================================
+        // 2) Ajustes de peso e prioridade (crítico)
+        // ============================================================
+        const cfg = pesosProjeto[item.demanda] || { peso: 0, critico: 0 };
+
+        horasDia *= (1 + cfg.peso / 100);
+        if (cfg.critico == 1) horasDia *= 2;
+
+        // ============================================================
+        // 3) Calcular DIAS ÚTEIS do card
+        // ============================================================
+        let diasUteis = Number(item.dias) || 0;
+
+        // Se datas existem mas "dias" não foi preenchido → calcular automaticamente
+        if ((!diasUteis || diasUteis === 0) && item.data_inicial && item.data_final) {
+            diasUteis = calcularDiasRestantesUteis(item.data_inicial, item.data_final);
+        }
+
+        // Garantir que diasUteis seja no mínimo 1 se o card for ativo
+        if (diasUteis < 1) diasUteis = 1;
+
+        // ============================================================
+        // 4) Nova regra:
+        //    - Se diasUteis < 5 → usa os dias reais
+        //    - Se diasUteis >= 5 → contabiliza uma semana cheia (5 dias)
+        // ============================================================
+        const diasParaCalcular = diasUteis < 5 ? diasUteis : 5;
+
+        const horasSemana = horasDia * diasParaCalcular;
+
+        agrupadoGlobal[resp].horasSemana += horasSemana;
+
+        agrupadoGlobal[resp].detalhes.push({
+            ...item,
+            dias_uteis_calc: diasUteis,
+            dias_usados: diasParaCalcular,
+            horas_semana_calc: horasSemana
+        });
+    });
+
+
+    // ============================================================
+    // 5) RESUMOS
+    // ============================================================
+    const totalHoras = Object.values(agrupadoGlobal)
+        .reduce((sum, v) => sum + v.horasSemana, 0);
+
+    document.getElementById("totalColabs").innerText =
+        Object.keys(agrupadoGlobal).length;
+
+    document.getElementById("totalProjetos").innerText = ativos.length;
+
+    document.getElementById("totalHoras").innerText =
+        totalHoras.toFixed(1) + "h";
+
+    const responsaveisAloc = Object.keys(agrupadoGlobal);
+    let qtdSobrecarga = 0;
+    let somaPctEquipe = 0;
+
+    responsaveisAloc.forEach(resp => {
+        const g = agrupadoGlobal[resp];
+        const pct = (g.horasSemana / CAPACIDADE_SEMANAL) * 100;
+        somaPctEquipe += pct;
+        if (pct > 100) qtdSobrecarga++;
+    });
+
+    const elSobre = document.getElementById("totalSobreCarga");
+    if (elSobre) elSobre.innerText = qtdSobrecarga;
+
+    const elMedia = document.getElementById("mediaCargaEquipe");
+    if (elMedia) elMedia.innerText = responsaveisAloc.length ? (somaPctEquipe / responsaveisAloc.length).toFixed(1) + "%" : "0%";
+
+
+    // ============================================================
+    // 6) TABELA POR RESPONSÁVEL
+    // ============================================================
+    Object.keys(agrupadoGlobal).forEach(resp => {
+
+        const g = agrupadoGlobal[resp];
+        const pct = (g.horasSemana / CAPACIDADE_SEMANAL) * 100;
+
+        let cor = "#38bdf8";
+        let classeStatus = "ok";
+        let textoStatus = "Dentro";
+        if (pct > 100) { cor = "#ef4444"; classeStatus = "danger"; textoStatus = "Sobrecarga"; }
+        else if (pct > 70) { cor = "#facc15"; classeStatus = "warn"; textoStatus = "Atenção"; }
+
+        const pctVisual = Math.min(100, Math.max(3, pct));
+        const respSeguro = String(resp).replace(/'/g, "\'");
+        const tr = document.createElement("tr");
+
+        tr.innerHTML = `
+            <td class="p-3 text-white font-medium">${resp}</td>
+            <td class="p-3 text-slate-300">${g.projetos.size}</td>
+
+            <td class="p-3 text-green-400 font-bold">
+                ${g.horasSemana.toFixed(1)}h
+            </td>
+
+            <td class="p-3 text-blue-400 font-bold">
+                ${pct.toFixed(1)}%
+                <br><span class="aloc-status-pill ${classeStatus}">${textoStatus}</span>
+            </td>
+
+            <td class="p-3">
+                <div class="cargaBar" title="${pct.toFixed(1)}% da capacidade">
+                    <div class="cargaFill" style="width:${pctVisual}%; background:${cor};"></div>
+                </div>
+            </td>
+
+            <td class="p-3">
+                <button class="btnExport" onclick="abrirDetalhes('${respSeguro}')">🔍</button>
+            </td>
+        `;
+
+        tabela.appendChild(tr);
+    });
+
+    if (!Object.keys(agrupadoGlobal).length) {
+        tabela.innerHTML = `<tr><td class="p-4 text-slate-400" colspan="6">Nenhuma demanda ativa encontrada para os filtros selecionados.</td></tr>`;
+    }
+}
+
+
+
+
+// ======================================================
+// MODAL — com tratamento de horas inválidas
+// ======================================================
+function abrirDetalhes(resp) {
+    const modal = document.getElementById("modalDetalhes");
+    const tbody = document.getElementById("modalProjetos");
+
+    tbody.innerHTML = "";
+
+    agrupadoGlobal[resp].detalhes.forEach(p => {
+
+        let horas = p.horas_semana_calc;
+
+        tbody.innerHTML += `
+            <tr>
+                <td>${p.demanda}</td>
+                <td>${horas === null ? "—" : horas.toFixed(1) + "h"}</td>
+                <td>${pesosProjeto[p.demanda]?.critico ? "Crítico" : "Normal"}</td>
+                <td>${mapStatus(p.status)}</td>
+            </tr>
+        `;
+    });
+
+    document.getElementById("modalTitle").innerText = resp;
+    modal.classList.remove("hidden");
+}
+
+function fecharModal() {
+    document.getElementById("modalDetalhes").classList.add("hidden");
+}
+
+
+
+// ======================================================
+// FILTROS
+// ======================================================
+document.getElementById("filtroColaborador")
+    .addEventListener("change", renderizarTabela);
+
+document.getElementById("filtroProjeto")
+    .addEventListener("change", renderizarTabela);
+
+carregarAlocacao();
+
+
+// ------------------------------------------------------------------
+// Funções de Planejamento (ajustadas para usar as novas classes)
+// ------------------------------------------------------------------
+// ... (Seu script anterior até carregarPlanejamento) ...
+
+async function carregarPlanejamento() {
+    const resp = await fetch("/api/planner");
+    const lista = await resp.json();
+
+    montarPlanejamento(lista.filter(x => x.status === "Backlog"),
+        document.getElementById("tabelaPlanejamentoBacklog"));
+
+    montarPlanejamento(lista.filter(x => x.status === "Bugs"),
+        document.getElementById("tabelaPlanejamentoBugs"));
+}
+
+// ======================================================
+// CARREGAR PLANEJAMENTO — agora filtrando com mapStatus
+// ======================================================
+async function carregarPlanejamento() {
+    const resp = await fetch("/api/planner");
+    const lista = await resp.json();
+
+    montarPlanejamento(
+        lista.filter(x => mapStatus(x.status) === "Backlog"),
+        document.getElementById("tabelaPlanejamentoBacklog")
+    );
+
+    montarPlanejamento(
+        lista.filter(x => mapStatus(x.status) === "Bugs"),
+        document.getElementById("tabelaPlanejamentoBugs")
+    );
+}
+
+
+// ======================================================
+// MONTAR PLANEJAMENTO — ordenado SOMENTE por data inicial
+// ======================================================
+function montarPlanejamento(lista, tabela) {
+
+    function limparData(d) {
+        if (!d) return "";
+        // Se for formato "2025-12-01 00:00:00" → pega só a primeira parte
+        return d.toString().split(" ")[0].split("T")[0];
+    }
+
+    // Agrupar por responsável
+    const porResp = {};
+    lista.forEach(item => {
+        const resp = item.responsavel || "Não Definido";
+        if (!porResp[resp]) porResp[resp] = [];
+        porResp[resp].push(item);
+    });
+
+    tabela.innerHTML = "";
+
+    const responsaveisOrdenados = Object.keys(porResp).sort();
+
+    responsaveisOrdenados.forEach(resp => {
+
+        // DATA ATUAL para cálculos automáticos
+        let dataAtual = proximoDiaUtil(new Date());
+
+        // ➤ Ordenação: SOMENTE por data inicial (prioridade)
+        porResp[resp].sort((a, b) => {
+
+            const dA = limparData(a.data_inicial) || "";
+            const dB = limparData(b.data_inicial) || "";
+
+            // Se ambos têm datas reais → ordenar crescente
+            if (dA && dB) return new Date(dA) - new Date(dB);
+
+            // os que têm data vêm primeiro
+            if (dA && !dB) return -1;
+            if (!dA && dB) return 1;
+
+            // se nenhum tem data, mantém ordem natural
+            return 0;
+        });
+
+        porResp[resp].forEach(p => {
+
+            let inicio = "—";
+            let fim = "—";
+            let diasRestantes = "—";
+            let diasOriginais = Number(p.dias) || 0;
+
+            // Datas do planner
+            let dataInicialFix = limparData(p.data_inicial);
+            let dataFinalFix  = limparData(p.data_final);
+
+            if (dataInicialFix && dataFinalFix) {
+
+                inicio = dataInicialFix;
+                fim = dataFinalFix;
+
+                diasRestantes = calcularDiasRestantesUteis(
+                    new Date(), 
+                    new Date(fim)
+                );
+
+            } else if (diasOriginais > 0) {
+
+                inicio = formatarISO(dataAtual);
+                fim = calcularFim(dataAtual, diasOriginais);
+                diasRestantes = diasOriginais;
+
+                let proxima = new Date(fim);
+                proxima.setDate(proxima.getDate() + 1);
+                dataAtual = proximoDiaUtil(proxima);
+            }
+
+            // Cor da coluna de dias
+            let classeDias = "text-white";
+            if (diasRestantes !== "—" && diasRestantes <= 5)
+                classeDias = "text-red-400 font-bold";
+            else if (diasRestantes !== "—" && diasRestantes < 15)
+                classeDias = "text-yellow-400 font-bold";
+
+            tabela.innerHTML += `
+                <tr>
+                    <td>${p.demanda}</td>
+                    <td>${resp}</td>
+                    <td class="${classeDias}">${diasRestantes}</td>
+                    <td>${inicio}</td>
+                    <td>${fim}</td>
+                </tr>
+            `;
+        });
+    });
+}
+
+
+// ======================================================
+// Funções auxiliares (mantidas)
+// ======================================================
+function formatarISO(data) {
+    const d = new Date(data);
+    return d.toISOString().slice(0, 10);
+}
+
+function proximoDiaUtil(data) {
+    let d = new Date(data);
+    while (d.getDay() === 0 || d.getDay() === 6)
+        d.setDate(d.getDate() + 1);
+    return d;
+}
+
+function calcularFim(inicio, dias) {
+    let data = proximoDiaUtil(new Date(inicio));
+    let restantes = Number(dias);
+
+    while (restantes > 0) {
+        data.setDate(data.getDate() + 1);
+        if (data.getDay() !== 0 && data.getDay() !== 6)
+            restantes--;
+    }
+    return formatarISO(data);
+}
+
+function calcularDiasRestantesUteis(dataInicial, dataFinal) {
+    let count = 0;
+    const hoje = new Date(dataInicial);
+    const fim = new Date(dataFinal);
+
+    if (hoje > fim) return 0;
+
+    for (let d = new Date(hoje); d <= fim; d.setDate(d.getDate() + 1)) {
+        if (d.getDay() !== 0 && d.getDay() !== 6)
+            count++;
+    }
+    return count;
+}
+
+// Converter Date para yyyy-mm-dd
+function formatarISO(data) {
+    const d = new Date(data);
+    return d.toISOString().slice(0, 10);
+}
+
+// Encontra o próximo dia útil a partir de uma data (inclusive)
+function proximoDiaUtil(data) {
+    let d = new Date(data);
+    while (d.getDay() === 0 || d.getDay() === 6) {
+        d.setDate(d.getDate() + 1);
+    }
+    return d;
+}
+
+// Calcular data final com dias úteis (para preencher o "Fim Previsto")
+function calcularFim(inicio, dias) {
+    let data = proximoDiaUtil(new Date(inicio)); // Começa no próximo útil
+    let restantes = Number(dias);
+
+    // Se o dia inicial não for útil, move para o próximo útil.
+    if (data.getDay() === 0 || data.getDay() === 6) {
+         while (data.getDay() === 0 || data.getDay() === 6) {
+             data.setDate(data.getDate() + 1);
+         }
+    }
+    
+    // Contar dias úteis a partir do dia seguinte ao início
+    while (restantes > 0) {
+        data.setDate(data.getDate() + 1);
+        const dia = data.getDay();
+        if (dia !== 0 && dia !== 6) restantes--;
+    }
+
+    return formatarISO(data);
+}
+
+// Calcula quantos dias úteis restam entre uma data inicial e final
+function calcularDiasRestantesUteis(dataInicial, dataFinal) {
+    let count = 0;
+    const hoje = new Date(dataInicial);
+    const fim = new Date(dataFinal);
+    
+    // Se a data final já passou, retorna 0
+    if (hoje > fim) return 0;
+
+    for (let d = new Date(hoje); d <= fim; d.setDate(d.getDate() + 1)) {
+        const w = d.getDay();
+        if (w !== 0 && w !== 6) count++;
+    }
+
+    return count;
+}
+
+carregarPlanejamento();
+
+
+</script>
+{% endblock %}

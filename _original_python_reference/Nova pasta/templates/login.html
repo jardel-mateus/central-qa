@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#020617" />
+  <title>Central QA · Login</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *{box-sizing:border-box} :root{--bg:#020617;--panel:#0f172a;--panel2:#111827;--line:#243244;--text:#e5e7eb;--muted:#94a3b8;--green:#22c55e;--green2:#16a34a;--red:#ef4444;--blue:#38bdf8}
+    body{margin:0;min-height:100vh;font-family:'Montserrat',Arial,sans-serif;color:var(--text);background:radial-gradient(circle at top left,rgba(34,197,94,.18),transparent 34%),radial-gradient(circle at bottom right,rgba(56,189,248,.12),transparent 28%),var(--bg);display:grid;place-items:center;padding:24px}
+    .login-shell{width:min(1120px,100%);display:grid;grid-template-columns:1.05fr .95fr;border:1px solid rgba(148,163,184,.22);border-radius:30px;overflow:hidden;background:rgba(15,23,42,.78);box-shadow:0 35px 110px rgba(0,0,0,.5);backdrop-filter:blur(18px)}
+    .hero{padding:52px;min-height:650px;background:linear-gradient(135deg,rgba(34,197,94,.24),rgba(15,23,42,.88));position:relative;overflow:hidden}
+    .hero:after{content:"";position:absolute;inset:auto -120px -160px auto;width:330px;height:330px;border-radius:999px;background:rgba(34,197,94,.16);filter:blur(4px)}
+    .brand{display:flex;align-items:center;gap:14px;margin-bottom:60px}.mark{width:52px;height:52px;border-radius:18px;display:grid;place-items:center;background:linear-gradient(135deg,var(--green),#86efac);color:#052e16;font-weight:900;box-shadow:0 18px 45px rgba(34,197,94,.22)}.brand strong{display:block;font-size:19px}.brand small{color:#bbf7d0;font-weight:600}
+    .hero h1{font-size:clamp(32px,4.2vw,58px);line-height:1.02;margin:0 0 18px;font-weight:900;letter-spacing:-.045em}.hero p{max-width:640px;color:#cbd5e1;line-height:1.75;margin:0;font-size:15px}.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:42px}.chip{border:1px solid rgba(255,255,255,.16);background:rgba(2,6,23,.28);border-radius:18px;padding:16px}.chip strong{display:block;color:#fff;margin-bottom:5px}.chip span{font-size:12px;color:#cbd5e1;line-height:1.5}
+    .panel-wrap{display:grid;place-items:center;padding:52px;background:rgba(2,6,23,.6)}.panel{width:min(430px,100%);padding:32px;border-radius:24px;background:rgba(15,23,42,.95);border:1px solid rgba(148,163,184,.2);box-shadow:0 20px 60px rgba(0,0,0,.34)}.panel h2{font-size:30px;margin:0 0 8px;font-weight:900;letter-spacing:-.03em}.subtitle{margin:0 0 26px;color:var(--muted);line-height:1.6;font-size:13px}
+    label{display:block;margin:0 0 8px;color:#cbd5e1;font-size:13px;font-weight:700}.field{margin-bottom:16px}.input-wrap{position:relative}.input-wrap span{position:absolute;left:14px;top:50%;transform:translateY(-50%);opacity:.66}input[type=text],input[type=password]{width:100%;height:50px;border:1px solid var(--line);border-radius:14px;background:#020617;color:var(--text);padding:0 92px 0 42px;outline:0;font:600 14px 'Montserrat',Arial,sans-serif;transition:.18s}input:focus{border-color:var(--green);box-shadow:0 0 0 4px rgba(34,197,94,.12);background:#08111f}.password-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:auto;height:34px;padding:0 10px;border-radius:10px;border:1px solid rgba(148,163,184,.22);background:rgba(15,23,42,.86);color:#cbd5e1;box-shadow:none;font-size:11px}.password-toggle:hover{transform:translateY(-50%);filter:brightness(1.06)}.row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:4px 0 20px;color:var(--muted);font-size:12px}.remember{display:flex;align-items:center;gap:8px}.remember input{accent-color:var(--green)}button{width:100%;height:50px;border:0;border-radius:15px;background:linear-gradient(135deg,var(--green),#86efac);color:#052e16;font-weight:900;font-size:14px;cursor:pointer;box-shadow:0 18px 40px rgba(34,197,94,.2);transition:.18s}button:hover{transform:translateY(-1px);filter:brightness(1.04)}.alert{border-radius:14px;padding:12px 13px;margin:0 0 16px;font-size:13px;line-height:1.55}.alert-error{background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.28);color:#fecaca}.alert-info{background:rgba(56,189,248,.10);border:1px solid rgba(56,189,248,.25);color:#bae6fd}.foot{margin-top:20px;color:#64748b;font-size:11px;line-height:1.6;text-align:center}.prod{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:16px;color:#94a3b8;font-size:11px}.dot{width:8px;height:8px;border-radius:99px;background:var(--green);box-shadow:0 0 0 6px rgba(34,197,94,.12)}
+    @media(max-width:900px){body{padding:0}.login-shell{grid-template-columns:1fr;border-radius:0;min-height:100vh}.hero{display:none}.panel-wrap{padding:22px;min-height:100vh}.panel{padding:26px}}
+  </style>
+</head>
+<body>
+  <main class="login-shell">
+    <section class="hero">
+      <div class="brand"><div class="mark">QA</div><div><strong>Central QA</strong><small>Ambiente interno</small></div></div>
+      <h1>Central de qualidade, testes e indicadores.</h1>
+      <div class="chips">
+        <div class="chip"><strong>QA Center</strong><span>Planejamento, execução e rastreabilidade dos testes.</span></div>
+        <div class="chip"><strong>Dashboards</strong><span>Indicadores de QA, projetos e chamados GLPI.</span></div>
+        <div class="chip"><strong>Planner</strong><span>Visão organizada das demandas e responsáveis.</span></div>
+        <div class="chip"><strong>Segurança</strong><span>Acesso por perfil, logs e backup operacional.</span></div>
+      </div>
+    </section>
+    <section class="panel-wrap">
+      <form class="panel" method="post" autocomplete="on">
+        <h2>Entrar</h2>
+        <p class="subtitle">Acesse com seu usuário autorizado.</p>
+        {% if erro %}<div class="alert alert-error">{{ erro }}</div>{% endif %}
+        {% if aviso %}<div class="alert alert-info">{{ aviso }}</div>{% endif %}
+        <div class="field">
+          <label for="usuario">Usuário</label>
+          <div class="input-wrap"><span>👤</span><input id="usuario" name="usuario" type="text" value="{{ usuario or '' }}" placeholder="ex: jardel.oliveira" required autofocus></div>
+        </div>
+        <div class="field">
+          <label for="senha">Senha</label>
+          <div class="input-wrap"><span>🔒</span><input id="senha" name="senha" type="password" placeholder="Digite sua senha" required><button type="button" class="password-toggle" id="toggleSenha">Mostrar</button></div>
+        </div>
+        <div class="row">
+          <label class="remember"><input type="checkbox" name="lembrar" value="1"> manter sessão neste navegador</label>
+          <span>Ambiente interno</span>
+        </div>
+        <button type="submit">Acessar plataforma</button>
+        <div class="prod"><span class="dot"></span> Plataforma pronta para operação</div>
+        <p class="foot">Use somente em rede autorizada. Ações de acesso e importação podem ser registradas em log.</p>
+      </form>
+    </section>
+  </main>
+<script>
+  document.addEventListener('DOMContentLoaded', function(){
+    const btn = document.getElementById('toggleSenha');
+    const input = document.getElementById('senha');
+    if(btn && input){
+      btn.addEventListener('click', function(){
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        btn.textContent = show ? 'Ocultar' : 'Mostrar';
+      });
+    }
+  });
+</script>
+</body>
+</html>

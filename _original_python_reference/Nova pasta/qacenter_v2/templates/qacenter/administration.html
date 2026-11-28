@@ -1,0 +1,21 @@
+{% extends 'qacenter/layout.html' %}
+{% block header %}Administração{% endblock %}
+{% block content %}
+<div class="three-col">
+  <section class="card">
+    <div class="section-head"><div><div class="eyebrow">Membros</div><h3>Membros</h3></div></div>
+    {% for member in members %}<div class="list-row"><div><strong>{{ member.user_name }}</strong><p class="muted">{{ member.user_email or '-' }}</p></div><span class="pill info">{{ member.role|title }}</span></div>{% else %}<div class="muted">Sem membros.</div>{% endfor %}
+    <form method="post" action="{{ url_for('qacenter_v2.create_member', project_id=project.id) }}" class="form-grid compact-form top-space"><label>Nome<input name="user_name" required></label><label>E-mail<input name="user_email"></label><label>Papel<select name="role"><option>admin</option><option>lead</option><option selected>tester</option><option>viewer</option></select></label><div class="actions full"><button class="btn small">Adicionar</button></div></form>
+  </section>
+  <section class="card">
+    <div class="section-head"><div><div class="eyebrow">Custom fields</div><h3>Campos</h3></div></div>
+    {% for field in fields %}<div class="list-row"><div><strong>{{ field.name }}</strong><p class="muted">{{ field.field_key }} · {{ field.field_type }}</p></div><span class="pill {{ 'ok' if field.is_required else 'info' }}">{{ 'Obrigatório' if field.is_required else 'Opcional' }}</span></div>{% else %}<div class="muted">Sem campos.</div>{% endfor %}
+    <form method="post" action="{{ url_for('qacenter_v2.create_field', project_id=project.id) }}" class="form-grid compact-form top-space"><label>Nome<input name="name" required></label><label>Key<input name="field_key" required></label><label>Escopo<select name="scope_type"><option value="case">Caso</option><option value="result">Resultado</option></select></label><label>Tipo<select name="field_type"><option>text</option><option>number</option><option>decimal</option><option>date</option><option>dropdown</option><option>multi-select</option><option>checkbox</option><option>url</option><option>user</option><option>rich-text</option></select></label><label>Ordem<input type="number" name="sort_order" value="1"></label><label><input type="checkbox" name="is_required"> Obrigatório</label><label><input type="checkbox" name="is_global" value="1"> Global</label><label class="full">Options JSON<textarea name="options_json" rows="3">[]</textarea></label><div class="actions full"><button class="btn small">Adicionar</button></div></form>
+  </section>
+  <section class="card">
+    <div class="section-head"><div><div class="eyebrow">Statuses</div><h3>Status customizados</h3></div></div>
+    {% for status in statuses %}<div class="list-row"><div><strong>{{ status.name }}</strong><p class="muted">{{ status.icon_name or '-' }} · {{ status.semantic_bucket }}</p></div><span class="pill info">{{ 'Sistema' if status.is_system else 'Custom' }}</span></div>{% else %}<div class="muted">Sem status.</div>{% endfor %}
+    <form method="post" action="{{ url_for('qacenter_v2.create_status', project_id=project.id) }}" class="form-grid compact-form top-space"><label>Nome<input name="name" required></label><label>Classe CSS<input name="css_class"></label><label>Ícone<input name="icon_name"></label><label>Categoria<select name="semantic_bucket"><option>passed</option><option selected>failed</option><option>neutral</option></select></label><label>Ordem<input type="number" name="sort_order" value="10"></label><div class="actions full"><button class="btn small">Adicionar</button></div></form>
+  </section>
+</div>
+{% endblock %}

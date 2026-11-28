@@ -1,0 +1,44 @@
+{% extends 'qacenter/layout.html' %}
+{% block qa_content %}
+<div class="qa-header-block">
+  <div>
+    <div class="qa-breadcrumbs"><a href="{{ url_for('qacenter_v2.projects') }}">Dashboard</a> &gt; <a href="{{ url_for('qacenter_v2.project_overview', project_id=project.id) }}">{{ project.name }}</a> &gt; Milestones</div>
+    <h1>Milestones</h1>
+  </div>
+</div>
+<div class="qa-grid qa-grid-2-1">
+  <section>
+    <div class="qa-card qa-card-section">
+      <table class="qa-table">
+        <thead><tr><th>Name</th><th>Due Date</th><th>Status</th><th>Progress</th></tr></thead>
+        <tbody>
+          {% for row in milestones %}
+            <tr onclick="window.location='{{ url_for('qacenter_v2.milestone_detail', milestone_id=row.id) }}'">
+              <td><a href="{{ url_for('qacenter_v2.milestone_detail', milestone_id=row.id) }}">{{ row.name }}</a></td>
+              <td>{{ row.due_date or '—' }}</td>
+              <td><span class="qa-status-pill status-{{ row.status }}">{{ row.status|pretty_status }}</span></td>
+              <td>{{ row.runs_total }} runs / {{ row.plans_total }} plans</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="4"><div class="qa-empty-inline">Nenhum milestone.</div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <aside class="qa-right-column">
+    <div class="qa-card qa-card-section">
+      <div class="qa-card-title-row"><h2>Create Milestone</h2></div>
+      <form method="post" action="{{ url_for('qacenter_v2.create_milestone', project_id=project.id) }}" class="qa-form qa-form-stack">
+        <label>Name *</label><input name="name" required>
+        <label>Description</label><textarea name="description" rows="3"></textarea>
+        <label>Start Date</label><input type="date" name="start_date">
+        <label>Due Date</label><input type="date" name="due_date">
+        <label>Status</label>
+        <select name="status"><option value="upcoming">Upcoming</option><option value="active">Open</option><option value="completed">Completed</option></select>
+        <button class="qa-btn qa-btn-primary">Add Milestone</button>
+      </form>
+    </div>
+  </aside>
+</div>
+{% endblock %}

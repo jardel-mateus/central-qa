@@ -1,0 +1,95 @@
+{% extends 'qacenter/layout.html' %}
+{% block qa_content %}
+<div class="qa-header-block">
+  <div>
+    <div class="qa-breadcrumbs"><a href="{{ url_for('qacenter_v2.projects') }}">Dashboard</a> &gt; {{ project.name }}</div>
+    <h1>{{ project.name }}</h1>
+    <p class="qa-subtitle">{{ project.description or 'Visão geral do projeto, atividade e progresso.' }}</p>
+  </div>
+  <div class="qa-header-actions">
+    <a class="qa-btn qa-btn-primary" href="{{ url_for('qacenter_v2.project_runs', project_id=project.id) }}">+ Add Test Run</a>
+    <a class="qa-btn qa-btn-secondary" href="{{ url_for('qacenter_v2.project_milestones', project_id=project.id) }}">+ Add Milestone</a>
+  </div>
+</div>
+
+<div class="qa-stats-grid">
+  <div class="qa-stat-card"><span>Cases</span><strong>{{ summary.cases_total }}</strong></div>
+  <div class="qa-stat-card"><span>Suites</span><strong>{{ summary.suites_total }}</strong></div>
+  <div class="qa-stat-card"><span>Runs</span><strong>{{ summary.runs_total }}</strong></div>
+  <div class="qa-stat-card"><span>Open Runs</span><strong>{{ summary.runs_open }}</strong></div>
+  <div class="qa-stat-card"><span>Plans</span><strong>{{ summary.plans_total }}</strong></div>
+  <div class="qa-stat-card"><span>Milestones</span><strong>{{ summary.milestones_total }}</strong></div>
+</div>
+
+<div class="qa-grid qa-grid-2-1">
+  <section>
+    <div class="qa-card qa-card-section">
+      <div class="qa-card-title-row"><h2>Execution Activity</h2></div>
+      <canvas id="overviewTimeline" height="120"></canvas>
+    </div>
+
+    <div class="qa-card qa-card-section">
+      <div class="qa-card-title-row"><h2>Activity Feed</h2></div>
+      <div class="qa-activity-list">
+        {% for row in activity %}
+          <div class="qa-activity-item">
+            <div class="qa-activity-text"><strong>{{ row.by_user or 'Sistema' }}</strong> {{ row.summary }}</div>
+            <div class="qa-activity-date">{{ row.created_at }}</div>
+          </div>
+        {% else %}
+          <div class="qa-empty-inline">Sem atividade.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <aside class="qa-right-column">
+    <div class="qa-card qa-card-section">
+      <div class="qa-card-title-row"><h2>Active Test Runs</h2></div>
+      {% for run in runs %}
+        <a class="qa-run-summary" href="{{ url_for('qacenter_v2.run_detail', run_id=run.id) }}">
+          <div class="qa-run-summary-title">{{ run.name }}</div>
+          <div class="qa-progress">
+            {% for seg in run.segments %}
+              <span style="width:{{ seg.pct or 0 }}%;background:{{ seg.color }}"></span>
+            {% endfor %}
+          </div>
+          <div class="qa-muted-small">{{ run.completion_pct }}% done · {{ run.suite_name or 'No suite' }}</div>
+        </a>
+      {% else %}
+        <div class="qa-empty-inline">Nenhum run criado.</div>
+      {% endfor %}
+    </div>
+
+    <div class="qa-card qa-card-section">
+      <div class="qa-card-title-row"><h2>Milestones</h2></div>
+      {% for row in milestones %}
+        <a class="qa-list-line" href="{{ url_for('qacenter_v2.milestone_detail', milestone_id=row.id) }}">
+          <div>
+            <strong>{{ row.name }}</strong>
+            <div class="qa-muted-small">{{ row.start_date or '—' }} → {{ row.due_date or '—' }}</div>
+          </div>
+          <span class="qa-status-pill status-{{ row.status }}">{{ row.status|pretty_status }}</span>
+        </a>
+      {% else %}
+        <div class="qa-empty-inline">Nenhum milestone.</div>
+      {% endfor %}
+    </div>
+  </aside>
+</div>
+
+<script>
+window.qaCharts = window.qaCharts || [];
+window.qaCharts.push(function(){
+  const ctx = document.getElementById('overviewTimeline');
+  if (!ctx) return;
+  const labels = {{ reports.timeline | map(attribute='day') | list | tojson }};
+  const values = {{ reports.timeline | map(attribute='total') | list | tojson }};
+  new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets: [{ label: 'Results', data: values, borderColor: '#1F73B7', tension: .25, fill: false }] },
+    options: { responsive:true, plugins:{legend:{display:false}}, scales:{x:{ticks:{color:'#666'}}, y:{ticks:{color:'#666'}, beginAtZero:true}} }
+  });
+});
+</script>
+{% endblock %}

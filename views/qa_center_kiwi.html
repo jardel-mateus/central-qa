@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Central QA{% endblock %}
+{% block page_title %}Central QA{% endblock %}
+{% block head_extra %}
+<style>
+  .qa-full-shell{height:calc(100vh - 132px);min-height:720px;display:flex;flex-direction:column;gap:14px}
+  .qa-full-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;border:1px solid rgba(94,234,212,.22);border-radius:18px;background:linear-gradient(135deg,rgba(4,10,23,.98),rgba(12,74,110,.44));box-shadow:0 18px 45px rgba(2,6,23,.28)}
+  .qa-full-brand{display:flex;align-items:center;gap:12px;min-width:210px}
+  .qa-full-mark{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,#10b981,#38bdf8);color:#02111d;font-weight:900}
+  .qa-full-brand strong{display:block;color:#f8fafc;font-size:18px;line-height:1.1}
+  .qa-full-brand span{display:block;color:#94a3b8;font-size:12px;margin-top:3px}
+  .qa-full-hint{display:flex;flex-direction:column;gap:3px;color:#cbd5e1;font-size:12px;line-height:1.35}
+  .qa-full-hint strong{color:#f8fafc;font-size:13px}
+  .qa-full-nav{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;flex:1}
+  .qa-full-link{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:9px 12px;border-radius:999px;border:1px solid rgba(148,163,184,.22);background:rgba(15,23,42,.78);color:#cbd5e1;font-size:13px;font-weight:800;white-space:nowrap;transition:.18s}
+  .qa-full-link:hover{background:rgba(20,184,166,.18);border-color:rgba(45,212,191,.55);color:#fff;transform:translateY(-1px)}
+  .qa-full-link.primary{background:linear-gradient(135deg,#10b981,#0ea5e9);border-color:transparent;color:#02111d}
+  .qa-full-frame-wrap{position:relative;flex:1;min-height:0;border:1px solid rgba(94,234,212,.18);border-radius:18px;overflow:hidden;background:#06111f;box-shadow:0 24px 70px rgba(2,6,23,.36)}
+  .qa-full-frame{width:100%;height:100%;border:0;background:#06111f}
+  @media(max-width:1100px){.qa-full-shell{height:auto}.qa-full-toolbar{align-items:flex-start;flex-direction:column}.qa-full-nav{justify-content:flex-start}.qa-full-frame-wrap{height:78vh}.qa-full-link{flex:1 1 auto}}
+</style>
+{% endblock %}
+{% block conteudo %}
+{% set engine_prefix = engine_prefix or '/qa_center/_engine' %}
+{% set initial_src = start_path or (engine_prefix + '/') %}
+<section class="qa-full-shell">
+  <div class="qa-full-toolbar">
+    <div class="qa-full-brand">
+      <div class="qa-full-mark">QA</div>
+      <div>
+        <strong>Central QA</strong>
+        <span>Gestao completa de testes</span>
+      </div>
+    </div>
+    <div class="qa-full-hint">
+      <strong>Base open source adaptada</strong>
+      <span>Produto, plano, caso, execucao, resultado, evidencia e defeito no mesmo fluxo.</span>
+    </div>
+    <nav class="qa-full-nav" aria-label="Atalhos da Central QA">
+      <a class="qa-full-link primary" href="{{ engine_prefix }}/" target="qaCenterFrame">Inicio</a>
+      <a class="qa-full-link" href="{{ engine_prefix }}/admin/management/product/" target="qaCenterFrame">Projetos</a>
+      <a class="qa-full-link" href="{{ engine_prefix }}/plan/search/" target="qaCenterFrame">Planos</a>
+      <a class="qa-full-link" href="{{ engine_prefix }}/cases/search/" target="qaCenterFrame">Casos</a>
+      <a class="qa-full-link" href="{{ engine_prefix }}/runs/search/" target="qaCenterFrame">Execucoes</a>
+      <a class="qa-full-link" href="{{ engine_prefix }}/bugs/search/" target="qaCenterFrame">Defeitos</a>
+      <a class="qa-full-link" href="{{ engine_prefix }}/telemetry/testing/execution/dashboard/" target="qaCenterFrame">Relatorios</a>
+      <a class="qa-full-link" href="{{ engine_prefix }}/admin/" target="qaCenterFrame">Admin</a>
+    </nav>
+  </div>
+  <div class="qa-full-frame-wrap">
+    <iframe class="qa-full-frame" name="qaCenterFrame" title="Central QA" src="{{ initial_src }}"></iframe>
+  </div>
+</section>
+{% endblock %}

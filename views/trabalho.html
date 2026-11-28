@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Gestão do Trabalho | Central QA{% endblock %}
+{% block page_title %}Gestão do Trabalho{% endblock %}
+{% block head_extra %}
+<link rel="stylesheet" href="/static/css/trabalho.css?v=3">
+{% endblock %}
+{% block conteudo %}
+<div class="work-app" id="workApp">
+  <header class="work-header">
+    <div>
+      <span class="work-eyebrow">Demandas, projetos e rastreabilidade</span>
+      <h1>Gestão do Trabalho</h1>
+      <p>Backlog, sprints, responsáveis e rastreabilidade entre demanda, teste e defeito.</p>
+    </div>
+    <div class="work-actions">
+      <span class="work-project-pill" id="workProjectPill">Projeto ativo</span>
+      <button class="work-icon-button" id="workRefresh" type="button" title="Atualizar"><span data-lucide="refresh-cw"></span></button>
+      <button class="work-button secondary" id="workNewSprint" type="button"><span data-lucide="calendar-plus"></span> Sprint</button>
+      <button class="work-button primary" id="workNewItem" type="button"><span data-lucide="plus"></span> Novo item</button>
+    </div>
+  </header>
+
+  <section class="work-kpis" id="workKpis"></section>
+
+  <section class="work-toolbar">
+    <div class="work-search-wrap"><span data-lucide="search"></span><input id="workSearch" type="search" placeholder="Buscar chave, título, épico ou descrição"></div>
+    <select id="workStatusFilter"><option value="">Todos os status</option></select>
+    <select id="workAssigneeFilter"><option value="">Todos os responsáveis</option></select>
+    <select id="workPriorityFilter"><option value="">Todas as prioridades</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select>
+    <select id="workSprintFilter"><option value="">Todas as sprints</option><option value="backlog">Backlog sem sprint</option></select>
+    <select id="workMilestoneFilter"><option value="">Todas as entregas</option></select>
+    <div class="work-view-switch" role="group" aria-label="Visualização">
+      <button class="active" type="button" data-work-view="board" title="Quadro"><span data-lucide="columns-3"></span></button>
+      <button type="button" data-work-view="list" title="Lista"><span data-lucide="list"></span></button>
+      <button type="button" data-work-view="backlog" title="Backlog"><span data-lucide="list-todo"></span></button>
+    </div>
+  </section>
+
+  <main id="workContent" class="work-content"><div class="work-loading">Carregando trabalho...</div></main>
+
+  <dialog id="workDialog" class="work-dialog">
+    <button class="work-dialog-close" type="button" data-work-close title="Fechar"><span data-lucide="x"></span></button>
+    <div id="workDialogBody"></div>
+  </dialog>
+  <div id="workToast" class="work-toast" role="status"></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/trabalho.js?v=5" defer></script>
+{% endblock %}

@@ -1,0 +1,97 @@
+{% extends 'qacenter/layout.html' %}
+{% block header %}Painel{% endblock %}
+{% block toolbar %}
+<a class="btn ghost" href="{{ url_for('qacenter_v2.repository', project_id=project.id) }}">Ir para repository</a>
+<a class="btn" href="{{ url_for('qacenter_v2.runs', project_id=project.id) }}">Abrir runs</a>
+{% endblock %}
+{% block content %}
+<section class="stats-grid six">
+  <div class="card stat"><span>Casos</span><strong>{{ summary.casos_total }}</strong></div>
+  <div class="card stat"><span>Execuções</span><strong>{{ summary.runs_total }}</strong></div>
+  <div class="card stat"><span>Planos</span><strong>{{ summary.plans_total }}</strong></div>
+  <div class="card stat"><span>Marcos</span><strong>{{ summary.marcos_total }}</strong></div>
+  <div class="card stat ok"><span>Passed</span><strong>{{ summary.passed_total }}</strong></div>
+  <div class="card stat danger"><span>Failed</span><strong>{{ summary.failed_total }}</strong></div>
+</section>
+
+<div class="two-col">
+  <section class="card">
+    <div class="section-head"><div><div class="eyebrow">Operação</div><h3>Execuções ativas</h3></div></div>
+    <div class="table-wrap">
+      <table class="table">
+        <tr><th>Execução</th><th>Suíte</th><th>Executado</th><th>Prazo</th><th>Status</th></tr>
+        {% for run in active_runs %}
+        <tr>
+          <td><a href="{{ url_for('qacenter_v2.run_detail', run_id=run.id) }}">{{ run.name }}</a></td>
+          <td>{{ run.suite_name or '-' }}</td>
+          <td>{{ run.executed_items }}/{{ run.total_items }}</td>
+          <td>{{ run.due_date or '-' }}</td>
+          <td><span class="pill {{ 'warn' if run.is_closed else 'info' }}">{{ 'Fechada' if run.is_closed else 'Aberta' }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="muted">Nenhuma run cadastrada.</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="section-head"><div><div class="eyebrow">Saúde</div><h3>Distribuição de resultados</h3></div></div>
+    <div class="legend-list">
+      {% set total = summary.passed_total + summary.failed_total + summary.blocked_total + summary.retest_total + summary.untested_total %}
+      {% for name, value, cls in [('Passed', summary.passed_total, 'ok'), ('Failed', summary.failed_total, 'danger'), ('Blocked', summary.blocked_total, 'warn'), ('Retest', summary.retest_total, 'info'), ('Untested', summary.untested_total, '')] %}
+      <div class="bar-line">
+        <span>{{ name }}</span>
+        <div class="bar"><i class="{{ cls }}" style="width: {{ ((value / total) * 100) if total else 0 }}%"></i></div>
+        <strong>{{ value }}</strong>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<div class="two-col">
+  <section class="card">
+    <div class="section-head"><div><div class="eyebrow">Casos</div><h3>Por prioridade</h3></div></div>
+    {% for row in reports.casos_priority %}
+      <div class="bar-line"><span>{{ row.name|title }}</span><div class="bar"><i class="info" style="width: {{ (row.total * 12) if row.total < 8 else 100 }}%"></i></div><strong>{{ row.total }}</strong></div>
+    {% else %}
+      <div class="muted">Nenhum case cadastrado.</div>
+    {% endfor %}
+  </section>
+
+  <section class="card">
+    <div class="section-head"><div><div class="eyebrow">Marcos</div><h3>Progressoo</h3></div></div>
+    {% for m in marcos %}
+      {% set pct = ((m.executed_items * 100 / m.total_items) if m.total_items else 0)|round(0) %}
+      <div class="list-row stack-mobile">
+        <div>
+          <strong>{{ m.name }}</strong>
+          <p class="muted">{{ m.description or 'Sem descrição.' }}</p>
+          <small class="muted">{{ m.start_date or '-' }} → {{ m.due_date or '-' }}</small>
+        </div>
+        <div class="progress-block">
+          <div class="bar"><i class="ok" style="width: {{ pct }}%"></i></div>
+          <strong>{{ pct }}%</strong>
+        </div>
+      </div>
+    {% else %}
+      <div class="muted">Nenhum milestone cadastrado.</div>
+    {% endfor %}
+  </section>
+</div>
+
+<section class="card">
+  <div class="section-head"><div><div class="eyebrow">Audit log</div><h3>Atividade recente</h3></div></div>
+  <div class="table-wrap">
+    <table class="table">
+      <tr><th>Ação</th><th>Entidade</th><th>Usuário</th><th>Data</th></tr>
+      {% for item in recent_activity %}
+      <tr><td>{{ item.action_name }}</td><td>{{ item.entity_name }}</td><td>{{ item.created_by or '-' }}</td><td>{{ item.created_at }}</td></tr>
+      {% else %}
+      <tr><td colspan="4" class="muted">Nenhuma atividade registrada.</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+</section>
+{% endblock %}

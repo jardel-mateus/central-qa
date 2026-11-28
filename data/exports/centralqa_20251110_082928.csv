@@ -1,0 +1,6 @@
+id,nome,tipo,status,aprovados,falhas,reteste,nao_testados,responsavel
+1,Carta CEP,Funcional,Concluído,20,1,0,0,Karoline Soares
+2,Cadeia de Ajuda,Web,Em Execução,18,2,1,0,Jardel Mateus
+3,OEE Pintura,Back-End,Reteste,12,3,2,1,João Matheus
+4,Plataforma Analítica,Logística,Planejado,0,0,0,10,Daniel Missio
+5,Rastreabilidade,Full Stack,Em Mapeamento,2,0,0,8,Equipe QA

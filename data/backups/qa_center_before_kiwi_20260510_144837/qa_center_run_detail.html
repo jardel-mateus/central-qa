@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block conteudo %}
+{% include "qa_center_nav.html" %}
+
+<div class="flex items-center justify-between gap-4 flex-wrap mb-6">
+  <div>
+    <h1 id="runTitle" class="text-3xl font-bold text-green-400">Test Run</h1>
+    <p id="runMeta" class="text-slate-400 mt-1"></p>
+  </div>
+  <div class="flex gap-3 flex-wrap">
+    <a href="/api/qa_center/runs/{{ run_id|int }}/evidence" class="qa-btn">Exportar evidencias</a>
+    <a href="/qa_center/executions" class="qa-btn secondary">Execucoes</a>
+    <a href="/qa_center/runs" class="qa-btn secondary">Voltar</a>
+  </div>
+</div>
+
+<div class="qa-grid cols-5 mb-6">
+  <div class="qa-card"><div class="text-slate-400 text-xs uppercase">Total</div><div id="sumTotal" class="text-3xl font-bold text-white mt-2">0</div></div>
+  <div class="qa-card"><div class="text-slate-400 text-xs uppercase">Passed</div><div id="sumPass" class="text-3xl font-bold text-green-400 mt-2">0</div></div>
+  <div class="qa-card"><div class="text-slate-400 text-xs uppercase">Failed</div><div id="sumFail" class="text-3xl font-bold text-red-400 mt-2">0</div></div>
+  <div class="qa-card"><div class="text-slate-400 text-xs uppercase">Blocked</div><div id="sumBlock" class="text-3xl font-bold text-yellow-400 mt-2">0</div></div>
+  <div class="qa-card"><div class="text-slate-400 text-xs uppercase">Not Run</div><div id="sumNotRun" class="text-3xl font-bold text-slate-300 mt-2">0</div></div>
+</div>
+
+<div id="runItems" class="space-y-4"></div>
+
+<script>
+const RUN_ID={{ run_id|int }};
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function stepHtml(steps){
+  if(!steps || !steps.length) return '<div class="text-slate-500">Sem passos cadastrados.</div>';
+  return steps.map((s,i)=>`<div class="rounded-lg border border-slate-700 bg-slate-900 p-3"><div class="text-xs text-slate-500 mb-1">Passo ${i+1}</div><div class="text-white">${esc(s.acao||'')}</div><div class="text-sm text-slate-400 mt-2">Esperado: ${esc(s.resultado||'')}</div></div>`).join('');
+}
+function statusOptions(current){
+  return ['Not Run','Passed','Failed','Blocked','Retest','Waived'].map(s=>`<option ${current===s?'selected':''}>${s}</option>`).join('');
+}
+function linkHtml(items){
+  return (items||[]).map(l=>`<a class="text-sky-400 mr-3" href="${esc(l.url)}" target="_blank">${esc(l.title || 'link')}</a>`).join('') || '<span class="text-slate-500">Sem links.</span>';
+}
+function commentsHtml(items){
+  return (items||[]).slice(0,4).map(c=>`<div class="border-t border-slate-700 py-2"><span class="text-slate-500">${esc(c.created_by||'-')}</span> ${esc(c.comment)}</div>`).join('') || '<div class="text-slate-500">Sem comentarios.</div>';
+}
+async function loadRun(){
+  const res = await fetch('/api/qa_center/runs/' + RUN_ID);
+  const data = await res.json();
+  if(!res.ok){ alert(data.error || 'Run nao encontrado'); return; }
+  document.getElementById('runTitle').textContent = data.run.nome;
+  document.getElementById('runMeta').textContent = `${data.run.projeto_nome} / ${data.run.plan_nome || 'Sem test plan'} / ${data.run.milestone_nome || 'Sem milestone'} / ${data.run.version_value || 'unspecified'} / ${data.run.build || 'Sem build'} / ${data.run.ambiente || 'Sem ambiente'} / ${data.run.status || '-'}`;
+  const items = data.items || [];
+  document.getElementById('sumTotal').textContent = items.length;
+  document.getElementById('sumPass').textContent = items.filter(i=>i.status==='Passed').length;
+  document.getElementById('sumFail').textContent = items.filter(i=>i.status==='Failed').length;
+  document.getElementById('sumBlock').textContent = items.filter(i=>i.status==='Blocked').length;
+  document.getElementById('sumNotRun').textContent = items.filter(i=>(i.status||'Not Run')==='Not Run').length;
+  document.getElementById('runItems').innerHTML = items.map(i => `<div class="qa-card">
+    <div class="flex items-start justify-between gap-3 flex-wrap">
+      <div><div class="text-sky-400 font-semibold">${esc(i.case_code)}</div><h3 class="text-xl font-bold text-white mt-1">${esc(i.titulo)}</h3><div class="text-slate-500 mt-1">${esc(i.suite_nome || 'Sem suite')} / ${esc(i.category_nome || 'Sem categoria')} / ${esc(i.prioridade || '-')} / ${esc(i.tipo || '-')}</div></div>
+      <div class="qa-pill">${esc(i.status || 'Not Run')}</div>
+    </div>
+    <div class="qa-grid cols-2 mt-4">
+      <div>
+        <div class="text-sm text-slate-400 mb-2">Passos</div>
+        ${stepHtml(i.passos)}
+        <div class="mt-4 text-sm text-slate-400">Requisito</div>
+        <div class="rounded-lg border border-slate-700 bg-slate-900 p-3 text-white">${esc(i.requirement || '-')}</div>
+      </div>
+      <div>
+        <div class="text-sm text-slate-400 mb-2">Resultado esperado</div>
+        <div class="rounded-lg border border-slate-700 bg-slate-900 p-3 text-white">${esc(i.resultado_esperado || '-')}</div>
+        <div class="mt-4 qa-grid cols-3">
+          <div><label class="qa-label">Status</label><select id="status_${i.id}" class="qa-select">${statusOptions(i.status || 'Not Run')}</select></div>
+          <div><label class="qa-label">Executor</label><input id="executor_${i.id}" class="qa-input" value="${esc(i.executor || i.tested_by || '')}"></div>
+          <div><label class="qa-label">Duracao real</label><input id="duration_${i.id}" class="qa-input" value="${esc(i.actual_duration || '')}" placeholder="00:20"></div>
+        </div>
+        <div class="mt-3"><label class="qa-label">Comentario</label><textarea id="comment_${i.id}" class="qa-textarea">${esc(i.comentario || '')}</textarea></div>
+        <div class="mt-3"><label class="qa-label">Defeito / link</label><input id="defect_${i.id}" class="qa-input" value="${esc(i.defeito || '')}" placeholder="BUG-123 ou https://..."></div>
+        <div class="mt-3"><label class="qa-label">Anexos da execucao</label><input id="files_${i.id}" type="file" class="qa-input" multiple><div class="mt-2 text-sm text-slate-400">${(i.attachments||[]).map(a=>`<a class='text-sky-400 mr-3' href='/qa/uploads/${esc(a.file_name)}' target='_blank'>${esc(a.original_name)}</a>`).join('') || 'Sem anexos'}</div></div>
+        <div class="mt-3"><label class="qa-label">Links</label><div>${linkHtml(i.links)}</div></div>
+        <div class="mt-3"><label class="qa-label">Comentarios salvos</label><div class="text-sm text-slate-400">${commentsHtml(i.comments)}</div></div>
+        <div class="mt-4"><button class="qa-btn" onclick="saveResult(${i.id})">Salvar resultado</button></div>
+      </div>
+    </div>
+  </div>`).join('') || '<div class="qa-card text-slate-500">Nenhum caso neste run.</div>';
+}
+async function saveResult(runCaseId){
+  const fd = new FormData();
+  fd.append('status', document.getElementById(`status_${runCaseId}`).value);
+  fd.append('executor', document.getElementById(`executor_${runCaseId}`).value);
+  fd.append('tested_by', document.getElementById(`executor_${runCaseId}`).value);
+  fd.append('actual_duration', document.getElementById(`duration_${runCaseId}`).value);
+  fd.append('comentario', document.getElementById(`comment_${runCaseId}`).value);
+  fd.append('defeito', document.getElementById(`defect_${runCaseId}`).value);
+  const files = document.getElementById(`files_${runCaseId}`).files;
+  for(const f of files) fd.append('files', f);
+  const res = await fetch('/api/qa_center/run_cases/' + runCaseId, { method:'POST', body:fd });
+  const data = await res.json();
+  if(!res.ok){ alert(data.error || 'Erro ao salvar resultado'); return; }
+  await loadRun();
+}
+loadRun();
+</script>
+<script src="/static/js/v10-qacenter.js" defer></script>
+{% endblock %}

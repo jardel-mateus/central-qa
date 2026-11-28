@@ -1,0 +1,6 @@
+# Dentro de protect_routes(), ajuste a allowlist:
+allowed = {'login', 'logout', 'static', 'qacenter_v2.shared_run_public'}
+
+# Alternativa por path antes do redirect:
+if request.path.startswith('/qa-center/share/run/'):
+    return

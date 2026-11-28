@@ -1,0 +1,351 @@
+{% extends "base.html" %}
+{% block conteudo %}
+
+<style>
+  :root{
+    --ia2-bg:#050b14;
+    --ia2-surface:#091527;
+    --ia2-surface-2:#0d1f36;
+    --ia2-surface-3:#132b49;
+    --ia2-border:#1f3b5f;
+    --ia2-border-soft:rgba(148,163,184,.18);
+    --ia2-text:#eef6ff;
+    --ia2-muted:#8fa7c4;
+    --ia2-green:#26d07c;
+    --ia2-blue:#59a7ff;
+    --ia2-purple:#a78bfa;
+    --ia2-orange:#f59e0b;
+    --ia2-red:#fb7185;
+    --ia2-shadow:0 26px 90px rgba(0,0,0,.46);
+  }
+
+  .ia2-page{height:calc(100vh - 112px);min-height:720px;color:var(--ia2-text);position:relative;overflow:hidden;border-radius:28px;background:radial-gradient(circle at 15% 0%,rgba(89,167,255,.20),transparent 30%),radial-gradient(circle at 82% 12%,rgba(38,208,124,.16),transparent 34%),linear-gradient(135deg,#06101f,#050b14 55%,#07101d);border:1px solid rgba(148,163,184,.18);box-shadow:var(--ia2-shadow)}
+  .ia2-page:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(to bottom,rgba(0,0,0,.50),transparent 70%);pointer-events:none}
+  .ia2-layout{position:relative;z-index:1;height:100%;display:grid;grid-template-columns:296px minmax(560px,1fr) 340px;gap:14px;padding:14px}
+  .ia2-panel{background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.022)),rgba(9,21,39,.92);border:1px solid var(--ia2-border-soft);box-shadow:0 18px 50px rgba(0,0,0,.24);backdrop-filter:blur(14px);border-radius:24px;overflow:hidden;min-height:0}
+  .ia2-sidebar,.ia2-main,.ia2-tools{display:flex;flex-direction:column;min-height:0}
+
+  .ia2-brand{padding:18px;border-bottom:1px solid var(--ia2-border-soft);display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,rgba(89,167,255,.14),rgba(38,208,124,.08))}
+  .ia2-logo{width:48px;height:48px;border-radius:17px;display:grid;place-items:center;background:linear-gradient(135deg,rgba(89,167,255,.32),rgba(38,208,124,.20));border:1px solid rgba(89,167,255,.32);font-size:24px;box-shadow:0 16px 35px rgba(89,167,255,.12)}
+  .ia2-brand-title{font-size:19px;font-weight:900;letter-spacing:.2px;line-height:1.05}.ia2-brand-sub{font-size:11px;color:var(--ia2-muted);margin-top:4px}.ia2-version{font-size:10px;color:#b8f7d4;background:rgba(38,208,124,.12);border:1px solid rgba(38,208,124,.25);padding:3px 8px;border-radius:999px;margin-top:7px;display:inline-flex}
+  .ia2-sidebar-actions{padding:14px;display:grid;gap:10px;border-bottom:1px solid var(--ia2-border-soft)}
+  .ia2-btn{border:0;cursor:pointer;border-radius:14px;padding:10px 13px;font-size:13px;font-weight:800;color:var(--ia2-text);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);transition:.16s ease;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;text-decoration:none}.ia2-btn:hover{transform:translateY(-1px);background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.16)}.ia2-btn:disabled{opacity:.55;cursor:not-allowed;transform:none}.ia2-btn-primary{background:linear-gradient(135deg,#2563eb,#16a34a);border-color:rgba(96,165,250,.35)}.ia2-btn-danger{background:rgba(251,113,133,.14);border-color:rgba(251,113,133,.26);color:#fecdd3}.ia2-btn-soft{background:rgba(89,167,255,.10);border-color:rgba(89,167,255,.22);color:#dbeafe}.ia2-btn-green{background:rgba(38,208,124,.12);border-color:rgba(38,208,124,.24);color:#bbf7d0}.ia2-btn-block{width:100%}
+  .ia2-search{width:100%;height:42px;border-radius:14px;background:rgba(2,6,23,.45);border:1px solid rgba(148,163,184,.18);color:var(--ia2-text);padding:0 12px;outline:none}.ia2-search:focus{border-color:rgba(89,167,255,.55);box-shadow:0 0 0 3px rgba(89,167,255,.12)}
+  .ia2-chat-list{padding:12px;overflow:auto;display:flex;flex-direction:column;gap:9px;min-height:0}.ia2-chat-item{padding:12px;border-radius:17px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);cursor:pointer;transition:.15s ease}.ia2-chat-item:hover{background:rgba(255,255,255,.075)}.ia2-chat-item.active{background:linear-gradient(135deg,rgba(89,167,255,.18),rgba(38,208,124,.10));border-color:rgba(89,167,255,.34)}.ia2-chat-title{font-size:13px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ia2-chat-meta{font-size:11px;color:var(--ia2-muted);margin-top:5px;display:flex;justify-content:space-between;gap:8px}
+
+  .ia2-main-head{padding:16px 18px;border-bottom:1px solid var(--ia2-border-soft);display:flex;align-items:center;justify-content:space-between;gap:14px;background:rgba(2,6,23,.22)}
+  .ia2-head-left{min-width:0}.ia2-kicker{font-size:11px;text-transform:uppercase;color:var(--ia2-blue);font-weight:900;letter-spacing:.14em}.ia2-head-title{font-size:22px;font-weight:950;margin-top:3px;letter-spacing:-.02em}.ia2-head-sub{font-size:12px;color:var(--ia2-muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:650px}.ia2-head-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.ia2-status{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ia2-muted);background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08);padding:8px 11px;border-radius:999px}.ia2-dot{width:9px;height:9px;border-radius:999px;background:var(--ia2-green);box-shadow:0 0 16px rgba(38,208,124,.7)}.ia2-dot.warn{background:var(--ia2-orange);box-shadow:0 0 16px rgba(245,158,11,.65)}
+  .ia2-messages{flex:1;min-height:0;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:14px}.ia2-empty{height:100%;display:grid;place-items:center;text-align:center}.ia2-empty-card{max-width:720px}.ia2-orb{width:84px;height:84px;border-radius:28px;margin:0 auto 18px;display:grid;place-items:center;font-size:38px;background:linear-gradient(135deg,rgba(89,167,255,.24),rgba(38,208,124,.14));border:1px solid rgba(89,167,255,.25);box-shadow:0 24px 65px rgba(89,167,255,.10)}.ia2-empty h2{font-size:29px;font-weight:950;letter-spacing:-.04em;margin:0}.ia2-empty p{color:var(--ia2-muted);margin:10px auto 0;line-height:1.6;max-width:620px;font-size:14px}.ia2-suggestions{margin-top:20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ia2-suggestion{padding:14px;text-align:left;border-radius:18px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);cursor:pointer;color:var(--ia2-text);font-weight:750;font-size:13px;line-height:1.35}.ia2-suggestion:hover{background:rgba(89,167,255,.10);border-color:rgba(89,167,255,.22)}
+  .ia2-row{display:flex;gap:10px;align-items:flex-start}.ia2-row.user{justify-content:flex-end}.ia2-avatar{width:34px;height:34px;border-radius:14px;display:grid;place-items:center;flex:0 0 auto;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.10)}.ia2-row.user .ia2-avatar{order:2;background:rgba(89,167,255,.18)}.ia2-bubble{max-width:min(780px,78%);border-radius:20px;padding:13px 15px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08);box-shadow:0 12px 30px rgba(0,0,0,.16);line-height:1.58;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}.ia2-row.user .ia2-bubble{background:linear-gradient(135deg,rgba(37,99,235,.72),rgba(30,64,175,.66));border-color:rgba(147,197,253,.28)}.ia2-msg-meta{font-size:10px;color:var(--ia2-muted);margin-top:7px;display:flex;gap:8px;align-items:center}.ia2-copy{font-size:10px;padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);color:var(--ia2-muted);cursor:pointer}
+  .ia2-composer{border-top:1px solid var(--ia2-border-soft);padding:12px 14px;background:rgba(2,6,23,.28)}.ia2-attachment-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.ia2-pill{font-size:11px;color:#dbeafe;background:rgba(89,167,255,.10);border:1px solid rgba(89,167,255,.22);padding:6px 9px;border-radius:999px;text-decoration:none}.ia2-input-wrap{display:flex;gap:10px;align-items:flex-end;background:rgba(2,6,23,.45);border:1px solid rgba(148,163,184,.18);border-radius:20px;padding:10px}.ia2-input-wrap:focus-within{border-color:rgba(89,167,255,.52);box-shadow:0 0 0 3px rgba(89,167,255,.10)}.ia2-textarea{flex:1;min-height:48px;max-height:160px;resize:none;border:0;background:transparent;color:var(--ia2-text);outline:none;font-size:14px;line-height:1.45;padding:7px}.ia2-mini-actions{display:flex;gap:8px;align-items:center}.ia2-icon-btn{width:42px;height:42px;border-radius:15px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.06);color:var(--ia2-text);cursor:pointer;font-size:16px}.ia2-icon-btn:hover{background:rgba(255,255,255,.10)}.ia2-send{height:42px;padding:0 16px;border-radius:15px}.ia2-hint{font-size:11px;color:var(--ia2-muted);margin-top:8px;display:flex;justify-content:space-between;gap:12px}
+
+  .ia2-tools-head{padding:16px;border-bottom:1px solid var(--ia2-border-soft)}.ia2-tools-title{font-size:15px;font-weight:950}.ia2-tools-sub{font-size:11px;color:var(--ia2-muted);margin-top:4px}.ia2-tool-body{padding:14px;overflow:auto;display:flex;flex-direction:column;gap:13px;min-height:0}.ia2-stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ia2-stat{border-radius:17px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);padding:10px;text-align:center}.ia2-stat strong{display:block;font-size:20px;line-height:1;font-weight:950}.ia2-stat span{font-size:10px;color:var(--ia2-muted);display:block;margin-top:5px}.ia2-tool-card{border-radius:20px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);padding:14px}.ia2-card-title{font-size:13px;font-weight:950;margin-bottom:5px}.ia2-card-desc{font-size:11px;color:var(--ia2-muted);line-height:1.45;margin-bottom:10px}.ia2-field{display:flex;flex-direction:column;gap:7px;margin-top:9px}.ia2-label{font-size:11px;color:var(--ia2-muted);font-weight:800}.ia2-input,.ia2-select{width:100%;border-radius:14px;background:rgba(2,6,23,.42);border:1px solid rgba(148,163,184,.18);color:var(--ia2-text);padding:10px 11px;outline:none}.ia2-input:focus,.ia2-select:focus{border-color:rgba(89,167,255,.48)}.ia2-preview{min-height:118px;border-radius:16px;background:rgba(2,6,23,.40);border:1px dashed rgba(148,163,184,.24);display:grid;place-items:center;text-align:center;color:var(--ia2-muted);font-size:12px;padding:12px;overflow:hidden}.ia2-preview img{width:100%;height:auto;border-radius:14px;display:block}.ia2-prompt-list{display:flex;flex-direction:column;gap:8px}.ia2-prompt-item{padding:10px;border-radius:14px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.07);cursor:pointer}.ia2-prompt-item:hover{border-color:rgba(89,167,255,.24);background:rgba(89,167,255,.08)}.ia2-prompt-title{font-size:12px;font-weight:850}.ia2-prompt-cat{font-size:10px;color:var(--ia2-muted);margin-top:3px}
+
+  .ia2-toast{position:fixed;right:22px;bottom:22px;z-index:9999;display:flex;flex-direction:column;gap:10px}.ia2-toast-item{padding:12px 14px;border-radius:16px;background:#0b1728;border:1px solid rgba(148,163,184,.22);box-shadow:0 18px 50px rgba(0,0,0,.35);color:var(--ia2-text);font-size:13px;max-width:360px}.ia2-toast-item.error{border-color:rgba(251,113,133,.32);background:#24101a}.ia2-modal{position:fixed;inset:0;z-index:9000;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.62);padding:20px}.ia2-modal.show{display:flex}.ia2-modal-card{width:min(760px,96vw);max-height:90vh;overflow:auto;background:#081426;border:1px solid rgba(148,163,184,.20);border-radius:24px;box-shadow:0 30px 100px rgba(0,0,0,.6);color:var(--ia2-text)}.ia2-modal-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid rgba(148,163,184,.16)}.ia2-modal-body{padding:18px}.ia2-modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ia2-textarea-config{min-height:110px;resize:vertical}
+  .ia2-loading{display:none;align-items:center;gap:8px;color:var(--ia2-muted);font-size:12px;padding-left:4px}.ia2-loading.show{display:flex}.ia2-loader{width:14px;height:14px;border-radius:999px;border:2px solid rgba(148,163,184,.28);border-top-color:var(--ia2-blue);animation:ia2spin .8s linear infinite}@keyframes ia2spin{to{transform:rotate(360deg)}}
+
+  @media(max-width:1280px){.ia2-layout{grid-template-columns:270px minmax(420px,1fr)}.ia2-tools{display:none}.ia2-page{min-height:680px}}
+  @media(max-width:900px){.ia2-page{height:auto;min-height:calc(100vh - 90px);overflow:visible}.ia2-layout{height:auto;grid-template-columns:1fr}.ia2-sidebar{max-height:280px}.ia2-main{min-height:720px}.ia2-suggestions{grid-template-columns:1fr}.ia2-bubble{max-width:88%}.ia2-modal-grid{grid-template-columns:1fr}}
+</style>
+
+<div class="ia2-page" data-ui-version="{{ ia_ui_version|default('IA_CENTER_V2_2026_05_04') }}">
+  <div class="ia2-layout">
+    <aside class="ia2-panel ia2-sidebar">
+      <div class="ia2-brand">
+        <div class="ia2-logo">🧠</div>
+        <div>
+          <div class="ia2-brand-title">IA Center</div>
+          <div class="ia2-brand-sub">QA, bugs, casos, imagem e documentação</div>
+          <div class="ia2-version">INTERFACE NOVA V2 · 04/05/2026</div>
+        </div>
+      </div>
+      <div class="ia2-sidebar-actions">
+        <button class="ia2-btn ia2-btn-primary ia2-btn-block" onclick="novoChat()">＋ Nova conversa</button>
+        <input id="chatSearch" class="ia2-search" placeholder="Buscar conversa..." oninput="renderChats()">
+      </div>
+      <div id="listaChats" class="ia2-chat-list">
+        <div class="ia2-chat-item"><div class="ia2-chat-title">Carregando conversas...</div><div class="ia2-chat-meta">Aguarde</div></div>
+      </div>
+    </aside>
+
+    <main class="ia2-panel ia2-main">
+      <div class="ia2-main-head">
+        <div class="ia2-head-left">
+          <div class="ia2-kicker">Assistente integrado à Central QA</div>
+          <div class="ia2-head-title">STARA IA para testes</div>
+          <div class="ia2-head-sub">Modelo ativo: <b id="modeloAtivo">carregando...</b></div>
+        </div>
+        <div class="ia2-head-actions">
+          <div class="ia2-status"><span id="onlineDot" class="ia2-dot"></span><span id="onlineLabel">Online grátis</span></div>
+          <button class="ia2-btn ia2-btn-soft" onclick="abrirConfig()">⚙️ Configurar</button>
+          <button class="ia2-btn" onclick="exportarChat()">⬇️ Exportar</button>
+          <button class="ia2-btn ia2-btn-danger" onclick="limparMemoria()">🧹 Limpar</button>
+        </div>
+      </div>
+
+      <section id="chatArea" class="ia2-messages">
+        <div class="ia2-empty">
+          <div class="ia2-empty-card">
+            <div class="ia2-orb">🤖</div>
+            <h2>Agora a tela mudou de verdade.</h2>
+            <p>Essa é a interface nova V2. Se você não está vendo este texto no navegador, o sistema está abrindo outro template ou você não reiniciou a aplicação depois de substituir os arquivos.</p>
+            <div class="ia2-suggestions">
+              <button class="ia2-suggestion" onclick="usarPrompt('Crie 20 casos de teste funcionais completos para este fluxo, com pré-condições, passos e resultado esperado.')">✅ Gerar casos de teste completos</button>
+              <button class="ia2-suggestion" onclick="usarPrompt('Analise este bug e monte severidade, prioridade, causa provável, impacto e evidências necessárias.')">🐞 Analisar bug</button>
+              <button class="ia2-suggestion" onclick="usarPrompt('Monte um memorial de testes objetivo informando escopo, execução, evidências, riscos, pendências e conclusão.')">📄 Memorial de testes</button>
+              <button class="ia2-suggestion" onclick="usarPrompt('Crie uma estratégia de regressão para esse projeto, separando smoke, regressão crítica e aceite do usuário.')">🧪 Estratégia de regressão</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="ia2-composer">
+        <div id="attachmentRow" class="ia2-attachment-row"></div>
+        <div class="ia2-loading" id="loadingIa"><span class="ia2-loader"></span> IA processando resposta...</div>
+        <div class="ia2-input-wrap">
+          <textarea id="msgInput" class="ia2-textarea" rows="2" placeholder="Digite o que você precisa: casos de teste, análise de bug, roteiro de validação, memorial, imagem..."></textarea>
+          <div class="ia2-mini-actions">
+            <input id="fileInput" type="file" multiple hidden onchange="enviarArquivos(this.files)">
+            <button class="ia2-icon-btn" title="Anexar arquivo" onclick="document.getElementById('fileInput').click()">📎</button>
+            <button id="sendBtn" class="ia2-btn ia2-btn-primary ia2-send" onclick="enviar()">Enviar</button>
+          </div>
+        </div>
+        <div class="ia2-hint"><span>Atalho: <b>Ctrl + Enter</b> envia</span><span>Texto + imagem usando IA grátis quando disponível</span></div>
+      </div>
+    </main>
+
+    <aside class="ia2-panel ia2-tools">
+      <div class="ia2-tools-head">
+        <div class="ia2-tools-title">Ferramentas rápidas</div>
+        <div class="ia2-tools-sub">Use para acelerar QA, aceite e documentação.</div>
+      </div>
+      <div class="ia2-tool-body">
+        <div class="ia2-stat-grid">
+          <div class="ia2-stat"><strong id="statChats">0</strong><span>Chats</span></div>
+          <div class="ia2-stat"><strong id="statMsgs">0</strong><span>Msgs</span></div>
+          <div class="ia2-stat"><strong id="statFiles">0</strong><span>Anexos</span></div>
+        </div>
+
+        <div class="ia2-tool-card">
+          <div class="ia2-card-title">🎨 Gerar imagem</div>
+          <div class="ia2-card-desc">Crie imagens para documentação, mockups, fluxos, cartilhas ou ilustrações.</div>
+          <div class="ia2-field"><label class="ia2-label">Descrição da imagem</label><input id="imagePrompt" class="ia2-input" placeholder="Ex: dashboard QA dark mode..." /></div>
+          <div class="ia2-field"><label class="ia2-label">Tamanho</label><select id="imageSize" class="ia2-select"><option value="1024x1024">1024 x 1024</option><option value="1280x720">1280 x 720</option><option value="720x1280">720 x 1280</option></select></div>
+          <div class="ia2-field"><label class="ia2-label">Modelo</label><select id="imageModel" class="ia2-select"><option value="flux">Flux</option><option value="turbo">Turbo</option></select></div>
+          <button id="imageBtn" class="ia2-btn ia2-btn-green ia2-btn-block" onclick="gerarImagem()">Gerar imagem</button>
+          <div id="imagePreview" class="ia2-preview">A imagem gerada aparece aqui.</div>
+        </div>
+
+        <div class="ia2-tool-card">
+          <div class="ia2-card-title">⚡ Ações de QA</div>
+          <div class="ia2-card-desc">Prompts prontos para o dia a dia.</div>
+          <div class="ia2-prompt-list" id="quickPromptList">
+            <button class="ia2-btn ia2-btn-block" onclick="usarPrompt('Transforme esta descrição em casos de teste no formato: Tipo | Título | Pré-condição | Passos | Resultado Esperado.')">Casos no padrão QA</button>
+            <button class="ia2-btn ia2-btn-block" onclick="usarPrompt('Gere um checklist de aceite para o usuário chave validar este fluxo.')">Checklist de aceite</button>
+            <button class="ia2-btn ia2-btn-block" onclick="usarPrompt('Explique este fluxo de forma simples para eu apresentar em reunião.')">Explicar para reunião</button>
+            <button class="ia2-btn ia2-btn-block" onclick="carregarContexto()">Contexto da plataforma</button>
+          </div>
+        </div>
+
+        <div class="ia2-tool-card">
+          <div class="ia2-card-title">📌 Prompts salvos</div>
+          <div class="ia2-card-desc">Busca os prompts cadastrados no banco, quando existirem.</div>
+          <div id="promptSalvos" class="ia2-prompt-list"><div class="ia2-card-desc">Carregando...</div></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="ia2-toast" id="toastBox"></div>
+
+<div class="ia2-modal" id="modalConfig">
+  <div class="ia2-modal-card">
+    <div class="ia2-modal-head"><strong>Configuração da IA</strong><button class="ia2-icon-btn" onclick="fecharModal('modalConfig')">×</button></div>
+    <div class="ia2-modal-body">
+      <div class="ia2-modal-grid">
+        <div class="ia2-field"><label class="ia2-label">Provider</label><select id="cfgProvider" class="ia2-select"><option value="pollinations">Pollinations grátis</option><option value="auto">Auto</option><option value="local">Local/Fallback</option><option value="openrouter">OpenRouter</option><option value="huggingface">HuggingFace</option><option value="ollama">Ollama local</option></select></div>
+        <div class="ia2-field"><label class="ia2-label">Modelo</label><input id="cfgModel" class="ia2-input" value="openai-fast"></div>
+        <div class="ia2-field"><label class="ia2-label">Temperatura</label><input id="cfgTemp" class="ia2-input" type="number" step="0.05" min="0" max="1" value="0.35"></div>
+        <div class="ia2-field"><label class="ia2-label">Máximo de tokens</label><input id="cfgMaxTokens" class="ia2-input" type="number" value="2000"></div>
+        <div class="ia2-field"><label class="ia2-label">API Key opcional</label><input id="cfgApiKey" class="ia2-input" type="password" placeholder="Opcional"></div>
+        <div class="ia2-field"><label class="ia2-label">API Base opcional</label><input id="cfgApiBase" class="ia2-input" placeholder="Opcional"></div>
+      </div>
+      <div class="ia2-field"><label class="ia2-label">Prompt do sistema</label><textarea id="cfgSystemPrompt" class="ia2-input ia2-textarea-config">Você é um assistente especialista em QA, testes funcionais, análise de bugs, relatórios e documentação. Responda em português do Brasil.</textarea></div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap">
+        <button class="ia2-btn" onclick="testarConfig()">🧪 Testar</button>
+        <button class="ia2-btn ia2-btn-primary" onclick="salvarConfig()">Salvar configuração</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="ia2-modal" id="modalContexto">
+  <div class="ia2-modal-card">
+    <div class="ia2-modal-head"><strong>Contexto da plataforma</strong><button class="ia2-icon-btn" onclick="fecharModal('modalContexto')">×</button></div>
+    <div class="ia2-modal-body"><pre id="contextoTexto" style="white-space:pre-wrap;color:#cbd5e1;font-size:13px;line-height:1.55;margin:0">Carregando...</pre></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  let chatAtual = null;
+  let chats = [];
+  let enviando = false;
+  const $ = id => document.getElementById(id);
+
+  function escapeHTML(str){ return String(str ?? '').replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c])); }
+  function toast(msg, type='ok'){
+    const box = $('toastBox');
+    const el = document.createElement('div');
+    el.className = 'ia2-toast-item ' + (type === 'error' ? 'error' : '');
+    el.textContent = msg;
+    box.appendChild(el);
+    setTimeout(()=>{el.style.opacity='0';el.style.transform='translateY(8px)'},3600);
+    setTimeout(()=>el.remove(),4200);
+  }
+  async function fetchJSON(url, opts={}){
+    const r = await fetch(url, opts);
+    const text = await r.text();
+    let data = null;
+    try{ data = text ? JSON.parse(text) : {}; }catch(e){ data = {raw:text}; }
+    if(!r.ok){ throw new Error((data && (data.error || data.message)) || ('HTTP ' + r.status)); }
+    return data;
+  }
+  function setLoading(v){
+    enviando = v;
+    $('sendBtn').disabled = v;
+    $('loadingIa').classList.toggle('show', v);
+  }
+  function limparBoasVindas(){ const empty = $('chatArea').querySelector('.ia2-empty'); if(empty) empty.remove(); }
+
+  function adicionarMensagem(role, text, meta=''){
+    limparBoasVindas();
+    const row = document.createElement('div');
+    row.className = 'ia2-row ' + (role === 'user' ? 'user' : 'assistant');
+    const avatar = document.createElement('div');
+    avatar.className = 'ia2-avatar';
+    avatar.textContent = role === 'user' ? '👤' : '🤖';
+    const bubble = document.createElement('div');
+    bubble.className = 'ia2-bubble';
+    const body = document.createElement('div');
+    body.textContent = text || '';
+    bubble.appendChild(body);
+    const metaDiv = document.createElement('div');
+    metaDiv.className = 'ia2-msg-meta';
+    metaDiv.innerHTML = `<span>${role === 'user' ? 'Você' : 'IA Center'}${meta ? ' · ' + escapeHTML(meta) : ''}</span>`;
+    const copy = document.createElement('button');
+    copy.className = 'ia2-copy';
+    copy.type = 'button';
+    copy.textContent = 'copiar';
+    copy.onclick = () => navigator.clipboard.writeText(text || '').then(()=>toast('Mensagem copiada.')).catch(()=>toast('Não consegui copiar.', 'error'));
+    metaDiv.appendChild(copy);
+    bubble.appendChild(metaDiv);
+    row.appendChild(avatar); row.appendChild(bubble);
+    $('chatArea').appendChild(row);
+    $('chatArea').scrollTop = $('chatArea').scrollHeight;
+  }
+
+  async function carregarConfig(){
+    try{
+      const cfg = await fetchJSON('/api/config/get');
+      $('cfgProvider').value = cfg.provider || 'pollinations';
+      $('cfgModel').value = cfg.model || 'openai-fast';
+      $('cfgTemp').value = cfg.temp || 0.35;
+      $('cfgMaxTokens').value = cfg.max_tokens || 2000;
+      $('cfgApiKey').value = cfg.api_key || cfg.hf_key || '';
+      $('cfgApiBase').value = cfg.api_base || cfg.endpoint || '';
+      $('cfgSystemPrompt').value = cfg.system_prompt || $('cfgSystemPrompt').value;
+      $('modeloAtivo').textContent = `${$('cfgProvider').value} · ${$('cfgModel').value}`;
+    }catch(e){ $('modeloAtivo').textContent = 'pollinations · openai-fast'; }
+  }
+  async function carregarStats(){
+    try{ const s = await fetchJSON('/api/ia/estatisticas'); $('statChats').textContent=s.total_chats||0; $('statMsgs').textContent=s.total_messages||0; $('statFiles').textContent=s.total_anexos||0; }catch(e){}
+  }
+  async function carregarPrompts(){
+    const box = $('promptSalvos');
+    try{
+      const rows = await fetchJSON('/api/ia/prompts');
+      if(!rows.length){ box.innerHTML = '<div class="ia2-card-desc">Nenhum prompt salvo ainda.</div>'; return; }
+      box.innerHTML = rows.slice(0,8).map(p => `<div class="ia2-prompt-item" onclick="usarPrompt(${JSON.stringify(p.conteudo || '')})"><div class="ia2-prompt-title">${escapeHTML(p.titulo)}</div><div class="ia2-prompt-cat">${escapeHTML(p.categoria || 'Prompt')}</div></div>`).join('');
+    }catch(e){ box.innerHTML = '<div class="ia2-card-desc">Não consegui carregar prompts.</div>'; }
+  }
+  async function carregarChats(){
+    try{ chats = await fetchJSON('/api/ia/chats'); renderChats(); }catch(e){ $('listaChats').innerHTML = '<div class="ia2-chat-item"><div class="ia2-chat-title">Erro ao carregar</div><div class="ia2-chat-meta">'+escapeHTML(e.message)+'</div></div>'; }
+  }
+  function renderChats(){
+    const q = ($('chatSearch').value || '').toLowerCase().trim();
+    const rows = chats.filter(c => !q || String(c.title||'').toLowerCase().includes(q));
+    if(!rows.length){ $('listaChats').innerHTML = '<div class="ia2-chat-item"><div class="ia2-chat-title">Nenhuma conversa</div><div class="ia2-chat-meta">Clique em nova conversa</div></div>'; return; }
+    $('listaChats').innerHTML = rows.map(c => `<div class="ia2-chat-item ${Number(c.id)===Number(chatAtual)?'active':''}" onclick="abrirChat(${c.id})"><div class="ia2-chat-title">${escapeHTML(c.title || 'Conversa')}</div><div class="ia2-chat-meta"><span>${c.message_count || 0} mensagens</span><span>#${c.id}</span></div></div>`).join('');
+  }
+  async function novoChat(){
+    try{ const d = await fetchJSON('/api/ia/chats/create', {method:'POST'}); chatAtual = d.chat_id; $('chatArea').innerHTML = ''; adicionarMensagem('assistant','Nova conversa criada. Me mande o fluxo, bug, requisito ou ideia que eu ajudo a transformar em teste, roteiro ou documentação.'); await carregarChats(); await carregarStats(); }catch(e){ toast('Erro ao criar conversa: '+e.message,'error'); }
+  }
+  async function abrirChat(id){
+    chatAtual = id; renderChats(); $('chatArea').innerHTML = '';
+    try{ const msgs = await fetchJSON('/api/ia/messages/' + id); if(!msgs.length){ adicionarMensagem('assistant','Conversa aberta. Pode continuar por aqui.'); } msgs.forEach(m => adicionarMensagem(m.role, m.text, m.created_at || '')); await carregarAnexos(); }catch(e){ adicionarMensagem('assistant','Não consegui abrir esta conversa: '+e.message); }
+  }
+  async function enviar(){
+    if(enviando) return;
+    const input = $('msgInput'); const msg = input.value.trim(); if(!msg) return;
+    if(!chatAtual){ await novoChat(); }
+    adicionarMensagem('user', msg); input.value=''; autoResize(input); setLoading(true);
+    try{
+      const data = await fetchJSON('/api/ia/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:msg,chat_id:chatAtual})});
+      chatAtual = data.chat_id || chatAtual;
+      adicionarMensagem('assistant', data.reply || 'Sem resposta retornada.', data.model || '');
+      if(data.model) $('modeloAtivo').textContent = data.model;
+      $('onlineDot').classList.remove('warn'); $('onlineLabel').textContent = 'Online grátis';
+      await carregarChats(); await carregarStats();
+    }catch(e){
+      $('onlineDot').classList.add('warn'); $('onlineLabel').textContent = 'Fallback/erro';
+      adicionarMensagem('assistant','Não consegui consultar a IA online agora. '+e.message);
+      toast('Falha ao enviar mensagem.', 'error');
+    }finally{ setLoading(false); input.focus(); }
+  }
+  function usarPrompt(texto){ $('msgInput').value = texto; $('msgInput').focus(); autoResize($('msgInput')); }
+  async function enviarArquivos(files){
+    if(!files || !files.length) return; if(!chatAtual){ await novoChat(); }
+    for(const file of Array.from(files)){
+      const form = new FormData(); form.append('chat_id', chatAtual); form.append('file', file);
+      try{ await fetchJSON('/api/ia/upload',{method:'POST',body:form}); toast('Anexado: '+file.name); }catch(e){ toast('Erro no anexo '+file.name+': '+e.message,'error'); }
+    }
+    $('fileInput').value=''; await carregarAnexos(); await carregarStats();
+  }
+  async function carregarAnexos(){
+    const row = $('attachmentRow'); row.innerHTML=''; if(!chatAtual) return;
+    try{ const anexos = await fetchJSON('/api/ia/anexos/' + chatAtual); anexos.forEach(a=>{ const link=document.createElement('a'); link.className='ia2-pill'; link.href='/api/ia/download/'+a.id; link.textContent='📎 '+(a.filename||'arquivo'); row.appendChild(link); }); }catch(e){}
+  }
+  async function gerarImagem(){
+    const promptImg = $('imagePrompt').value.trim(); if(!promptImg){ toast('Digite a descrição da imagem.','error'); return; }
+    const [width,height] = $('imageSize').value.split('x').map(Number); const btn=$('imageBtn'); const preview=$('imagePreview'); btn.disabled=true; preview.textContent='Gerando imagem...';
+    try{ const data = await fetchJSON('/api/ia/gerar_imagem',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:promptImg,width,height,model:$('imageModel').value})}); if(!data.ok) throw new Error(data.error||'Erro ao gerar imagem'); preview.innerHTML = `<img src="${data.image}" alt="Imagem gerada pela IA">`; toast('Imagem gerada.'); }
+    catch(e){ preview.textContent='Não foi possível gerar imagem agora.'; toast(e.message,'error'); }
+    finally{ btn.disabled=false; }
+  }
+  function abrirConfig(){ $('modalConfig').classList.add('show'); }
+  function fecharModal(id){ $(id).classList.remove('show'); }
+  async function salvarConfig(){
+    const cfg = {provider:$('cfgProvider').value,model:$('cfgModel').value,temp:parseFloat($('cfgTemp').value||'0.35'),max_tokens:parseInt($('cfgMaxTokens').value||'2000'),api_key:$('cfgApiKey').value||'',api_base:$('cfgApiBase').value||'',system_prompt:$('cfgSystemPrompt').value||''};
+    try{ await fetchJSON('/api/config/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(cfg)}); $('modeloAtivo').textContent = cfg.provider + ' · ' + cfg.model; fecharModal('modalConfig'); toast('Configuração salva.'); }catch(e){ toast('Erro ao salvar: '+e.message,'error'); }
+  }
+  async function testarConfig(){
+    const cfg = {provider:$('cfgProvider').value,model:$('cfgModel').value,temp:parseFloat($('cfgTemp').value||'0.2'),api_key:$('cfgApiKey').value||'',api_base:$('cfgApiBase').value||'',prompt:'Responda somente: conexão ok'};
+    try{ const data = await fetchJSON('/api/config/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(cfg)}); if(data.ok){ toast('IA respondeu: '+(data.preview||'conexão ok')); $('onlineDot').classList.remove('warn'); $('onlineLabel').textContent='Online grátis'; } else { throw new Error(data.error||'Teste falhou'); } }catch(e){ $('onlineDot').classList.add('warn'); $('onlineLabel').textContent='Atenção'; toast('Teste falhou: '+e.message,'error'); }
+  }
+  async function carregarContexto(){ $('modalContexto').classList.add('show'); $('contextoTexto').textContent='Carregando...'; try{ const d = await fetchJSON('/api/ia/platform-context'); $('contextoTexto').textContent=d.context||'Nenhum contexto retornado.'; }catch(e){ $('contextoTexto').textContent='Não consegui carregar: '+e.message; } }
+  function limparMemoria(){ if(!confirm('Limpar a tela e começar uma conversa nova?')) return; novoChat(); }
+  function exportarChat(){ if(!chatAtual){ toast('Nenhuma conversa selecionada.','error'); return; } window.location.href='/api/ia/exportar/'+chatAtual; }
+  function autoResize(el){ el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,160)+'px'; }
+
+  $('msgInput').addEventListener('input', e=>autoResize(e.target));
+  $('msgInput').addEventListener('keydown', e=>{ if(e.key==='Enter' && e.ctrlKey){ e.preventDefault(); enviar(); }});
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape') document.querySelectorAll('.ia2-modal.show').forEach(m=>m.classList.remove('show')); });
+
+  Object.assign(window,{novoChat,abrirChat,enviar,usarPrompt,enviarArquivos,gerarImagem,abrirConfig,fecharModal,salvarConfig,testarConfig,carregarContexto,limparMemoria,exportarChat,renderChats});
+  document.addEventListener('DOMContentLoaded', async()=>{ await carregarConfig(); await carregarStats(); await carregarPrompts(); await carregarChats(); });
+})();
+</script>
+
+{% endblock %}

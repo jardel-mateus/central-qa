@@ -1,0 +1,18 @@
+CENTRAL QA - V14 IA
+
+Correção aplicada:
+- Tratamento do erro 429 Too Many Requests do Pollinations.
+- Cooldown automático quando a IA grátis limita chamadas.
+- Fallback local sem mostrar erro técnico gigante no chat.
+- Cache temporário de respostas repetidas.
+- Endpoint /api/ia/provider_status para suporte.
+- Logs técnicos gravados em /system_logs.
+
+Como aplicar no ambiente em uso:
+1. Faça backup da pasta do projeto.
+2. Use o arquivo centralqa_v14_patch.zip.
+3. Extraia por cima da raiz do projeto.
+4. Rode: python VALIDAR_PRODUCAO_V14.py
+5. Inicie novamente o sistema.
+
+Este patch não inclui pasta data/ e não sobrescreve bancos.

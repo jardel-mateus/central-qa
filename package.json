@@ -1,0 +1,23 @@
+{
+  "name": "centralqa-node-sqlite",
+  "version": "1.0.0",
+  "description": "Central QA convertido para Backend Node.js mantendo banco SQLite original.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "validate:qa": "node tools/validate_centralqa_module.js",
+    "validate:platform": "node tools/validate_platform.js",
+    "validate:all": "npm run validate:platform && npm run validate:qa"
+  },
+  "dependencies": {
+    "chart.js": "^4.5.1",
+    "dotenv": "^16.4.7",
+    "express": "^4.18.3",
+    "express-session": "^1.18.1",
+    "multer": "^1.4.5-lts.1",
+    "nunjucks": "^3.2.4",
+    "sqlite3": "^5.1.7",
+    "xlsx": "^0.18.5"
+  }
+}

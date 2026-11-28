@@ -1,0 +1,263 @@
+/* Central QA V7 — acabamento visual seguro
+   Objetivo: melhorar aparência/responsividade sem alterar regra de negócio, IDs, rotas ou fluxo dos módulos. */
+:root{
+  --v7-bg:#020617;
+  --v7-panel:rgba(15,23,42,.88);
+  --v7-panel-2:rgba(17,24,39,.92);
+  --v7-card:rgba(15,23,42,.82);
+  --v7-card-hover:rgba(30,41,59,.9);
+  --v7-border:rgba(148,163,184,.18);
+  --v7-border-strong:rgba(148,163,184,.28);
+  --v7-text:#e5e7eb;
+  --v7-muted:#94a3b8;
+  --v7-green:#22c55e;
+  --v7-green-soft:rgba(34,197,94,.14);
+  --v7-blue:#38bdf8;
+  --v7-yellow:#f59e0b;
+  --v7-red:#ef4444;
+  --v7-radius:18px;
+  --v7-shadow:0 18px 50px rgba(0,0,0,.26);
+}
+
+/* Base refinada */
+.cq-content{width:100%;}
+.cq-main{scroll-behavior:smooth;}
+.cq-topbar{box-shadow:0 8px 30px rgba(0,0,0,.18);}
+.cq-page-title{max-width:68vw;}
+::selection{background:rgba(34,197,94,.32);color:#fff;}
+
+/* Scrollbars discretas */
+*{scrollbar-width:thin;scrollbar-color:#334155 #020617;}
+*::-webkit-scrollbar{width:10px;height:10px;}
+*::-webkit-scrollbar-track{background:#020617;border-radius:999px;}
+*::-webkit-scrollbar-thumb{background:#334155;border-radius:999px;border:2px solid #020617;}
+*::-webkit-scrollbar-thumb:hover{background:#475569;}
+
+/* Cards e painéis antigos: só acabamento, sem mudar conteúdo */
+.section,.kpiCard,.cardResumo,.qa-card,.report-section,.bg-slate-800,.bg-slate-900,.plannerPanel,.painel,.box,.panel,.modalContent,.cardInfoBox,.boxVer,.descricaoVer,.historicoResumo,.historicoLista{
+  border-color:var(--v7-border)!important;
+  box-shadow:var(--v7-shadow)!important;
+}
+.section,.kpiCard,.cardResumo,.qa-card,.report-section,.plannerPanel,.painel,.box,.panel{
+  background:linear-gradient(180deg,rgba(15,23,42,.92),rgba(15,23,42,.72))!important;
+  border-radius:var(--v7-radius)!important;
+}
+.section:hover,.kpiCard:hover,.cardResumo:hover,.qa-card:hover,.report-section:hover{
+  border-color:rgba(34,197,94,.24)!important;
+}
+
+/* Títulos de módulo */
+h1,.tituloPrincipal,.secTitle,.sectionTitle,.modalTitulo{
+  letter-spacing:-.025em;
+}
+.secTitle,.sectionTitle,.modalTitulo{color:#f8fafc!important;}
+.cq-content > h1:first-child,.tituloPrincipal{
+  display:flex!important;align-items:center;gap:10px;margin-bottom:18px!important;
+}
+.cq-content > h1:first-child::after,.tituloPrincipal::after{
+  content:"";height:1px;flex:1;background:linear-gradient(90deg,rgba(34,197,94,.35),transparent);margin-left:6px;
+}
+
+/* Botões padronizados sem alterar onclick nem classes existentes */
+button,.btnNovoCard,.btnPesoProjeto,.btnExport,.btnSave,.btnCancel,.btnExcluir,.qa-btn,.cq-btn,.btnCongelados,.btnCancelados,.btnNovoProjeto,.tabBtn{
+  transition:transform .16s ease, filter .16s ease, border-color .16s ease, background .16s ease, box-shadow .16s ease!important;
+}
+button:hover,.btnNovoCard:hover,.btnPesoProjeto:hover,.btnExport:hover,.btnSave:hover,.btnCancel:hover,.qa-btn:hover,.cq-btn:hover,.btnCongelados:hover,.btnCancelados:hover,.btnNovoProjeto:hover,.tabBtn:hover{
+  transform:translateY(-1px);
+}
+button:active,.btnNovoCard:active,.btnPesoProjeto:active,.btnExport:active,.btnSave:active,.btnCancel:active,.qa-btn:active,.cq-btn:active{transform:translateY(0) scale(.99)!important;}
+.btnNovoCard,.btnSave,.qa-btn:not(.secondary):not(.blue),.cq-btn:not(.secondary):not(.danger),.btnNovoProjeto{
+  background:linear-gradient(135deg,#22c55e,#16a34a)!important;
+  color:#052e16!important;
+  box-shadow:0 14px 34px rgba(34,197,94,.18)!important;
+  border:1px solid rgba(134,239,172,.22)!important;
+}
+.btnPesoProjeto{background:linear-gradient(135deg,#f59e0b,#fde047)!important;color:#1f1300!important;box-shadow:0 14px 34px rgba(245,158,11,.16)!important;}
+.btnCancel,.qa-btn.secondary,.cq-btn.secondary{background:rgba(15,23,42,.92)!important;color:#e5e7eb!important;border:1px solid var(--v7-border-strong)!important;}
+.btnExport,.qa-btn.blue{background:linear-gradient(135deg,#38bdf8,#2563eb)!important;color:#031225!important;border:1px solid rgba(125,211,252,.25)!important;}
+
+/* Inputs e filtros */
+input,select,textarea,.filterSelect,.selectModern,.qa-input,.qa-select,.qa-textarea,.inputModal,.cq-input{
+  background:#020617!important;
+  color:#e5e7eb!important;
+  border:1px solid rgba(148,163,184,.25)!important;
+  border-radius:13px!important;
+  outline:none!important;
+}
+input:focus,select:focus,textarea:focus,.filterSelect:focus,.selectModern:focus,.qa-input:focus,.qa-select:focus,.qa-textarea:focus,.inputModal:focus,.cq-input:focus{
+  border-color:rgba(34,197,94,.72)!important;
+  box-shadow:0 0 0 4px rgba(34,197,94,.10)!important;
+}
+label,.qa-label{font-weight:800!important;color:#cbd5e1!important;}
+
+/* Abas do dashboard/indicadores */
+.tabHeader,.qa-tabs,.topActions,.filtrosContainer{
+  display:flex;gap:10px;flex-wrap:wrap;align-items:center;
+}
+.tabHeader{padding:8px;border:1px solid var(--v7-border);border-radius:18px;background:rgba(2,6,23,.38);margin-bottom:18px;}
+.tabBtn,.qa-tab{
+  border-radius:13px!important;
+  border:1px solid transparent!important;
+  background:rgba(15,23,42,.8)!important;
+  color:#cbd5e1!important;
+  padding:10px 14px!important;
+  font-weight:900!important;
+}
+.tabBtn.active,.tabBtn.is-active,.qa-tab.active,.qa-tab.is-active{
+  background:linear-gradient(135deg,rgba(34,197,94,.22),rgba(34,197,94,.08))!important;
+  border-color:rgba(34,197,94,.38)!important;
+  color:#bbf7d0!important;
+}
+
+/* KPI cards */
+.kpiGrid{gap:14px!important;}
+.kpiCard,.cardResumo,.metric,.qa-kpi{
+  position:relative;overflow:hidden;min-width:0;
+}
+.kpiCard::before,.cardResumo::before,.metric::before,.qa-kpi::before{
+  content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,var(--v7-green),var(--v7-blue));opacity:.86;
+}
+.kpiTitle,.labelResumo,.metric small{color:#94a3b8!important;font-weight:900!important;text-transform:uppercase;letter-spacing:.07em;}
+.kpiValue,.valorResumo,.metric strong{letter-spacing:-.04em;}
+
+/* Planner QA / Kanban: manter drag/drop, só melhorar acabamento */
+.badgeCount{
+  border-radius:999px!important;
+  border:1px solid rgba(148,163,184,.22)!important;
+  background:rgba(15,23,42,.86)!important;
+  color:#dbeafe!important;
+  padding:8px 12px!important;
+  box-shadow:0 8px 24px rgba(0,0,0,.14)!important;
+}
+.badgeCount:hover{border-color:rgba(34,197,94,.4)!important;background:rgba(34,197,94,.10)!important;color:#bbf7d0!important;}
+.scrollBarTop{height:14px!important;background:rgba(2,6,23,.58)!important;border:1px solid rgba(148,163,184,.14)!important;border-radius:999px!important;}
+.kanbanContainer{gap:16px!important;padding:12px 2px 26px!important;scroll-snap-type:x proximity;}
+.kanbanCol{
+  border-radius:20px!important;
+  border:1px solid rgba(148,163,184,.18)!important;
+  background:linear-gradient(180deg,rgba(15,23,42,.96),rgba(2,6,23,.78))!important;
+  box-shadow:0 18px 50px rgba(0,0,0,.20)!important;
+  scroll-snap-align:start;
+}
+.colTitle{
+  display:flex;align-items:center;gap:8px;
+  padding:9px 10px;margin:-2px -2px 10px!important;
+  border-radius:15px!important;
+  background:rgba(255,255,255,.035)!important;
+  border:1px solid rgba(148,163,184,.12)!important;
+  font-size:16px!important;
+}
+.dropArea{border-radius:15px!important;min-height:420px!important;}
+.kanbanCol .card,.card{
+  border-radius:16px!important;
+  background:linear-gradient(180deg,rgba(30,41,59,.96),rgba(15,23,42,.96))!important;
+  border:1px solid rgba(148,163,184,.18)!important;
+  box-shadow:0 12px 28px rgba(0,0,0,.22)!important;
+}
+.kanbanCol .card:hover,.card:hover{
+  border-color:rgba(56,189,248,.55)!important;
+  box-shadow:0 16px 34px rgba(0,0,0,.26)!important;
+}
+.badgeTipo,.cardStatusTag,.qa-pill,.pill{
+  border-radius:999px!important;
+  font-weight:900!important;
+  letter-spacing:.01em;
+}
+
+/* Planner Projetos / Portfólio */
+body{padding:0!important;}
+.tituloPrincipal{font-size:clamp(24px,2.7vw,34px)!important;color:#86efac!important;}
+.filtrosContainer,.topActions{margin-bottom:18px!important;}
+.projectCard,.projetoCard,.cardProjeto,[class*="ProjetoCard"]{
+  border-radius:18px!important;
+  border:1px solid rgba(148,163,184,.18)!important;
+  background:linear-gradient(180deg,rgba(30,41,59,.94),rgba(15,23,42,.94))!important;
+  box-shadow:0 14px 36px rgba(0,0,0,.22)!important;
+}
+.projectCard:hover,.projetoCard:hover,.cardProjeto:hover,[class*="ProjetoCard"]:hover{border-color:rgba(34,197,94,.35)!important;}
+
+/* Alocação: preservar tabela e filtros */
+.tabelaWrapper,.table-wrap,.qa-table-wrap,.overflow-x-auto{
+  border-radius:16px;
+}
+.cardResumo{padding:18px!important;border-radius:18px!important;min-width:190px;}
+.tabelaWrapper table,table.qa-table,.report-table{
+  border-collapse:separate!important;border-spacing:0!important;
+}
+th{
+  background:rgba(255,255,255,.045)!important;
+  color:#cbd5e1!important;
+  font-size:12px!important;
+  text-transform:uppercase;
+  letter-spacing:.045em;
+}
+td,th{border-color:rgba(148,163,184,.14)!important;}
+tbody tr{transition:background .14s ease;}
+tbody tr:hover td{background:rgba(34,197,94,.035)!important;}
+
+/* QA Center */
+.qa-grid{gap:16px!important;}
+.qa-card{padding:18px!important;}
+.qa-table th,.qa-table td{padding:12px 14px!important;}
+.qa-nav,.qa-center-nav{border-radius:18px!important;}
+
+/* Modais: responsivos e mais limpos sem mudar IDs */
+.modal{backdrop-filter:blur(7px);padding:18px!important;}
+.modalContent,.qa-card.w-full,.modalViewContent{
+  max-height:calc(100vh - 38px)!important;
+  overflow:auto!important;
+  border-radius:22px!important;
+  border:1px solid rgba(148,163,184,.22)!important;
+  background:linear-gradient(180deg,rgba(15,23,42,.98),rgba(2,6,23,.96))!important;
+}
+.closeModal{border-radius:999px!important;background:rgba(239,68,68,.12)!important;color:#fecaca!important;border:1px solid rgba(239,68,68,.24)!important;}
+
+/* Relatórios */
+.memorial-box{border-radius:18px!important;box-shadow:inset 0 0 0 1px rgba(148,163,184,.08)!important;}
+.report-hero,.report-layout{align-items:start;}
+
+/* IA flutuante: pequena melhora visual */
+.cqai-fab{box-shadow:0 20px 60px rgba(34,197,94,.22),0 16px 44px rgba(0,0,0,.38)!important;}
+.cqai-panel{border-radius:24px!important;}
+
+/* Estados vazios */
+.empty,.text-slate-500:empty::after{color:#94a3b8!important;}
+.empty{border:1px dashed rgba(148,163,184,.2);border-radius:16px;padding:16px;background:rgba(2,6,23,.32);}
+
+/* Responsividade geral */
+@media(max-width:1280px){
+  .metric-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;}
+  .report-layout{grid-template-columns:1fr!important;}
+  .report-hero{grid-template-columns:1fr!important;}
+}
+@media(max-width:1024px){
+  .kanbanCol{min-width:300px!important;max-width:300px!important;}
+  .qa-grid.cols-4,.qa-grid.cols-3,.qa-grid.cols-2{grid-template-columns:1fr 1fr!important;}
+  .grid.xl\:grid-cols-3,.xl\:grid-cols-3{grid-template-columns:1fr!important;}
+}
+@media(max-width:720px){
+  .tabHeader,.topActions,.filtrosContainer,.row-actions{align-items:stretch!important;}
+  .tabBtn,.qa-tab,.btnNovoCard,.btnPesoProjeto,.btnExport,.btnNovoProjeto,.btnCongelados,.btnCancelados{width:100%;justify-content:center;text-align:center;}
+  .filterSelect,.selectModern,.qa-select,.qa-input,.cq-input,input,select,textarea{width:100%!important;}
+  .metric-grid,.qa-grid.cols-4,.qa-grid.cols-3,.qa-grid.cols-2,.qa-grid,.grid{grid-template-columns:1fr!important;}
+  .cardResumo,.kpiCard{width:100%!important;}
+  .kanbanCol{min-width:86vw!important;max-width:86vw!important;}
+  .modal{align-items:flex-start!important;padding:10px!important;}
+  .modalContent{width:100%!important;max-width:100%!important;}
+  table{font-size:12px!important;}
+  th,td{padding:10px!important;}
+}
+@media(max-width:520px){
+  .cq-content{padding:10px!important;}
+  .section,.qa-card,.report-section,.bg-slate-800{padding:14px!important;}
+  h1,.tituloPrincipal{font-size:23px!important;}
+  .kpiValue,.valorResumo,.metric strong{font-size:26px!important;}
+}
+
+/* Impressão dos relatórios/memoriais */
+@media print{
+  .tabHeader,.topActions,.filtrosContainer,.cqai-fab,.cqai-panel{display:none!important;}
+  .section,.qa-card,.report-section,.kpiCard,.metric{box-shadow:none!important;}
+}
+.v7-table-safe{overflow-x:auto!important;border-radius:16px!important;}
+.v7-is-loading{opacity:.76!important;cursor:wait!important;}

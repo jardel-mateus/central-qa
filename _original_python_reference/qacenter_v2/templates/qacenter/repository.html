@@ -1,0 +1,182 @@
+{% extends 'qacenter/layout.html' %}
+{% macro render_section(nodes, project_id, suite_id, selected_section_id) %}
+  {% for node in nodes %}
+    <div class="qa-tree-node">
+      <a class="qa-tree-link {% if selected_section_id == node.id %}is-active{% endif %}" href="{{ url_for('qacenter_v2.repository', project_id=project_id, suite_id=suite_id, section_id=node.id) }}">
+        <span>📂 {{ node.name }}</span>
+        <span class="qa-muted-small">{{ node.deep_count }}</span>
+      </a>
+      {% if node.children %}
+      <div class="qa-tree-children">
+        {{ render_section(node.children, project_id, suite_id, selected_section_id) }}
+      </div>
+      {% endif %}
+    </div>
+  {% endfor %}
+{% endmacro %}
+{% block qa_content %}
+<div class="qa-header-block">
+  <div>
+    <div class="qa-breadcrumbs"><a href="{{ url_for('qacenter_v2.projects') }}">Dashboard</a> &gt; <a href="{{ url_for('qacenter_v2.project_overview', project_id=project.id) }}">{{ project.name }}</a> &gt; Test Cases</div>
+    <h1>Test Cases</h1>
+    <p class="qa-subtitle">Suites, seções, filtros, importação CSV e repositório de casos.</p>
+  </div>
+  <div class="qa-header-actions">
+    <a class="qa-btn qa-btn-secondary" href="{{ url_for('qacenter_v2.export_cases_csv', project_id=project.id, suite_id=suite.id if suite else None) }}">Export CSV</a>
+  </div>
+</div>
+
+<div class="qa-repository-grid">
+  <aside class="qa-panel qa-panel-soft">
+    <div class="qa-panel-title-row">
+      <h3>Sections</h3>
+    </div>
+    <div class="qa-form-lite-group">
+      <form method="post" action="{{ url_for('qacenter_v2.create_suite', project_id=project.id) }}" class="qa-form qa-form-inline-lite">
+        <input name="name" placeholder="New suite" required>
+        <button class="qa-btn qa-btn-secondary">Add Suite</button>
+      </form>
+      {% if suite %}
+      <form method="post" action="{{ url_for('qacenter_v2.create_section', suite_id=suite.id) }}" class="qa-form qa-form-inline-lite">
+        <input name="name" placeholder="New section" required>
+        <button class="qa-btn qa-btn-secondary">Add Section</button>
+      </form>
+      {% endif %}
+    </div>
+    <div class="qa-suite-switcher">
+      {% for item in suites %}
+        <a class="qa-suite-pill {% if suite and suite.id == item.id %}is-active{% endif %}" href="{{ url_for('qacenter_v2.repository', project_id=project.id, suite_id=item.id) }}">{{ item.name }}</a>
+      {% endfor %}
+    </div>
+    <a class="qa-tree-link {% if not selected_section_id %}is-active{% endif %}" href="{{ url_for('qacenter_v2.repository', project_id=project.id, suite_id=suite.id if suite else None) }}">All Cases</a>
+    <div class="qa-tree-wrap">
+      {{ render_section(tree, project.id, suite.id if suite else None, selected_section_id) }}
+    </div>
+  </aside>
+
+  <section class="qa-panel qa-panel-main">
+    <div class="qa-toolbar-row">
+      <form method="get" class="qa-toolbar-form">
+        <input type="hidden" name="suite_id" value="{{ suite.id if suite else '' }}">
+        <input type="hidden" name="section_id" value="{{ selected_section_id or '' }}">
+        <input name="search" value="{{ filters.search }}" placeholder="Search cases...">
+        <select name="case_type">
+          <option value="">All types</option>
+          {% for val in ['functional','regression','smoke','integration','performance','usability','accessibility','security','other'] %}
+            <option value="{{ val }}" {% if filters.case_type==val %}selected{% endif %}>{{ val|title }}</option>
+          {% endfor %}
+        </select>
+        <select name="priority">
+          <option value="">All priorities</option>
+          {% for val in ['critical','high','medium','low'] %}
+            <option value="{{ val }}" {% if filters.priority==val %}selected{% endif %}>{{ val|title }}</option>
+          {% endfor %}
+        </select>
+        <button class="qa-btn qa-btn-secondary">Filter</button>
+      </form>
+    </div>
+
+    <div class="qa-data-table-wrap">
+      <table class="qa-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Title</th>
+            <th>Section</th>
+            <th>Type</th>
+            <th>Priority</th>
+            <th>Results</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in cases %}
+            <tr onclick="window.location='{{ url_for('qacenter_v2.case_detail', case_id=row.id) }}'">
+              <td><a href="{{ url_for('qacenter_v2.case_detail', case_id=row.id) }}">{{ row.case_code }}</a></td>
+              <td>{{ row.title }}</td>
+              <td>{{ row.section_name or '—' }}</td>
+              <td>{{ row.test_type|title }}</td>
+              <td><span class="qa-status-pill status-{{ row.priority }}">{{ row.priority|title }}</span></td>
+              <td>{{ row.results_count }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="6"><div class="qa-empty-inline">No test cases yet.</div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <aside class="qa-panel qa-panel-soft">
+    <div class="qa-card-title-row"><h3>Add Test Case</h3></div>
+    <form method="post" action="{{ url_for('qacenter_v2.create_case', project_id=project.id) }}" class="qa-form qa-form-stack">
+      <input type="hidden" name="suite_id" value="{{ suite.id if suite else '' }}">
+      <label>Title *</label>
+      <input name="title" required>
+      <label>Section</label>
+      <select name="section_id">
+        <option value="">No section</option>
+        {% for root in tree %}
+          <option value="{{ root.id }}">{{ root.name }}</option>
+          {% for child in root.children %}
+            <option value="{{ child.id }}">&nbsp;&nbsp;{{ child.name }}</option>
+          {% endfor %}
+        {% endfor %}
+      </select>
+      <label>Template</label>
+      <select name="template_kind">
+        {% for t in templates %}
+          <option value="{{ t.kind }}">{{ t.name }}</option>
+        {% endfor %}
+      </select>
+      <label>Type</label>
+      <select name="test_type">
+        {% for val in ['functional','regression','smoke','integration','performance','usability','accessibility','security','other'] %}
+          <option value="{{ val }}">{{ val|title }}</option>
+        {% endfor %}
+      </select>
+      <label>Priority</label>
+      <select name="priority">
+        {% for val in ['critical','high','medium','low'] %}
+          <option value="{{ val }}">{{ val|title }}</option>
+        {% endfor %}
+      </select>
+      <label>Estimate</label>
+      <input name="estimate" placeholder="00:30">
+      <label>References</label>
+      <input name="refs" placeholder="US-123, BUG-45">
+      <label>Preconditions</label>
+      <textarea name="preconditions" rows="3"></textarea>
+      <div class="qa-steps-builder" data-steps-builder>
+        <div class="qa-steps-header">Steps</div>
+        <div class="qa-step-row"><input name="step_action[]" placeholder="Step description"><input name="step_expected[]" placeholder="Expected result"></div>
+        <button type="button" class="qa-btn qa-btn-secondary qa-btn-small" data-add-step>+ Add Step</button>
+      </div>
+      <label>Expected Result</label>
+      <textarea name="expected_result" rows="3"></textarea>
+      <button class="qa-btn qa-btn-primary">Add Test Case</button>
+    </form>
+
+    <div class="qa-divider"></div>
+
+    <div class="qa-card-title-row"><h3>Import</h3></div>
+    <form method="post" action="{{ url_for('qacenter_v2.import_cases_csv', project_id=project.id) }}" enctype="multipart/form-data" class="qa-form qa-form-stack">
+      <input type="hidden" name="suite_id" value="{{ suite.id if suite else '' }}">
+      <label>CSV File</label>
+      <input type="file" name="csv_file" accept=".csv" required>
+      <button class="qa-btn qa-btn-secondary">Import CSV</button>
+      <div class="qa-muted-small">Columns: Title, Section, Template, Type, Priority, Preconditions, Steps, Expected Result.</div>
+    </form>
+
+    {% if saved_views %}
+    <div class="qa-divider"></div>
+    <div class="qa-card-title-row"><h3>Saved Views</h3></div>
+    {% for view in saved_views %}
+      {% set cfg = view.filters_json|default('{}') %}
+      <div class="qa-list-line">
+        <strong>{{ view.name }}</strong>
+      </div>
+    {% endfor %}
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

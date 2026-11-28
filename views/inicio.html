@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Visão geral | Central QA{% endblock %}
+{% block page_title %}Visão do projeto{% endblock %}
+{% block head_extra %}
+<link rel="stylesheet" href="/static/css/inicio.css?v=3">
+{% endblock %}
+{% block conteudo %}
+<div class="home-workspace" id="homeWorkspace">
+  <header class="home-heading">
+    <div>
+      <span class="home-eyebrow">Projeto ativo</span>
+      <h1 id="homeProjectName">Carregando projeto...</h1>
+      <p id="homeProjectDescription">Consolidando trabalho, entregas e qualidade.</p>
+    </div>
+    <div class="home-heading-actions">
+      <span class="home-gate neutral" id="homeGate"><small>Quality gate</small><strong>--</strong></span>
+      <a class="home-button secondary" href="/trabalho"><span data-lucide="square-kanban"></span> Abrir trabalho</a>
+      <a class="home-button primary" href="/qa_center"><span data-lucide="flask-conical"></span> Abrir qualidade</a>
+    </div>
+  </header>
+
+  <section class="home-status-strip" aria-label="Indicadores do projeto">
+    <article><span>Trabalho</span><strong id="homeWorkTotal">--</strong><small>itens ativos</small></article>
+    <article><span>Backlog</span><strong id="homeBacklog">--</strong><small>aguardando priorização</small></article>
+    <article><span>Cobertura</span><strong id="homeCoverage">--</strong><small>casos aprovados</small></article>
+    <article><span>Execuções</span><strong id="homeRuns">--</strong><small>runs abertas</small></article>
+    <article><span>Aprovação</span><strong id="homeApproval">--</strong><small>testes executados</small></article>
+    <article><span>Defeitos</span><strong id="homeDefects">--</strong><small>abertos</small></article>
+  </section>
+
+  <div class="home-layout">
+    <main>
+      <section class="home-section">
+        <div class="home-section-head">
+          <div><span>Entrega</span><h2>Releases e milestones</h2></div>
+          <a href="/qa_center/milestones">Gerenciar entregas <span data-lucide="arrow-right"></span></a>
+        </div>
+        <div id="homeReleases" class="home-release-list"><div class="home-loading">Carregando entregas...</div></div>
+      </section>
+
+      <section class="home-split">
+        <div class="home-section">
+          <div class="home-section-head">
+            <div><span>Qualidade</span><h2>Execuções recentes</h2></div>
+            <a href="/qa_center/runs">Ver execuções <span data-lucide="arrow-right"></span></a>
+          </div>
+          <div id="homeRunList" class="home-compact-list"></div>
+        </div>
+        <div class="home-section">
+          <div class="home-section-head">
+            <div><span>Trabalho</span><h2>Itens atualizados</h2></div>
+            <a href="/trabalho">Abrir backlog <span data-lucide="arrow-right"></span></a>
+          </div>
+          <div id="homeWorkList" class="home-compact-list"></div>
+        </div>
+      </section>
+    </main>
+
+    <aside>
+      <section class="home-side-section">
+        <div class="home-section-head"><div><span>Próxima decisão</span><h2>O que precisa de atenção</h2></div></div>
+        <div id="homeActions" class="home-attention-list"></div>
+      </section>
+
+      <section class="home-side-section">
+        <div class="home-section-head"><div><span>Fluxo do produto</span><h2>Do requisito à evidência</h2></div></div>
+        <nav class="home-flow">
+          <a href="/trabalho"><b>1</b><span><strong>Trabalho</strong><small>Backlog, histórias, bugs e sprint</small></span></a>
+          <a href="/qa_center/milestones"><b>2</b><span><strong>Entrega</strong><small>Release ou marco que organiza o ciclo</small></span></a>
+          <a href="/qa_center/cases"><b>3</b><span><strong>Casos</strong><small>Biblioteca e rastreabilidade</small></span></a>
+          <a href="/qa_center/plans"><b>4</b><span><strong>Plano</strong><small>Estratégia, ambiente e cobertura</small></span></a>
+          <a href="/qa_center/runs"><b>5</b><span><strong>Execução</strong><small>Resultado, evidência e defeito</small></span></a>
+        </nav>
+      </section>
+    </aside>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/inicio.js?v=3" defer></script>
+{% endblock %}

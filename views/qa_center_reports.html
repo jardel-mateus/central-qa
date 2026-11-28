@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block conteudo %}
+{% include "qa_center_nav.html" %}
+
+<div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+  <div>
+    <h1 class="text-3xl font-bold text-green-400">Relatorios</h1>
+    <p class="text-slate-400 mt-1">Cobertura, progresso, matriz de execucao e riscos dos testes.</p>
+  </div>
+  <div class="flex gap-3 flex-wrap">
+    <div class="min-w-72"><label class="qa-label">Projeto</label><select id="filterProject" class="qa-select"></select></div>
+    <button class="qa-btn secondary" onclick="loadReports()">Atualizar</button>
+  </div>
+</div>
+
+<div class="qa-grid cols-4 mb-6">
+  <div class="qa-card"><div class="text-slate-400 text-xs uppercase">Produtos</div><div id="cardProducts" class="text-3xl font-bold text-white mt-2">0</div></div>
+  <div class="qa-card"><div class="text-slate-400 text-xs uppercase">Planos</div><div id="cardPlans" class="text-3xl font-bold text-sky-400 mt-2">0</div></div>
+  <div class="qa-card"><div class="text-slate-400 text-xs uppercase">Casos</div><div id="cardCases" class="text-3xl font-bold text-green-400 mt-2">0</div></div>
+  <div class="qa-card"><div class="text-slate-400 text-xs uppercase">Ciclos</div><div id="cardRuns" class="text-3xl font-bold text-purple-300 mt-2">0</div></div>
+</div>
+
+<div class="qa-grid cols-3 mb-6">
+  <section class="qa-card"><h2 class="text-xl font-bold text-white mb-4">Status das execucoes</h2><div id="statusRows" class="space-y-2"></div></section>
+  <section class="qa-card"><h2 class="text-xl font-bold text-white mb-4">Prioridade dos casos</h2><div id="priorityRows" class="space-y-2"></div></section>
+  <section class="qa-card"><h2 class="text-xl font-bold text-white mb-4">Automacao</h2><div id="automationRows" class="space-y-2"></div></section>
+</div>
+
+<div class="qa-grid cols-2 mb-6">
+  <section class="qa-card">
+    <h2 class="text-xl font-bold text-white mb-4">Ciclos recentes</h2>
+    <div class="overflow-x-auto"><table class="qa-table"><thead><tr><th>Ciclo</th><th>Status</th><th>Aprovados</th><th>Falhas</th><th>Bloqueados</th></tr></thead><tbody id="runRows"></tbody></table></div>
+  </section>
+  <section class="qa-card">
+    <h2 class="text-xl font-bold text-white mb-4">Planos recentes</h2>
+    <div class="overflow-x-auto"><table class="qa-table"><thead><tr><th>Plano</th><th>Versao</th><th>Casos</th><th>Ciclos</th></tr></thead><tbody id="planRows"></tbody></table></div>
+  </section>
+</div>
+
+<section class="qa-card">
+  <div class="flex items-center justify-between gap-3 mb-4">
+    <h2 class="text-xl font-bold text-white">Matriz caso x ciclo</h2>
+    <a id="executionLink" class="qa-btn secondary" href="/qa_center/executions">Ver execucoes</a>
+  </div>
+  <div class="overflow-x-auto"><table class="qa-table"><thead id="matrixHead"></thead><tbody id="matrixBody"></tbody></table></div>
+</section>
+
+<script>
+let projects=[], summary={}, matrix={};
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function fetchJSON(url, opts={}){
+  const res = await fetch(url, opts);
+  const data = await res.json().catch(()=>({}));
+  if(!res.ok) throw new Error(data.error || 'Falha na requisicao');
+  return data;
+}
+async function loadProjects(){
+  const data = await fetchJSON('/api/qa_center/projects');
+  projects = data.items || [];
+  const initialProject = new URLSearchParams(location.search).get('projeto') || '';
+  document.getElementById('filterProject').innerHTML = '<option value="">Todos os projetos</option>' + projects.map(p=>`<option value="${esc(p.nome)}">${esc(p.nome)}</option>`).join('');
+  document.getElementById('filterProject').value = initialProject;
+  document.getElementById('filterProject').addEventListener('change', loadReports);
+}
+function metricRows(items){
+  const max = Math.max(1, ...items.map(i=>Number(i.total || 0)));
+  return items.map(i=>`<div><div class="flex justify-between text-sm"><span class="text-slate-200">${esc(i.name)}</span><span class="text-slate-400">${i.total}</span></div><div class="h-2 bg-slate-800 rounded mt-1"><div class="h-2 bg-green-500 rounded" style="width:${Math.max(6, Number(i.total || 0) / max * 100)}%"></div></div></div>`).join('') || '<div class="text-slate-500">Sem dados.</div>';
+}
+async function loadReports(){
+  const projeto = document.getElementById('filterProject').value;
+  const params = new URLSearchParams({projeto});
+  const [s,m] = await Promise.all([
+    fetchJSON('/api/qa_center/reports/summary?' + params),
+    fetchJSON('/api/qa_center/reports/matrix?' + params)
+  ]);
+  summary = s; matrix = m;
+  document.getElementById('executionLink').href = '/qa_center/executions?' + params;
+  document.getElementById('cardProducts').textContent = s.cards?.products || 0;
+  document.getElementById('cardPlans').textContent = s.cards?.plans || 0;
+  document.getElementById('cardCases').textContent = s.cards?.cases || 0;
+  document.getElementById('cardRuns').textContent = s.cards?.runs || 0;
+  document.getElementById('statusRows').innerHTML = metricRows(s.status || []);
+  document.getElementById('priorityRows').innerHTML = metricRows(s.priority || []);
+  document.getElementById('automationRows').innerHTML = metricRows(s.automation || []);
+  document.getElementById('runRows').innerHTML = (s.runs || []).map(r=>`<tr><td><a class="text-sky-400 font-semibold" href="/qa_center/runs/${r.id}">${esc(r.nome)}</a><div class="text-xs text-slate-500">${esc(r.projeto_nome)}</div></td><td><span class="qa-pill">${esc(r.status || '-')}</span></td><td>${r.passed || 0}</td><td>${r.failed || 0}</td><td>${r.blocked || 0}</td></tr>`).join('') || '<tr><td colspan="5" class="text-slate-500">Sem ciclos.</td></tr>';
+  document.getElementById('planRows').innerHTML = (s.plans || []).map(p=>`<tr><td class="font-semibold text-white">${esc(p.nome)}</td><td>${esc(p.product_version || '-')} / ${esc(p.build || '-')}</td><td>${p.total_cases || 0}</td><td>${p.total_runs || 0}</td></tr>`).join('') || '<tr><td colspan="4" class="text-slate-500">Sem planos.</td></tr>';
+  renderMatrix();
+}
+function statusClass(status){
+  if(status==='Passed') return 'text-green-400';
+  if(status==='Failed') return 'text-red-400';
+  if(status==='Blocked') return 'text-yellow-400';
+  if(status==='Retest') return 'text-sky-400';
+  return 'text-slate-400';
+}
+function renderMatrix(){
+  const runs = (matrix.runs || []).slice(0,8);
+  const cases = (matrix.cases || []).slice(0,60);
+  document.getElementById('matrixHead').innerHTML = '<tr><th>Caso</th>' + runs.map(r=>`<th>${esc(r.nome)}<div class="text-xs text-slate-500">${esc(r.build || '-')}</div></th>`).join('') + '</tr>';
+  document.getElementById('matrixBody').innerHTML = cases.map(c=>`<tr><td><div class="font-semibold text-white">${esc(c.case_code)}</div><div class="text-xs text-slate-500">${esc(c.titulo)}</div></td>${runs.map(r=>{const st=(matrix.matrix||{})[`${c.id}:${r.id}`] || '-'; return `<td class="${statusClass(st)} font-semibold">${esc(st)}</td>`;}).join('')}</tr>`).join('') || '<tr><td class="text-slate-500">Sem matriz de execucao.</td></tr>';
+}
+(async()=>{ await loadProjects(); await loadReports(); })().catch(e=>alert(e.message));
+</script>
+<script src="/static/js/v10-qacenter.js" defer></script>
+{% endblock %}

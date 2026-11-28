@@ -1,0 +1,909 @@
+﻿{% extends "base.html" %}
+{% block conteudo %}
+
+<style>
+:root {
+  --bg:#0f172a;
+  --panel:#1e293b;
+  --card:#1e2533;
+  --border:#334155;
+  --text:#e2e8f0;
+  --muted:#94a3b8;
+  --green:#22c55e;
+  --green-dark:#16a34a;
+  --yellow:#f59e0b;
+  --red:#ef4444;
+  --blue:#3b82f6;
+  --purple:#a855f7;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background:var(--bg);
+  color:var(--text);
+  font-family:"Inter",system-ui,sans-serif;
+  padding:20px;
+}
+
+.header {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:20px;
+}
+
+.header h1 {
+  font-size:28px;
+  font-weight:800;
+  color:var(--green);
+}
+
+.btnVoltar {
+  background:var(--panel);
+  border:1px solid var(--border);
+  color:var(--text);
+  padding:10px 20px;
+  border-radius:8px;
+  font-weight:600;
+  cursor:pointer;
+  transition:.2s;
+}
+
+.btnVoltar:hover {
+  background:var(--card);
+  border-color:var(--green);
+}
+
+.controles {
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:16px;
+  margin-bottom:20px;
+  display:flex;
+  gap:12px;
+  flex-wrap:wrap;
+  align-items:center;
+}
+
+.controles input,
+.controles select {
+  background:var(--card);
+  border:1px solid var(--border);
+  color:var(--text);
+  padding:8px 12px;
+  border-radius:6px;
+  font-size:14px;
+}
+
+.controles input:focus,
+.controles select:focus {
+  outline:none;
+  border-color:var(--green);
+}
+
+.controles input::placeholder {
+  color:var(--muted);
+}
+
+.legenda {
+  display:flex;
+  gap:16px;
+  margin-bottom:20px;
+  padding:12px;
+  background:var(--panel);
+  border-radius:8px;
+  flex-wrap:wrap;
+}
+
+.legendaItem {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  font-size:12px;
+  color:var(--muted);
+}
+
+.legendaCor {
+  width:12px;
+  height:12px;
+  border-radius:3px;
+}
+
+.stats {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+  gap:12px;
+  margin-bottom:20px;
+}
+
+.statCard {
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:14px;
+}
+
+.statLabel {
+  font-size:11px;
+  color:var(--muted);
+  text-transform:uppercase;
+  letter-spacing:.5px;
+  margin-bottom:6px;
+}
+
+.statValor {
+  font-size:24px;
+  font-weight:700;
+  color:var(--green);
+}
+
+.timelineContainer {
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:12px;
+  overflow:hidden;
+}
+
+.timelineHeader {
+  display:flex;
+  border-bottom:1px solid var(--border);
+  background:var(--card);
+  position:sticky;
+  top:0;
+  z-index:100;
+}
+
+.timelineProjetosLabel {
+  width:350px;
+  padding:12px 16px;
+  font-weight:700;
+  font-size:13px;
+  color:var(--muted);
+  border-right:1px solid var(--border);
+  flex-shrink:0;
+}
+
+.timelineMeses {
+  flex:1;
+  overflow-x:auto;
+  display:flex;
+}
+
+.mes {
+  min-width:120px;
+  padding:12px 16px;
+  text-align:center;
+  border-right:1px solid var(--border);
+  font-size:12px;
+  color:var(--muted);
+}
+
+.timelineBody {
+  max-height:600px;
+  overflow-y:auto;
+}
+
+.timelineRow {
+  border-bottom:1px solid rgba(255,255,255,.03);
+  transition:.2s;
+}
+
+.timelineRow:hover {
+  background:rgba(255,255,255,.02);
+}
+
+.timelineRowMain {
+  display:flex;
+}
+
+.timelineProjeto {
+  width:350px;
+  padding:12px 16px;
+  border-right:1px solid var(--border);
+  flex-shrink:0;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+
+.expandIcon {
+  font-size:14px;
+  color:var(--muted);
+  transition:.2s;
+  flex-shrink:0;
+}
+
+.timelineRow.expandido .expandIcon {
+  transform:rotate(90deg);
+}
+
+.timelineProjetoInfo {
+  flex:1;
+  min-width:0;
+}
+
+.timelineProjetoNome {
+  font-size:14px;
+  font-weight:600;
+  margin-bottom:4px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+.timelineProjetoMeta {
+  font-size:11px;
+  color:var(--muted);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+.timelineBarras {
+  flex:1;
+  padding:12px 16px;
+  position:relative;
+  overflow-x:auto;
+  min-height:48px;
+}
+
+.barra {
+  height:28px;
+  border-radius:6px;
+  position:absolute;
+  top:10px;
+  display:flex;
+  align-items:center;
+  padding:0 8px;
+  font-size:11px;
+  font-weight:700;
+  color:white;
+  cursor:pointer;
+  transition:.2s;
+  box-shadow:0 2px 4px rgba(0,0,0,.2);
+}
+
+.barra:hover {
+  transform:translateY(-2px);
+  box-shadow:0 4px 8px rgba(0,0,0,.3);
+}
+
+.barra.backlog { background:#6b7280; }
+.barra.an { background:#2563eb; }
+.barra.as { background:#7c3aed; }
+.barra.dev { background:#0284c7; }
+.barra.teste { background:#ca8a04; }
+.barra.imp { background:#22c55e; }
+.barra.conc { background:#16a34a; }
+
+.hoje {
+  position:absolute;
+  top:0;
+  bottom:0;
+  width:2px;
+  background:var(--red);
+  z-index:10;
+  pointer-events:none;
+}
+
+.hoje::before {
+  content:"HOJE";
+  position:absolute;
+  top:-20px;
+  left:50%;
+  transform:translateX(-50%);
+  background:var(--red);
+  color:white;
+  padding:2px 8px;
+  border-radius:4px;
+  font-size:10px;
+  font-weight:700;
+  white-space:nowrap;
+}
+
+/* DETALHES EXPANDIDOS */
+.detalhesExpandidos {
+  display:none;
+  background:rgba(0,0,0,.2);
+  border-top:1px solid var(--border);
+}
+
+.timelineRow.expandido .detalhesExpandidos {
+  display:block;
+}
+
+.detalhesContent {
+  padding:20px;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:20px;
+}
+
+.detalhesSecao {
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:16px;
+}
+
+.detalhesSecao.full {
+  grid-column:1 / -1;
+}
+
+.secaoTitulo {
+  font-size:13px;
+  font-weight:700;
+  color:var(--green);
+  margin-bottom:12px;
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+
+.infoGrid {
+  display:grid;
+  gap:8px;
+}
+
+.infoItem {
+  display:flex;
+  justify-content:space-between;
+  font-size:13px;
+  padding:6px 0;
+  border-bottom:1px solid rgba(255,255,255,.05);
+}
+
+.infoLabel {
+  color:var(--muted);
+  font-size:12px;
+}
+
+.infoValor {
+  font-weight:600;
+}
+
+.progressBar {
+  background:rgba(255,255,255,.05);
+  height:8px;
+  border-radius:4px;
+  overflow:hidden;
+  margin-top:8px;
+}
+
+.progressFill {
+  height:100%;
+  background:linear-gradient(90deg,var(--green),var(--blue));
+  border-radius:4px;
+  transition:.3s;
+}
+
+.historicoTimeline {
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+
+.historicoItem {
+  display:flex;
+  gap:12px;
+  padding:10px;
+  background:rgba(255,255,255,.02);
+  border-radius:6px;
+  border-left:3px solid var(--blue);
+}
+
+.historicoDot {
+  width:10px;
+  height:10px;
+  background:var(--blue);
+  border-radius:50%;
+  flex-shrink:0;
+  margin-top:4px;
+}
+
+.historicoInfo {
+  flex:1;
+  font-size:12px;
+}
+
+.historicoData {
+  font-weight:700;
+  color:var(--green);
+  margin-bottom:4px;
+}
+
+.historicoEtapas {
+  color:var(--muted);
+  margin-bottom:2px;
+}
+
+.historicoEtapas b {
+  color:var(--text);
+}
+
+.historicoResp {
+  color:var(--muted);
+  font-size:11px;
+}
+
+.badgeStatus {
+  display:inline-block;
+  padding:4px 10px;
+  border-radius:12px;
+  font-size:11px;
+  font-weight:700;
+}
+
+.badgeStatus.ok {
+  background:rgba(34,197,94,.2);
+  color:var(--green);
+}
+
+.badgeStatus.atrasado {
+  background:rgba(239,68,68,.2);
+  color:var(--red);
+}
+
+.badgeStatus.andamento {
+  background:rgba(59,130,246,.2);
+  color:var(--blue);
+}
+
+.empty {
+  padding:60px 20px;
+  text-align:center;
+  color:var(--muted);
+  font-size:16px;
+}
+
+::-webkit-scrollbar {
+  width:8px;
+  height:8px;
+}
+
+::-webkit-scrollbar-track {
+  background:var(--bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background:var(--border);
+  border-radius:4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background:var(--muted);
+}
+
+
+.timelineBarras .barra.concluido {
+  background: #115326 !important; /* mesmo verde do dark */
+  color: #ffffff !important;
+  box-shadow: 0 2px 4px rgba(0,0,0,.2) !important;
+}
+/* Não tratar barra com NaN como vazia */
+.timelineBarras .barra.concluido {
+  min-width: 60px !important;
+}
+
+
+.timelineBarras .barra.implementacao {
+  background: #22c55e !important; /* verde implementação (igual dark) */
+  color: #ffffff !important;
+  min-width: 60px !important;     /* impede NaN de zerar a barra */
+  box-shadow: 0 2px 4px rgba(0,0,0,.2) !important;
+}
+.timelineBarras .barra[style*="NaN"] {
+  min-width: 60px !important;
+</style>
+
+<div class="header">
+  <h1>📅 Cronograma de Projetos</h1>
+  <button class="btnVoltar" onclick="window.location.href='/planner_projetos'">⬅ Voltar</button>
+</div>
+
+<div class="controles">
+  <input id="buscaProjeto" placeholder="🔍 Buscar projeto">
+  <select id="filtroEtapa">
+    <option value="">📌 Todas Etapas</option>
+  </select>
+  <select id="filtroResp">
+    <option value="">👤 Todos Recursos</option>
+  </select>
+  <select id="filtroGP">
+    <option value="">🧭 Todos GPs</option>
+  </select>
+  <select id="filtroModulo">
+    <option value="">📦 Todos Módulos</option>
+  </select>
+</div>
+
+<div class="legenda">
+  <div class="legendaItem">
+    <div class="legendaCor" style="background:#6b7280"></div>
+    <span>Backlog</span>
+  </div>
+  <div class="legendaItem">
+    <div class="legendaCor" style="background:#2563eb"></div>
+    <span>AN</span>
+  </div>
+  <div class="legendaItem">
+    <div class="legendaCor" style="background:#7c3aed"></div>
+    <span>AS</span>
+  </div>
+  <div class="legendaItem">
+    <div class="legendaCor" style="background:#0284c7"></div>
+    <span>DEV</span>
+  </div>
+  <div class="legendaItem">
+    <div class="legendaCor" style="background:#ca8a04"></div>
+    <span>Teste</span>
+  </div>
+  <div class="legendaItem">
+    <div class="legendaCor" style="background:#22c55e"></div>
+    <span>Implementação</span>
+  </div>
+  <div class="legendaItem">
+    <div class="legendaCor" style="background:#16a34a"></div>
+    <span>Concluído</span>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="statCard">
+    <div class="statLabel">Total Projetos</div>
+    <div class="statValor" id="statTotal">0</div>
+  </div>
+  <div class="statCard">
+    <div class="statLabel">Em Andamento</div>
+    <div class="statValor" id="statAndamento" style="color:#3b82f6">0</div>
+  </div>
+  <div class="statCard">
+    <div class="statLabel">Concluídos</div>
+    <div class="statValor" id="statConcluidos" style="color:#22c55e">0</div>
+  </div>
+  <div class="statCard">
+    <div class="statLabel">Atrasados</div>
+    <div class="statValor" id="statAtrasados" style="color:#ef4444">0</div>
+  </div>
+</div>
+
+<div class="timelineContainer">
+  <div class="timelineHeader">
+    <div class="timelineProjetosLabel">PROJETOS</div>
+    <div class="timelineMeses" id="meses"></div>
+  </div>
+  <div class="timelineBody" id="timelineBody"></div>
+</div>
+
+<script>
+"use strict";
+
+let projetos = [];
+let projetosFiltrados = [];
+let historicos = {};
+const hoje = new Date();
+
+function gerarMeses() {
+  const meses = [];
+  const nomesMeses = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
+  
+  for (let i = -6; i <= 6; i++) {
+    const d = new Date(hoje);
+    d.setMonth(d.getMonth() + i);
+    meses.push({
+      mes: d.getMonth(),
+      ano: d.getFullYear(),
+      label: `${nomesMeses[d.getMonth()]}/${d.getFullYear()}`,
+      inicio: new Date(d.getFullYear(), d.getMonth(), 1),
+      fim: new Date(d.getFullYear(), d.getMonth() + 1, 0)
+    });
+  }
+  
+  return meses;
+}
+
+const mesesTimeline = gerarMeses();
+
+function renderizarMeses() {
+  document.getElementById("meses").innerHTML = mesesTimeline
+    .map(m => `<div class="mes">${m.label}</div>`)
+    .join("");
+}
+
+function calcularPosicaoBarra(dataInicio, dataFim) {
+  if (!dataInicio || !dataFim) return null;
+  
+  const ini = new Date(dataInicio.split(" ")[0]);
+  const fim = new Date(dataFim.split(" ")[0]);
+  
+  const primeiroMes = mesesTimeline[0].inicio;
+  const ultimoMes = mesesTimeline[mesesTimeline.length - 1].fim;
+  const totalDias = (ultimoMes - primeiroMes) / (1000 * 60 * 60 * 24);
+  
+  const inicioOffset = Math.max(0, (ini - primeiroMes) / (1000 * 60 * 60 * 24));
+  const duracao = (fim - ini) / (1000 * 60 * 60 * 24);
+  
+  const left = (inicioOffset / totalDias) * 100;
+  const width = (duracao / totalDias) * 100;
+  
+  return { left: `${left}%`, width: `${Math.max(width, 2)}%` };
+}
+
+function calcularPosicaoHoje() {
+  const primeiroMes = mesesTimeline[0].inicio;
+  const ultimoMes = mesesTimeline[mesesTimeline.length - 1].fim;
+  const totalDias = (ultimoMes - primeiroMes) / (1000 * 60 * 60 * 24);
+  const hojeOffset = (hoje - primeiroMes) / (1000 * 60 * 60 * 24);
+  return `${(hojeOffset / totalDias) * 100}%`;
+}
+
+function estaAtrasado(p) {
+  if (p.etapa === "Concluído") return false;
+  if (!p.data_conclusao_etapa) return false;
+  
+  const fim = new Date(p.data_conclusao_etapa.split(" ")[0]);
+  return hoje > fim;
+}
+
+function calcularProgresso(p) {
+  const etapas = ["Backlog","AN","AS","DEV","Teste","Implementação","Concluído"];
+  const idx = etapas.indexOf(p.etapa);
+  if (idx === -1) return 0;
+  return Math.round((idx / (etapas.length - 1)) * 100);
+}
+
+async function carregarProjetos() {
+  const r = await fetch("/api/planner_portfolio");
+  const dados = await r.json();
+  
+  projetos = dados.filter(p => 
+    p.etapa !== "Cancelado" && 
+    p.etapa !== "Congelado" &&
+    p.conclusao_projeto
+  );
+  
+  // Carregar históricos
+  for (const p of projetos) {
+    const rh = await fetch(`/api/planner_portfolio/historico/${p.id}`);
+    historicos[p.id] = await rh.json();
+  }
+  
+  projetosFiltrados = projetos.slice();
+  
+  montarFiltros();
+  renderizar();
+}
+
+function montarFiltros() {
+  const etapas = [...new Set(projetos.map(p => p.etapa).filter(Boolean))];
+  const responsaveis = [...new Set(projetos.map(p => p.responsavel).filter(Boolean))].sort();
+  const gps = [...new Set(projetos.map(p => p.gp).filter(Boolean))].sort();
+  const modulos = [...new Set(projetos.map(p => p.modulo).filter(Boolean))].sort();
+  
+  document.getElementById("filtroEtapa").innerHTML = 
+    `<option value="">📌 Todas Etapas</option>` +
+    etapas.map(e => `<option value="${e}">${e}</option>`).join("");
+  
+  document.getElementById("filtroResp").innerHTML = 
+    `<option value="">👤 Todos Recursos</option>` +
+    responsaveis.map(r => `<option value="${r}">${r}</option>`).join("");
+  
+  document.getElementById("filtroGP").innerHTML = 
+    `<option value="">🧭 Todos GPs</option>` +
+    gps.map(g => `<option value="${g}">${g}</option>`).join("");
+  
+  document.getElementById("filtroModulo").innerHTML = 
+    `<option value="">📦 Todos Módulos</option>` +
+    modulos.map(m => `<option value="${m}">${m}</option>`).join("");
+  
+  document.getElementById("buscaProjeto").oninput = aplicarFiltros;
+  document.getElementById("filtroEtapa").onchange = aplicarFiltros;
+  document.getElementById("filtroResp").onchange = aplicarFiltros;
+  document.getElementById("filtroGP").onchange = aplicarFiltros;
+  document.getElementById("filtroModulo").onchange = aplicarFiltros;
+}
+
+function aplicarFiltros() {
+  const busca = document.getElementById("buscaProjeto").value.toLowerCase();
+  const etapa = document.getElementById("filtroEtapa").value;
+  const resp = document.getElementById("filtroResp").value;
+  const gp = document.getElementById("filtroGP").value;
+  const modulo = document.getElementById("filtroModulo").value;
+  
+  projetosFiltrados = projetos.filter(p => {
+    const matchBusca = !busca || 
+      (p.projeto || "").toLowerCase().includes(busca) ||
+      (p.responsavel || "").toLowerCase().includes(busca) ||
+      (p.gp || "").toLowerCase().includes(busca);
+    
+    return matchBusca &&
+      (!etapa || p.etapa === etapa) &&
+      (!resp || p.responsavel === resp) &&
+      (!gp || p.gp === gp) &&
+      (!modulo || p.modulo === modulo);
+  });
+  
+  renderizar();
+}
+
+function renderizar() {
+  renderizarMeses();
+  renderizarStats();
+  renderizarTimeline();
+}
+
+function renderizarStats() {
+  const andamento = projetosFiltrados.filter(p => p.etapa !== "Concluído").length;
+  const concluidos = projetosFiltrados.filter(p => p.etapa === "Concluído").length;
+  const atrasados = projetosFiltrados.filter(p => estaAtrasado(p)).length;
+  
+  document.getElementById("statTotal").innerText = projetosFiltrados.length;
+  document.getElementById("statAndamento").innerText = andamento;
+  document.getElementById("statConcluidos").innerText = concluidos;
+  document.getElementById("statAtrasados").innerText = atrasados;
+}
+
+function renderizarTimeline() {
+  const body = document.getElementById("timelineBody");
+  
+  if (!projetosFiltrados.length) {
+    body.innerHTML = `<div class="empty">Nenhum projeto encontrado com os filtros aplicados</div>`;
+    return;
+  }
+  
+  const posHoje = calcularPosicaoHoje();
+  
+  body.innerHTML = projetosFiltrados.map(p => {
+    const pos = calcularPosicaoBarra(p.data_conclusao_etapa || p.conclusao_projeto, p.conclusao_projeto);
+    
+    if (!pos) return "";
+    
+    const etapaClass = p.etapa.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const progresso = calcularProgresso(p);
+    const atrasado = estaAtrasado(p);
+    const hist = historicos[p.id] || [];
+    
+    let statusBadge = "andamento";
+    let statusTexto = "Em Andamento";
+    if (p.etapa === "Concluído") {
+      statusBadge = "ok";
+      statusTexto = "Concluído";
+    } else if (atrasado) {
+      statusBadge = "atrasado";
+      statusTexto = "Atrasado";
+    }
+    
+    return `
+      <div class="timelineRow" id="row-${p.id}">
+        <div class="timelineRowMain">
+          <div class="timelineProjeto" onclick="toggleExpandir(${p.id})">
+            <span class="expandIcon">▶</span>
+            <div class="timelineProjetoInfo">
+              <div class="timelineProjetoNome">${escapeHtml(p.projeto)}</div>
+              <div class="timelineProjetoMeta">
+                👤 ${escapeHtml(p.responsavel || "-")} · 📦 ${escapeHtml(p.modulo || "-")}
+              </div>
+            </div>
+          </div>
+          <div class="timelineBarras">
+            <div class="hoje" style="left:${posHoje}"></div>
+            <div 
+              class="barra ${etapaClass}" 
+              style="left:${pos.left}; width:${pos.width}"
+              onclick="toggleExpandir(${p.id})"
+              title="${p.projeto} - ${p.etapa}">
+              ${p.etapa}
+            </div>
+          </div>
+        </div>
+        
+        <div class="detalhesExpandidos">
+          <div class="detalhesContent">
+            
+            <div class="detalhesSecao">
+              <div class="secaoTitulo">📋 Informações do Projeto</div>
+              <div class="infoGrid">
+                <div class="infoItem">
+                  <span class="infoLabel">Módulo</span>
+                  <span class="infoValor">${escapeHtml(p.modulo || "-")}</span>
+                </div>
+                <div class="infoItem">
+                  <span class="infoLabel">Área</span>
+                  <span class="infoValor">${escapeHtml(p.area_solicitante || "-")}</span>
+                </div>
+                <div class="infoItem">
+                  <span class="infoLabel">Recurso</span>
+                  <span class="infoValor">${escapeHtml(p.responsavel || "-")}</span>
+                </div>
+                <div class="infoItem">
+                  <span class="infoLabel">Gestor (GP)</span>
+                  <span class="infoValor">${escapeHtml(p.gp || "-")}</span>
+                </div>
+                <div class="infoItem">
+                  <span class="infoLabel">Status</span>
+                  <span class="badgeStatus ${statusBadge}">${statusTexto}</span>
+                </div>
+              </div>
+            </div>
+            
+            <div class="detalhesSecao">
+              <div class="secaoTitulo">📅 Datas e Progresso</div>
+              <div class="infoGrid">
+                <div class="infoItem">
+                  <span class="infoLabel">Etapa Atual</span>
+                  <span class="infoValor">${escapeHtml(p.etapa)}</span>
+                </div>
+                <div class="infoItem">
+                  <span class="infoLabel">Conclusão Etapa</span>
+                  <span class="infoValor">${formatarData(p.data_conclusao_etapa)}</span>
+                </div>
+                <div class="infoItem">
+                  <span class="infoLabel">Conclusão Projeto</span>
+                  <span class="infoValor">${formatarData(p.conclusao_projeto)}</span>
+                </div>
+              </div>
+              <div style="margin-top:12px">
+                <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+                  <span class="infoLabel">Progresso</span>
+                  <span class="infoValor">${progresso}%</span>
+                </div>
+                <div class="progressBar">
+                  <div class="progressFill" style="width:${progresso}%"></div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="detalhesSecao full">
+              <div class="secaoTitulo">📜 Histórico de Movimentações</div>
+              <div class="historicoTimeline">
+                ${hist.length ? hist.map(h => `
+                  <div class="historicoItem">
+                    <div class="historicoDot"></div>
+                    <div class="historicoInfo">
+                      <div class="historicoData">${formatarData(h.data)}</div>
+                      <div class="historicoEtapas">
+                        ${escapeHtml(h.etapa_antiga || "-")} → <b>${escapeHtml(h.etapa_nova || "-")}</b>
+                      </div>
+                      <div class="historicoResp">
+                        👤 ${escapeHtml(h.responsavel || "-")} | 
+                        📅 ${formatarData(h.data_inicio)} → ${formatarData(h.data_fim)}
+                      </div>
+                    </div>
+                  </div>
+                `).join("") : '<div style="color:var(--muted);font-size:13px">Sem histórico de movimentações</div>'}
+              </div>
+            </div>
+            
+          </div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function toggleExpandir(id) {
+  const row = document.getElementById(`row-${id}`);
+  if (row) {
+    row.classList.toggle("expandido");
+  }
+}
+
+function formatarData(d) {
+  if (!d) return "-";
+  return d.split(" ")[0];
+}
+
+function escapeHtml(s) {
+  return String(s || "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+}
+
+carregarProjetos();
+</script>
+
+{% endblock %}

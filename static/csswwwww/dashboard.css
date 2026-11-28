@@ -1,0 +1,264 @@
+/* ============================================================
+   STARA — DASHBOARD PREMIUM
+   CSS COMPLETO v3.0 — Jardel M. D. Oliveira
+   Tema integrado com base.html oficial da plataforma
+   ============================================================ */
+
+/* ------------------------ RESET ------------------------ */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: "Inter", sans-serif;
+    background: #0b1120;
+    color: #e2e8f0;
+}
+
+/* ------------------------ ABAS ------------------------ */
+
+.tabHeader {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 22px;
+}
+
+.tabBtn {
+    padding: 10px 18px;
+    border-radius: 10px;
+    background: #1e293b;
+    color: #94a3b8;
+    border: 1px solid #334155;
+    cursor: pointer;
+    transition: .25s;
+    font-weight: 600;
+}
+
+.tabBtn:hover {
+    background: #334155;
+    color: white;
+}
+
+.tabBtn.active {
+    background: #3b82f6;
+    color: white;
+    border-color: #60a5fa;
+}
+
+.aba {
+    display: none;
+}
+
+.aba.active {
+    display: block;
+}
+
+/* ------------------------ SEÇÕES ------------------------ */
+
+.section {
+    background: #0f172a;
+    border: 1px solid #1e293b;
+    padding: 22px;
+    border-radius: 14px;
+    margin-bottom: 22px;
+}
+
+/* ------------------------ KPI CARDS ------------------------ */
+
+.kpiGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 18px;
+}
+
+.kpiCard {
+    background: #1e293b;
+    padding: 18px;
+    border-radius: 12px;
+    border: 1px solid #334155;
+    transition: .25s;
+}
+
+.kpiCard:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 0 12px rgba(56, 189, 248, .15);
+}
+
+.kpiTitle {
+    font-size: 14px;
+    color: #94a3b8;
+    margin-bottom: 4px;
+}
+
+.kpiValue {
+    font-size: 34px;
+    font-weight: 800;
+    color: white;
+}
+
+/* ------------------------ GRAFICO DONUT E LINHA ------------------------ */
+
+canvas {
+    max-width: 100%;
+}
+
+/* ------------------------ TABELA DE PROJETOS ------------------------ */
+
+.tableWrapper {
+    border: 1px solid #1e293b;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #0f172a;
+}
+
+.tabelaProjetos {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.tabelaProjetos th {
+    background: #1e293b;
+    color: #cbd5e1;
+    padding: 12px;
+    font-size: 14px;
+    border-bottom: 1px solid #334155;
+    text-align: left;
+}
+
+.tabelaProjetos td {
+    padding: 12px;
+    border-bottom: 1px solid #1e293b;
+    color: #e2e8f0;
+}
+
+.tabelaProjetos tr:hover {
+    background: rgba(148, 163, 184, .07);
+}
+
+.progFundo {
+    background: #0f172a;
+    height: 10px;
+    border-radius: 6px;
+}
+
+.progBarra {
+    background: #38bdf8;
+    height: 100%;
+    border-radius: 6px;
+    transition: .35s;
+}
+
+/* ------------------------ CRONOGRAMA (UX PREMIUM) ------------------------ */
+
+.cronoControls {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.selectFilter {
+    padding: 10px 14px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    color: #e2e8f0;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.btnCrono {
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid #334155;
+    transition: .25s;
+}
+
+.btnCrono.blue {
+    background: #0ea5e9;
+    color: white;
+    border-color: #0284c7;
+}
+
+.btnCrono.blue:hover {
+    background: #0284c7;
+}
+
+.btnCrono.gray {
+    background: #334155;
+    color: #cbd5e1;
+}
+
+.btnCrono.gray:hover {
+    background: #475569;
+}
+
+.cronoWrapper {
+    border: 1px solid #1e293b;
+    background: #0f172a;
+    border-radius: 14px;
+    padding: 18px;
+    overflow-x: auto;
+}
+
+.tabelaCrono {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.tabelaCrono th {
+    background: #1e293b;
+    padding: 10px;
+    color: #cbd5e1;
+    font-size: 13px;
+}
+
+.tabelaCrono td {
+    padding: 10px;
+    border-bottom: 1px solid #1e293b;
+    font-size: 13px;
+    color: #e2e8f0;
+}
+
+.tabelaCrono tbody tr:hover {
+    background: rgba(148, 163, 184, .05);
+}
+
+/* ---- Hierarquia ---- */
+
+.crono-linha {
+    transition: .25s ease;
+}
+
+.crono-linha.oculto {
+    display: none;
+}
+
+td.nome {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* indentação */
+.lvl-0 td.nome { padding-left: 4px; }
+.lvl-1 td.nome { padding-left: 24px; }
+.lvl-2 td.nome { padding-left: 44px; }
+.lvl-3 td.nome { padding-left: 64px; }
+.lvl-4 td.nome { padding-left: 84px; }
+.lvl-5 td.nome { padding-left: 104px; }
+
+.expand-icon {
+    cursor: pointer;
+    color: #38bdf8;
+    font-size: 14px;
+}
+
+.expand-icon:hover {
+    color: #7dd3fc;
+}
+
+.no-child

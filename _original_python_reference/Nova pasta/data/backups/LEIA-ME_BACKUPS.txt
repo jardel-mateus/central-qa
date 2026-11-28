@@ -1,0 +1,3 @@
+Backups automáticos do Central QA.
+Regra: um backup por banco por dia. Nenhum dado atual é apagado.
+Para restaurar: pare o sistema, copie o .bak escolhido sobre o banco original e suba novamente.

@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Central QA IA{% endblock %}
+{% block page_title %}Central QA IA{% endblock %}
+{% block conteudo %}
+<div class="v16-ia" data-module="IA Center">
+  <aside class="v16-ia-side">
+    <div class="v16-ia-brand">
+      <div class="v16-ia-logo">🤖</div>
+      <div><h1>Central QA IA</h1><p>Assistente de QA. Para casos de teste, use documentação real como base.</p></div>
+    </div>
+    <button class="v16-btn primary full" onclick="novoChat()">＋ Nova conversa</button>
+    <div class="v16-chat-tools">
+      <input id="chatSearch" class="v16-input" placeholder="Buscar conversa..." oninput="renderChats()">
+      <button class="v16-btn ghost" onclick="apagarConversasVazias()">Limpar vazias</button>
+      <button class="v16-btn danger" onclick="apagarTodasConversas()">Apagar tudo</button>
+    </div>
+    <div id="listaChats" class="v16-chat-list"><div class="v16-empty">Carregando conversas...</div></div>
+  </aside>
+
+  <main class="v16-ia-main">
+    <header class="v16-ia-head">
+      <div>
+        <div class="v16-eyebrow">Conversa atual</div>
+        <h2 id="tituloChatAtual">Nova conversa</h2>
+        <p id="subChatAtual">Use um prompt pronto ou escreva livremente. Ctrl + Enter envia.</p>
+      </div>
+      <div class="v16-ia-head-actions">
+        <span id="providerStatus" class="v16-status-pill">Verificando IA...</span>
+        <button class="v16-btn ghost" onclick="renomearChatAtual()">✏️ Renomear</button>
+        <button class="v16-btn ghost" onclick="exportarChat()">⬇ Exportar</button>
+        <button class="v16-btn danger" onclick="excluirChatAtual()">🗑 Excluir</button>
+      </div>
+    </header>
+
+    <section id="chatArea" class="v16-messages">
+      <div class="v16-ia-empty">
+        <h2>Como posso ajudar nos testes?</h2>
+        <p>Para gerar casos de teste confiáveis, envie uma documentação, PDF, planilha, print, requisito ou cole o fluxo na conversa. A plataforma sozinha normalmente tem nome, data e status do projeto; ela não deve inventar regra de negócio.</p>
+        <div class="v17-ai-doc-note"><strong>Boa prática:</strong> antes de pedir casos de teste, anexe ou cole ANS, requisito, fluxo, regra de negócio, evidência ou descrição da demanda.</div>
+        <div class="v16-prompt-grid">
+          <button onclick="usarPrompt('Quero gerar casos de teste. Antes de criar, confirme se você recebeu documentação/requisitos suficientes. Se não recebeu, peça para eu anexar PDF, planilha, print, ANS, requisito ou colar o fluxo. Quando houver base suficiente, gere no formato: Tipo | Título | Pré-condição | Passos | Resultado Esperado.')">🧪 Gerar casos</button>
+          <button onclick="usarPrompt('Crie um memorial de testes com escopo, execução, evidências, pendências, issues, riscos e conclusão.')">📘 Memorial</button>
+          <button onclick="usarPrompt('Analise esse bug e organize: causa provável, impacto, evidência necessária, testes adicionais e próximos passos.')">🐞 Analisar bug</button>
+          <button onclick="usarPrompt('Crie uma mensagem curta para Teams informando liberação para validação do usuário-chave.')">💬 Teams</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="v16-composer">
+      <div id="attachmentRow" class="v16-attachments"></div>
+      <div id="loadingIa" class="v16-loading">IA processando...</div>
+      <div class="v16-input-row">
+        <textarea id="msgInput" rows="2" placeholder="Digite sua pergunta, cole um erro/requisito ou anexe documentação do projeto..."></textarea>
+        <input id="fileInput" type="file" multiple hidden onchange="enviarArquivos(this.files)">
+        <button class="v16-icon-btn" onclick="document.getElementById('fileInput').click()" title="Anexar">📎</button>
+        <button class="v16-btn primary" onclick="enviar()">Enviar</button>
+      </div>
+    </footer>
+  </main>
+
+  <aside class="v16-ia-tools">
+    <div class="v16-tabs">
+      <button class="active" data-tab="prompts" onclick="iaTab('prompts')">Prompts</button>
+      <button data-tab="imagem" onclick="iaTab('imagem')">Imagem</button>
+      <button data-tab="config" onclick="iaTab('config')">Config</button>
+      <button data-tab="suporte" onclick="iaTab('suporte')">Suporte</button>
+    </div>
+
+    <section id="tab-prompts" class="v16-tab-section active">
+      <div class="v16-tool-card"><h3>Prompts por módulo</h3><p>Atalhos pensados para a rotina de QA.</p><div id="v16PromptButtons" class="v16-prompt-stack"></div></div>
+      <div class="v16-tool-card"><h3>Prompts salvos</h3><div id="promptSalvos" class="v16-prompt-stack"><small>Carregando...</small></div></div>
+    </section>
+
+    <section id="tab-imagem" class="v16-tab-section">
+      <div class="v16-tool-card"><h3>Gerar imagem</h3><p>Use para mockup, cartilha, fluxograma visual ou apoio de apresentação.</p><textarea id="imagePrompt" rows="5" placeholder="Descreva a imagem..."></textarea><button class="v16-btn primary full" onclick="gerarImagem()">Gerar imagem</button><div id="imageResult" class="v16-image-result"></div></div>
+    </section>
+
+    <section id="tab-config" class="v16-tab-section">
+      <div class="v16-tool-card"><h3>Configuração rápida</h3><label>Provider</label><select id="cfgProvider"><option value="auto">Auto</option><option value="pollinations">Pollinations grátis</option><option value="openrouter">OpenRouter</option><option value="groq">Groq</option><option value="ollama">Ollama local</option><option value="lmstudio">LM Studio</option><option value="local">Local seguro</option></select><label>Modelo</label><input id="cfgModel" placeholder="openai-fast"><label>API Key</label><input id="cfgApiKey" type="password" placeholder="Opcional"><label>Endpoint</label><input id="cfgApiBase" placeholder="Opcional"><button class="v16-btn primary full" onclick="salvarConfig()">Salvar configuração</button><button class="v16-btn ghost full" onclick="testarConfig()">Testar IA</button></div>
+    </section>
+
+    <section id="tab-suporte" class="v16-tab-section">
+      <div class="v16-tool-card"><h3>Status da IA</h3><div id="providerDetails" class="v16-provider-list">Carregando...</div></div>
+      <div class="v16-tool-card"><h3>Manutenção</h3><button class="v16-btn ghost full" onclick="carregarContexto()">Carregar contexto da plataforma</button><button class="v16-btn danger full" onclick="apagarConversasVazias()">Remover conversas vazias</button><button class="v16-btn danger full" onclick="apagarTodasConversas()">Apagar todo histórico</button></div>
+    </section>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/v16-ia-center.js" defer></script>{% endblock %}

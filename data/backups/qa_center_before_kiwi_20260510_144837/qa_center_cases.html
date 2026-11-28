@@ -1,0 +1,260 @@
+{% extends "base.html" %}
+{% block conteudo %}
+{% include "qa_center_nav.html" %}
+
+<div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+  <div>
+    <h1 class="text-3xl font-bold text-green-400">Test Cases</h1>
+    <p class="text-slate-400 mt-1">Casos com suite, categoria, componentes, requisito, passos, anexos e historico de execucao.</p>
+  </div>
+  <div class="flex gap-3 flex-wrap">
+    <div class="min-w-72"><label class="qa-label">Projeto</label><select id="filterProject" class="qa-select"></select></div>
+    <div class="min-w-56"><label class="qa-label">Suite</label><select id="filterSuite" class="qa-select"></select></div>
+    <div class="min-w-56"><label class="qa-label">Busca</label><input id="filterSearch" class="qa-input" placeholder="Titulo, ID, tags"></div>
+    <button class="qa-btn secondary" onclick="openSuiteModal()">+ Suite</button>
+    <button class="qa-btn secondary" onclick="importPipelineCases()">Importar Pipeline</button>
+    <button class="qa-btn secondary" onclick="exportCases()">Exportar CSV</button>
+    <button class="qa-btn" onclick="openCaseModal()">+ Caso</button>
+  </div>
+</div>
+
+<div class="qa-card">
+  <div class="overflow-x-auto">
+    <table class="qa-table">
+      <thead><tr><th>ID</th><th>Titulo</th><th>Suite / Categoria</th><th>Status</th><th>Prioridade</th><th>Automacao</th><th>Componentes</th><th>Acoes</th></tr></thead>
+      <tbody id="caseRows"></tbody>
+    </table>
+  </div>
+</div>
+
+<div id="suiteModal" class="fixed inset-0 bg-black/70 hidden items-center justify-center z-50 p-6">
+  <div class="qa-card w-full max-w-xl">
+    <div class="flex items-center justify-between mb-4"><h2 class="text-2xl font-bold text-white">Nova suite</h2><button class="qa-btn secondary" onclick="closeSuiteModal()">Fechar</button></div>
+    <div class="space-y-4">
+      <div><label class="qa-label">Projeto</label><select id="suiteProject" class="qa-select"></select></div>
+      <div><label class="qa-label">Nome</label><input id="suiteName" class="qa-input"></div>
+      <div><label class="qa-label">Descricao</label><textarea id="suiteDescription" class="qa-textarea"></textarea></div>
+    </div>
+    <div class="mt-5 flex justify-end"><button class="qa-btn" onclick="saveSuite()">Salvar suite</button></div>
+  </div>
+</div>
+
+<div id="caseModal" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50 p-6 overflow-y-auto">
+  <div class="qa-card w-full max-w-7xl">
+    <div class="flex items-center justify-between mb-4">
+      <h2 id="caseModalTitle" class="text-2xl font-bold text-white">Novo caso</h2>
+      <button class="qa-btn secondary" onclick="closeCaseModal()">Fechar</button>
+    </div>
+    <div class="qa-grid cols-4">
+      <div><label class="qa-label">Projeto</label><select id="caseProject" class="qa-select"></select></div>
+      <div><label class="qa-label">Suite</label><select id="caseSuite" class="qa-select"></select></div>
+      <div><label class="qa-label">Categoria</label><select id="caseCategory" class="qa-select"></select></div>
+      <div><label class="qa-label">Status</label><select id="caseStatus" class="qa-select"></select></div>
+      <div><label class="qa-label">Titulo</label><input id="caseTitle" class="qa-input"></div>
+      <div><label class="qa-label">Prioridade</label><select id="casePriority" class="qa-select"></select></div>
+      <div><label class="qa-label">Tipo</label><select id="caseType" class="qa-select"><option>Funcional</option><option>Regression</option><option>Integration</option><option>Acceptance</option><option>Usability</option><option>Security</option></select></div>
+      <div><label class="qa-label">Automacao</label><select id="caseAutomation" class="qa-select"><option>Nao automatizado</option><option>Planejado</option><option>Automatizado</option></select></div>
+      <div><label class="qa-label">Tester padrao</label><input id="caseTester" class="qa-input"></div>
+      <div><label class="qa-label">Reviewer</label><input id="caseReviewer" class="qa-input"></div>
+      <div><label class="qa-label">Setup</label><input id="caseSetupDuration" class="qa-input" placeholder="00:05"></div>
+      <div><label class="qa-label">Testing</label><input id="caseTestingDuration" class="qa-input" placeholder="00:20"></div>
+      <div><label class="qa-label">Tags</label><input id="caseTags" class="qa-input" placeholder="smoke, api, fiscal"></div>
+      <div><label class="qa-label">Estimativa (min)</label><input id="caseEstimate" type="number" class="qa-input" value="0"></div>
+      <div><label class="qa-label">Link externo</label><input id="caseExtraLink" class="qa-input"></div>
+      <div><label class="qa-label">Requisito</label><input id="caseRequirement" class="qa-input"></div>
+    </div>
+    <div class="qa-grid cols-3 mt-4">
+      <div><label class="qa-label">Pre-condicoes</label><textarea id="casePre" class="qa-textarea"></textarea></div>
+      <div><label class="qa-label">Texto do caso</label><textarea id="caseText" class="qa-textarea"></textarea></div>
+      <div><label class="qa-label">Resultado esperado</label><textarea id="caseExpected" class="qa-textarea"></textarea></div>
+    </div>
+    <div class="qa-grid cols-2 mt-4">
+      <div><label class="qa-label">Script</label><textarea id="caseScript" class="qa-textarea"></textarea></div>
+      <div><label class="qa-label">Argumentos / notas</label><textarea id="caseArguments" class="qa-textarea"></textarea></div>
+    </div>
+    <div class="mt-4">
+      <div class="flex items-center justify-between mb-2"><label class="qa-label !mb-0">Componentes</label><button class="qa-btn secondary" type="button" onclick="toggleComponents(true)">Marcar todos</button></div>
+      <div id="componentList" class="grid grid-cols-1 md:grid-cols-3 gap-2"></div>
+    </div>
+    <div class="mt-4">
+      <div class="flex items-center justify-between mb-2"><label class="qa-label !mb-0">Passos</label><button class="qa-btn secondary" type="button" onclick="addStep()">+ Passo</button></div>
+      <div id="stepList" class="space-y-3"></div>
+    </div>
+    <div class="qa-grid cols-2 mt-4">
+      <div><label class="qa-label">Anexos</label><input id="caseFiles" type="file" class="qa-input" multiple></div>
+      <div id="caseCommentsWrap" class="hidden"><label class="qa-label">Comentario</label><div class="flex gap-2"><input id="caseComment" class="qa-input"><button class="qa-btn secondary" onclick="saveCaseComment()" type="button">Enviar</button></div><div id="caseComments" class="text-sm text-slate-400 mt-2"></div></div>
+    </div>
+    <div class="mt-5 flex justify-end"><button class="qa-btn" onclick="saveCase()">Salvar caso</button></div>
+  </div>
+</div>
+
+<script>
+let projects=[], suites=[], catalog={}, currentCaseId=null;
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function fetchJSON(url, opts={}){
+  const res = await fetch(url, opts);
+  const data = await res.json().catch(()=>({}));
+  if(!res.ok) throw new Error(data.error || 'Falha na requisicao');
+  return data;
+}
+function suiteOptions(projectName){return '<option value="">Sem suite</option>'+suites.filter(s=>!projectName||s.projeto_nome===projectName).map(s=>`<option value="${s.id}">${esc(s.nome)}</option>`).join('');}
+async function loadProjects(){
+  const data=await fetchJSON('/api/qa_center/projects');
+  projects=data.items||[];
+  const initialProject=new URLSearchParams(location.search).get('projeto')||'';
+  const opts='<option value="">Selecione</option>'+projects.map(p=>`<option value="${esc(p.nome)}">${esc(p.nome)}</option>`).join('');
+  document.getElementById('filterProject').innerHTML='<option value="">Todos os projetos</option>'+projects.map(p=>`<option value="${esc(p.nome)}">${esc(p.nome)}</option>`).join('');
+  document.getElementById('filterProject').value=initialProject;
+  document.getElementById('caseProject').innerHTML=opts;
+  document.getElementById('suiteProject').innerHTML=opts;
+  document.getElementById('filterProject').addEventListener('change', async()=>{await loadSuites(); await loadCases();});
+  document.getElementById('caseProject').addEventListener('change', async()=>{document.getElementById('caseSuite').innerHTML=suiteOptions(document.getElementById('caseProject').value); await loadCatalogForProject(document.getElementById('caseProject').value);});
+  document.getElementById('filterSearch').addEventListener('input', loadCases);
+}
+async function loadSuites(){
+  const projeto=document.getElementById('filterProject').value;
+  const data=await fetchJSON('/api/qa_center/suites?'+new URLSearchParams({projeto}));
+  suites=data.items||[];
+  document.getElementById('filterSuite').innerHTML='<option value="">Todas as suites</option>'+suites.map(s=>`<option value="${s.id}">${esc(s.nome)}</option>`).join('');
+  document.getElementById('caseSuite').innerHTML=suiteOptions(document.getElementById('caseProject').value);
+  document.getElementById('filterSuite').onchange=loadCases;
+}
+async function loadCatalogForProject(projectName){
+  const all=await fetchJSON('/api/qa_center/catalog');
+  const product=(all.products||[]).find(p=>p.nome===projectName) || (all.products||[])[0] || {};
+  catalog=await fetchJSON('/api/qa_center/catalog?'+new URLSearchParams({product_id:product.id||''}));
+  document.getElementById('caseCategory').innerHTML=(catalog.categories||[]).map(c=>`<option value="${c.id}">${esc(c.nome)}</option>`).join('');
+  document.getElementById('caseStatus').innerHTML=(catalog.case_statuses||[]).map(s=>`<option value="${esc(s.name)}">${esc(s.name)}</option>`).join('');
+  document.getElementById('casePriority').innerHTML=(catalog.priorities||[]).map(p=>`<option value="${esc(p.value)}">${esc(p.value)}</option>`).join('') || '<option>Media</option><option>Alta</option><option>Baixa</option>';
+  renderComponents([]);
+}
+function renderComponents(selected=[]){
+  const set=new Set((selected||[]).map(Number));
+  document.getElementById('componentList').innerHTML=(catalog.components||[]).map(c=>`<label class="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-950 p-2"><input type="checkbox" class="case-component" value="${c.id}" ${set.has(Number(c.id))?'checked':''}><span>${esc(c.nome)}</span></label>`).join('') || '<div class="text-slate-500">Sem componentes no catalogo.</div>';
+}
+function toggleComponents(flag){document.querySelectorAll('.case-component').forEach(el=>el.checked=flag);}
+function addStep(data={acao:'',resultado:''}){
+  const wrap=document.createElement('div');
+  wrap.className='qa-grid cols-2 rounded-xl border border-slate-700 p-3 bg-slate-900';
+  wrap.innerHTML=`<div><label class="qa-label">Acao</label><textarea class="qa-textarea step-action">${esc(data.acao||'')}</textarea></div><div><label class="qa-label">Resultado do passo</label><textarea class="qa-textarea step-result">${esc(data.resultado||'')}</textarea></div>`;
+  document.getElementById('stepList').appendChild(wrap);
+}
+function collectSteps(){return [...document.querySelectorAll('#stepList > div')].map(el=>({acao:el.querySelector('.step-action').value,resultado:el.querySelector('.step-result').value})).filter(s=>s.acao||s.resultado);}
+function openSuiteModal(){document.getElementById('suiteModal').classList.remove('hidden');document.getElementById('suiteModal').classList.add('flex');}
+function closeSuiteModal(){document.getElementById('suiteModal').classList.add('hidden');document.getElementById('suiteModal').classList.remove('flex');}
+async function openCaseModal(){
+  currentCaseId=null;
+  document.getElementById('caseModalTitle').textContent='Novo caso';
+  ['caseTitle','caseTags','casePre','caseText','caseExpected','caseRequirement','caseTester','caseReviewer','caseSetupDuration','caseTestingDuration','caseScript','caseArguments','caseExtraLink','caseComment'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('caseEstimate').value=0;
+  document.getElementById('caseCommentsWrap').classList.add('hidden');
+  document.getElementById('stepList').innerHTML='';
+  addStep();
+  document.getElementById('caseProject').value=document.getElementById('filterProject').value||'';
+  document.getElementById('caseSuite').innerHTML=suiteOptions(document.getElementById('caseProject').value);
+  await loadCatalogForProject(document.getElementById('caseProject').value);
+  document.getElementById('caseModal').classList.remove('hidden');document.getElementById('caseModal').classList.add('flex');
+}
+function closeCaseModal(){document.getElementById('caseModal').classList.add('hidden');document.getElementById('caseModal').classList.remove('flex');}
+async function saveSuite(){
+  const projeto_nome=document.getElementById('suiteProject').value;
+  const ref=(projects.find(p=>p.nome===projeto_nome)||{}).ref||'';
+  await fetchJSON('/api/qa_center/suites',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({projeto_nome,projeto_ref:ref,nome:document.getElementById('suiteName').value,descricao:document.getElementById('suiteDescription').value})});
+  closeSuiteModal(); await loadSuites();
+}
+async function loadCases(){
+  const projeto=document.getElementById('filterProject').value;
+  const suite_id=document.getElementById('filterSuite').value;
+  const q=document.getElementById('filterSearch').value;
+  const data=await fetchJSON('/api/qa_center/cases?'+new URLSearchParams({projeto,suite_id,q}));
+  document.getElementById('caseRows').innerHTML=(data.items||[]).map(c=>`<tr>
+    <td class="font-semibold text-sky-400">${esc(c.case_code)}</td>
+    <td><div class="font-semibold text-white">${esc(c.titulo)}</div><div class="text-xs text-slate-500">${esc(c.projeto_nome)} ${c.requirement?' / '+esc(c.requirement):''}</div></td>
+    <td>${esc(c.suite_nome||'Sem suite')}<div class="text-xs text-slate-500">${esc(c.category_nome||'Sem categoria')}</div></td>
+    <td><span class="qa-pill">${esc(c.case_status||'CONFIRMED')}</span></td>
+    <td>${esc(c.prioridade||'-')}</td>
+    <td>${esc(c.automacao_status||'-')}</td>
+    <td>${(c.components||[]).map(x=>`<span class="qa-pill mr-1">${esc(x.nome)}</span>`).join('') || '-'}</td>
+    <td><div class="flex gap-2 flex-wrap"><button class="qa-btn blue" onclick="editCase(${c.id})">Editar</button><button class="qa-btn secondary" onclick="cloneCase(${c.id})">Clonar</button></div></td>
+  </tr>`).join('') || '<tr><td colspan="8" class="text-slate-500">Nenhum caso cadastrado.</td></tr>';
+}
+async function editCase(id){
+  const c=await fetchJSON('/api/qa_center/cases/'+id);
+  currentCaseId=id;
+  document.getElementById('caseModalTitle').textContent=`Editar ${c.case_code || 'caso'}`;
+  document.getElementById('caseProject').value=c.projeto_nome;
+  document.getElementById('caseSuite').innerHTML=suiteOptions(c.projeto_nome);
+  document.getElementById('caseSuite').value=c.suite_id||'';
+  await loadCatalogForProject(c.projeto_nome);
+  document.getElementById('caseCategory').value=c.category_id||'';
+  document.getElementById('caseStatus').value=c.case_status||'CONFIRMED';
+  document.getElementById('caseTitle').value=c.titulo||'';
+  document.getElementById('casePriority').value=c.prioridade||'Media';
+  document.getElementById('caseType').value=c.tipo||'Funcional';
+  document.getElementById('caseAutomation').value=c.automacao_status||'Nao automatizado';
+  document.getElementById('caseTags').value=c.tags||'';
+  document.getElementById('caseEstimate').value=c.estimativa_minutos||0;
+  document.getElementById('caseRequirement').value=c.requirement||'';
+  document.getElementById('caseTester').value=c.default_tester||'';
+  document.getElementById('caseReviewer').value=c.reviewer||'';
+  document.getElementById('caseSetupDuration').value=c.setup_duration||'';
+  document.getElementById('caseTestingDuration').value=c.testing_duration||'';
+  document.getElementById('caseExtraLink').value=c.extra_link||'';
+  document.getElementById('casePre').value=c.pre_condicoes||'';
+  document.getElementById('caseText').value=c.text||'';
+  document.getElementById('caseExpected').value=c.resultado_esperado||'';
+  document.getElementById('caseScript').value=c.script||'';
+  document.getElementById('caseArguments').value=c.arguments||c.notes||'';
+  renderComponents((c.components||[]).map(x=>x.id));
+  renderComments(c.comments||[]);
+  document.getElementById('caseCommentsWrap').classList.remove('hidden');
+  document.getElementById('stepList').innerHTML='';
+  (c.passos||[]).forEach(addStep);
+  if(!(c.passos||[]).length) addStep();
+  document.getElementById('caseModal').classList.remove('hidden');document.getElementById('caseModal').classList.add('flex');
+}
+function renderComments(comments){
+  document.getElementById('caseComments').innerHTML=(comments||[]).map(c=>`<div class="border-t border-slate-700 py-2"><span class="text-slate-500">${esc(c.created_by||'-')}</span> ${esc(c.comment)}</div>`).join('') || '<div class="text-slate-500">Sem comentarios.</div>';
+}
+async function saveCaseComment(){
+  if(!currentCaseId) return;
+  const data=await fetchJSON(`/api/qa_center/cases/${currentCaseId}/comments`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({comment:document.getElementById('caseComment').value})});
+  document.getElementById('caseComment').value='';
+  renderComments(data.comments||[]);
+}
+async function saveCase(){
+  const projeto_nome=document.getElementById('caseProject').value;
+  const ref=(projects.find(p=>p.nome===projeto_nome)||{}).ref||'';
+  const component_ids=[...document.querySelectorAll('.case-component:checked')].map(el=>Number(el.value));
+  const body={projeto_nome,projeto_ref:ref,suite_id:document.getElementById('caseSuite').value||null,category_id:document.getElementById('caseCategory').value||null,titulo:document.getElementById('caseTitle').value,prioridade:document.getElementById('casePriority').value,tipo:document.getElementById('caseType').value,case_status:document.getElementById('caseStatus').value,automacao_status:document.getElementById('caseAutomation').value,is_automated:document.getElementById('caseAutomation').value==='Automatizado',tags:document.getElementById('caseTags').value,estimativa_minutos:document.getElementById('caseEstimate').value,requirement:document.getElementById('caseRequirement').value,default_tester:document.getElementById('caseTester').value,reviewer:document.getElementById('caseReviewer').value,setup_duration:document.getElementById('caseSetupDuration').value,testing_duration:document.getElementById('caseTestingDuration').value,extra_link:document.getElementById('caseExtraLink').value,pre_condicoes:document.getElementById('casePre').value,text:document.getElementById('caseText').value,resultado_esperado:document.getElementById('caseExpected').value,script:document.getElementById('caseScript').value,arguments:document.getElementById('caseArguments').value,notes:document.getElementById('caseArguments').value,passos:collectSteps(),component_ids};
+  const url=currentCaseId?('/api/qa_center/cases/'+currentCaseId):'/api/qa_center/cases';
+  const data=await fetchJSON(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const finalId=currentCaseId||data.id;
+  const files=document.getElementById('caseFiles').files;
+  if(files.length){const fd=new FormData(); for(const f of files) fd.append('files',f); await fetch(`/api/qa_center/cases/${finalId}/attachments`,{method:'POST',body:fd});}
+  closeCaseModal(); await loadCases();
+}
+async function cloneCase(id){
+  const titulo=prompt('Titulo da copia:', 'Copia do caso');
+  if(!titulo) return;
+  await fetchJSON(`/api/qa_center/cases/${id}/clone`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({titulo})});
+  await loadCases();
+}
+async function importPipelineCases(){
+  const projeto_nome=document.getElementById('filterProject').value;
+  if(!projeto_nome){alert('Selecione um projeto para importar casos do Pipeline.'); return;}
+  const ref=(projects.find(p=>p.nome===projeto_nome)||{}).ref||'';
+  if(!confirm('Importar execucoes do Pipeline como casos de teste para este projeto?')) return;
+  const data=await fetchJSON('/api/qa_center/cases/import-pipeline',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({projeto_nome,projeto_ref:ref})});
+  await loadSuites(); await loadCases();
+  alert(`${data.created||0} caso(s) criado(s). ${data.skipped||0} ja existiam ou foram ignorados.`);
+}
+function exportCases(){
+  const projeto=document.getElementById('filterProject').value;
+  const suite_id=document.getElementById('filterSuite').value;
+  window.location.href='/api/qa_center/cases/export?'+new URLSearchParams({projeto,suite_id});
+}
+(async()=>{await loadProjects(); await loadSuites(); await loadCases();})().catch(e=>alert(e.message));
+</script>
+<script src="/static/js/v10-qacenter.js" defer></script>
+{% endblock %}

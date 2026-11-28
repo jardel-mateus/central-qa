@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Configurações | Central QA{% endblock %}
+{% block page_title %}Configurações da plataforma{% endblock %}
+{% block conteudo %}
+<div class="v8-page v8-admin" data-module="Administração">
+  <section class="v8-hero">
+    <div>
+      <div class="v8-eyebrow">Administração e operação</div>
+      <h1>Configurações da plataforma</h1>
+      <p>Controle a IA automática, a saúde do ambiente, backups, permissões e recursos de suporte.</p>
+    </div>
+    <div class="v8-hero-actions">
+      <button class="v8-btn ghost" id="btnAdminRefresh" type="button"><i data-lucide="refresh-cw"></i> Atualizar</button>
+      <a href="/usuarios" class="v8-btn"><i data-lucide="shield-check"></i> Usuários e acessos</a>
+    </div>
+  </section>
+
+  <nav class="v8-tabs" id="adminTabs" aria-label="Áreas de configuração">
+    <button class="active" data-tab="ia" type="button">IA automática</button>
+    <button data-tab="saude" type="button">Saúde e backup</button>
+    <button data-tab="prompts" type="button">Prompts</button>
+    <button data-tab="permissoes" type="button">Acessos</button>
+    <button data-tab="suporte" type="button">Auditoria</button>
+    <button data-tab="v10" type="button">Prontidão</button>
+  </nav>
+
+  <section id="tab-ia" class="v8-tab active">
+    <div class="v8-grid-2 wide-left">
+      <article class="v8-card">
+        <div class="v8-card-head">
+          <div>
+            <h2>Roteamento automático</h2>
+            <span>A plataforma testa as opções disponíveis e troca de provedor quando necessário.</span>
+          </div>
+          <span class="v8-pill info" id="adminIaMode">carregando</span>
+        </div>
+        <div class="v8-actions-row" style="padding:18px 18px 0">
+          <button class="v8-btn primary" id="btnAutoIa" type="button"><i data-lucide="wand-sparkles"></i> Ativar modo automático</button>
+          <button class="v8-btn" id="btnTestIa" type="button"><i data-lucide="activity"></i> Testar agora</button>
+          <button class="v8-btn ghost" id="btnLoadIa" type="button"><i data-lucide="refresh-cw"></i> Recarregar</button>
+        </div>
+        <div id="adminIaMsg" class="v8-note">Verificando a rota de IA disponível.</div>
+        <div id="adminIaProviders" class="ia-provider-list" style="padding:0 18px 18px"></div>
+      </article>
+
+      <article class="v8-card">
+        <div class="v8-card-head"><h2>Como o modo automático funciona</h2></div>
+        <div class="v8-help-list">
+          <p><b>1.</b> Prioriza uma opção online pronta para uso.</p>
+          <p><b>2.</b> Usa provedores configurados por chave quando existirem.</p>
+          <p><b>3.</b> Testa serviços locais somente depois das opções online.</p>
+          <p><b>4.</b> Mantém um assistente interno como última proteção para a tela nunca parar.</p>
+        </div>
+      </article>
+    </div>
+
+    <details class="v8-card" style="margin-top:18px">
+      <summary style="padding:16px 18px;cursor:pointer;font-weight:800">Configuração avançada de provedor</summary>
+      <div class="v8-form-grid">
+        <label><span>Provedor</span><select id="provider" class="v8-input"><option value="auto">Automático</option><option value="pollinations">Pollinations</option><option value="ollama">Ollama local</option><option value="lmstudio">LM Studio local</option><option value="openai_compatible">OpenAI-compatible</option><option value="openrouter">OpenRouter</option><option value="groq">Groq</option><option value="together">Together</option><option value="deepinfra">DeepInfra</option><option value="gemini">Gemini</option><option value="huggingface">HuggingFace</option><option value="openai">OpenAI</option><option value="local">Assistente interno</option></select></label>
+        <label><span>Modelo</span><input id="model" class="v8-input" placeholder="Modelo do provedor selecionado"></label>
+        <label><span>Temperatura</span><input id="temp" type="number" step="0.05" min="0" max="2" class="v8-input"></label>
+        <label><span>Endpoint opcional</span><input id="endpoint" class="v8-input" placeholder="URL de um endpoint compatível"></label>
+        <label class="v8-full"><span>Chave de API</span><div class="v8-inline-field"><input id="api_key" type="password" class="v8-input" placeholder="Deixe vazio para manter a chave atual"><button id="btnShowKey" class="v8-btn ghost" type="button">Mostrar</button></div></label>
+      </div>
+      <div class="v8-actions-row" style="padding:0 18px 18px"><button class="v8-btn primary" id="btnSaveIa" type="button"><i data-lucide="save"></i> Salvar configuração</button></div>
+    </details>
+  </section>
+
+  <section id="tab-saude" class="v8-tab">
+    <div class="v8-kpi-grid compact" id="adminHealthCards"></div>
+    <div class="v8-grid-2">
+      <article class="v8-card">
+        <div class="v8-card-head"><h2>Bancos e backups</h2><button class="v8-btn primary" id="btnCreateBackup" type="button">Criar backup agora</button></div>
+        <div id="adminDbs" class="v8-stack-list"></div>
+      </article>
+      <article class="v8-card danger-soft"><div class="v8-card-head"><h2>Erros recentes</h2></div><div id="adminErrors" class="v8-critical-list"></div></article>
+    </div>
+    <article class="v8-card v9-admin-card">
+      <div class="v8-card-head"><h2>Diagnóstico de suporte</h2><span>Resumo técnico para investigação do ambiente.</span></div>
+      <div id="v9SupportSnapshot" class="v9-support-strip"><div class="v8-empty">Carregando diagnóstico...</div></div>
+      <div class="v8-actions-row" style="padding:0 18px 18px"><a class="v8-btn" href="/api/v9/support/export"><i data-lucide="package"></i> Baixar pacote de suporte</a><button class="v8-btn ghost" id="btnV9Snapshot" type="button">Atualizar diagnóstico</button></div>
+    </article>
+  </section>
+
+  <section id="tab-prompts" class="v8-tab">
+    <article class="v8-card"><div class="v8-card-head"><h2>Prompts por módulo</h2><span>Atalhos usados pelo assistente integrado.</span></div><div id="adminPrompts" class="v8-prompt-grid"></div></article>
+  </section>
+
+  <section id="tab-permissoes" class="v8-tab">
+    <article class="v8-card"><div class="v8-card-head"><h2>Matriz de acesso por perfil</h2><span>Visão consolidada; alterações são feitas em Usuários e acessos.</span></div><div id="adminPerms" class="v8-table-wrap">Carregando permissões...</div></article>
+  </section>
+
+  <section id="tab-suporte" class="v8-tab">
+    <div class="v8-grid-2">
+      <article class="v8-card"><div class="v8-card-head"><h2>Acessos recentes</h2></div><div id="adminLoginAudit" class="v8-stack-list"></div></article>
+      <article class="v8-card"><div class="v8-card-head"><h2>Usuários</h2></div><div id="adminUsers" class="v8-stack-list"></div></article>
+    </div>
+  </section>
+
+  <section id="tab-v10" class="v8-tab">
+    <article class="v8-card"><div class="v8-card-head"><h2>Prontidão operacional</h2><span>Checklist automático para uso contínuo.</span></div><div id="v10ReadinessPanel" class="v8-empty">Carregando checklist...</div></article>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/v8-admin.js?v=2" defer></script><script src="/static/js/v9-admin.js" defer></script><script src="/static/js/v10-admin.js?v=2" defer></script>{% endblock %}

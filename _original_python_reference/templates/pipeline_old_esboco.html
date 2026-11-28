@@ -1,0 +1,822 @@
+﻿{% extends "base.html" %}
+{% block conteudo %}
+
+<div class="qa-wrapper">
+
+    <div class="qa-header">
+        <h1>📊 Indicadores de Qualidade – QA</h1>
+
+        <div class="qa-filtros">
+            <select id="filtroProjeto"></select>
+
+            <select id="filtroMes">
+                <option value="">Mês</option>
+                {% for i in range(1, 13) %}
+                <option value="{{'%02d' % i}}">{{'%02d' % i}}</option>
+                {% endfor %}
+            </select>
+
+            <select id="filtroStatus">
+                <option value="">Status</option>
+                <option value="Pass">Pass</option>
+                <option value="Fail">Fail</option>
+                <option value="Blocked">Blocked</option>
+                <option value="Retest">Retest</option>
+                <option value="Exec">Execução</option>
+                <option value="Untested">Untested</option>
+            </select>
+
+            <button class="botao" onclick="abrirModalCSV()">📁 Importar CSV</button>
+            <button class="botao2" onclick="resetQA()">🗑 Zerar QA</button>
+        </div>
+    </div>
+
+    <!-- ========================= ABAS ========================= -->
+    <div class="qa-tabs">
+        <button class="tab active" data-aba="dashboard">📊 Dashboard</button>
+        <button class="tab" data-aba="falhas">❌ Falhas</button>
+        <button class="tab" data-aba="historico">📜 Evolução</button>
+    </div>
+
+    <!-- ========================= DASHBOARD ========================= -->
+    <section id="dashboard" class="aba active">
+
+        <!-- KPIs -->
+        <div class="kpi-linha">
+            <div class="kpi-card"><h3>Total</h3><p id="kpi_total">0</p></div>
+            <div class="kpi-card ok"><h3>Pass</h3><p id="kpi_pass">0</p></div>
+            <div class="kpi-card fail"><h3>Fail</h3><p id="kpi_fail">0</p></div>
+            <div class="kpi-card block"><h3>Blocked</h3><p id="kpi_block">0</p></div>
+            <div class="kpi-card exec"><h3>Execução</h3><p id="kpi_exec">0</p></div>
+            <div class="kpi-card quality"><h3>Qualidade</h3><p id="kpi_quality">0%</p></div>
+        </div>
+
+        <!-- GRÁFICOS -->
+        <div class="graficos-row">
+
+            <!-- DONUT COMPLETO -->
+            <div class="graf-card">
+                <h3>Distribuição dos Testes</h3>
+                <canvas id="grafDonut"></canvas>
+
+                <div class="legenda-status">
+                    <div class="item"><span class="cor pass"></span> Pass</div>
+                    <div class="item"><span class="cor fail"></span> Fail</div>
+                    <div class="item"><span class="cor block"></span> Blocked</div>
+                    <div class="item"><span class="cor exec"></span> Execução</div>
+                    <div class="item"><span class="cor retest"></span> Retest</div>
+                    <div class="item"><span class="cor untested"></span> Untested</div>
+                </div>
+            </div>
+
+            <!-- TENDÊNCIA -->
+            <div class="graf-card">
+                <h3>Tendência Mensal</h3>
+                <canvas id="grafTrend"></canvas>
+            </div>
+
+            <!-- TOP FALHAS -->
+            <div class="graf-card">
+                <h3>Top 5 Módulos com Falhas</h3>
+                <canvas id="grafModulo"></canvas>
+            </div>
+
+        </div>
+
+        <!-- Ranking -->
+        <h2 class="titulo">🏆 Ranking por Projeto</h2>
+        <table class="tabela ranking">
+            <thead>
+                <tr>
+                    <th>Projeto</th>
+                    <th>Pass</th>
+                    <th>Fail</th>
+                    <th>Blocked</th>
+                    <th>Untested</th>
+                    <th>Total</th>
+                    <th>Qualidade (%)</th>
+                </tr>
+            </thead>
+            <tbody id="rankingBody"></tbody>
+        </table>
+
+    </section>
+
+    <!-- ========================= FALHAS ========================= -->
+    <section id="falhas" class="aba">
+        <h2 class="titulo">❌ Falhas Encontradas</h2>
+        <table class="tabela falhas">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Projeto</th>
+                    <th>Título</th>
+                    <th>Status</th>
+                    <th>Módulo</th>
+                    <th>Executor</th>
+                    <th>Data</th>
+                </tr>
+            </thead>
+            <tbody id="falhasBody"></tbody>
+        </table>
+    </section>
+
+    <!-- ========================= HISTÓRICO ========================= -->
+    <section id="historico" class="aba">
+        <h2 class="titulo">📜 Execuções</h2>
+        <div id="timeline"></div>
+    </section>
+
+</div>
+
+<!-- ========================= MODAL IMPORTAR ========================= -->
+<div id="modalCSV" class="modal hidden">
+    <div class="modal-box">
+        <h2>📁 Importar CSV do Projeto</h2>
+
+        <label>Projeto</label>
+        <select id="importProjeto"></select>
+
+        <label>Arquivo CSV</label>
+        <input type="file" id="arquivoCSV" accept=".csv" />
+
+        <div class="modal-actions">
+            <button class="botao" onclick="importarCSV()">Importar</button>
+            <button class="botao2" onclick="fecharModalCSV()">Cancelar</button>
+        </div>
+    </div>
+</div>
+
+
+<style>
+.kpi-card.quality p { color:#28c76f; }
+.tabela.ranking td:nth-child(6) { font-weight:bold; }
+
+/* ============================================================
+   TEMA ESCURO PROFISSIONAL – DASHBOARD QA
+   ============================================================ */
+.qa-wrapper {
+    padding: 20px;
+    color: #e5e5e5;
+    font-family: 'Inter', sans-serif;
+}
+
+/* HEADER */
+.qa-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+}
+.qa-header h1 {
+    font-size: 26px;
+    font-weight: 700;
+}
+.qa-filtros {
+    display: flex;
+    gap: 10px;
+}
+.qa-filtros select {
+    padding: 8px 14px;
+    background: #131a25;
+    border: 1px solid #1e2735;
+    border-radius: 6px;
+    color: #e5e5e5;
+}
+
+/* BOTÕES */
+.botao,
+.botao2 {
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.botao {
+    background: #28c76f;
+    border: 1px solid #1a8e4d;
+    color: #000;
+}
+.botao:hover { background:#22b561; }
+.botao2 {
+    background: #ff4d4d;
+    border: 1px solid #cc3232;
+    color: #fff;
+}
+.botao2:hover { background:#e33a3a; }
+
+/* ABAS */
+.qa-tabs {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+.tab {
+    padding: 10px 18px;
+    background: #0f1620;
+    border: 1px solid #1f2937;
+    color: #e5e5e5;
+    border-radius: 8px;
+    cursor: pointer;
+}
+.tab.active {
+    background: #28c76f;
+    color: #000;
+    font-weight: 700;
+}
+.aba { display:none; }
+.aba.active { display:block; }
+
+/* KPI CARDS */
+.kpi-linha {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 25px;
+}
+.kpi-card {
+    flex: 1;
+    background: #0f1620;
+    padding: 20px;
+    border-radius: 12px;
+    border: 1px solid #1f2937;
+    text-align: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+}
+.kpi-card h3 {
+    font-size: 14px;
+    opacity: .75;
+    margin-bottom: 5px;
+}
+.kpi-card p {
+    font-size: 32px;
+    font-weight: 700;
+}
+.kpi-card.ok p { color:#2ecc71; }
+.kpi-card.fail p { color:#ff4d4d; }
+.kpi-card.block p { color:#f1c40f; }
+.kpi-card.exec p { color:#3498db; }
+
+/* GRÁFICOS */
+.graficos-row {
+    display:grid;
+    grid-template-columns: repeat(3,1fr);
+    gap:18px;
+    margin-bottom:25px;
+}
+.graf-card {
+    background:#0f1620;
+    border:1px solid #1f2937;
+    border-radius:12px;
+    padding:20px;
+    text-align:center;
+}
+
+/* TABELAS */
+.titulo {
+    margin:15px 0 8px;
+    font-size:20px;
+    font-weight:600;
+}
+.tabela {
+    width:100%;
+    border-collapse:collapse;
+    margin-top:10px;
+}
+.tabela th,
+.tabela td {
+    padding:12px 8px;
+    border-bottom:1px solid #1f2937;
+    font-size:14px;
+}
+.tabela th {
+    background:#111927;
+    text-align:left;
+    font-weight:600;
+}
+.falhas td:nth-child(4) {
+    color:#ff4d4d;
+    font-weight:700;
+}
+
+/* TIMELINE */
+#timeline { margin-top:20px; }
+.timeline-item {
+    display:flex;
+    gap:14px;
+    margin-bottom:18px;
+    padding:10px;
+    background:#0f1620;
+    border-radius:10px;
+    border:1px solid #1f2937;
+}
+.timeline-dot {
+    width:12px;
+    height:12px;
+    background:#28c76f;
+    border-radius:50%;
+    margin-top:8px;
+}
+
+/* MODAL */
+.modal {
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,0.65);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+.modal.hidden { display:none; }
+.modal-box {
+    width:420px;
+    padding:22px;
+    background:#131a25;
+    border-radius:12px;
+    border:1px solid #1f2937;
+}
+.modal-box h2 {
+    font-size:20px;
+    margin-bottom:12px;
+}
+.lbl {
+    margin-top:10px;
+    display:block;
+    font-size:13px;
+    opacity:.85;
+}
+.modal-box select,
+.modal-box input {
+    width:100%;
+    margin-top:6px;
+    padding:10px;
+    background:#0f1620;
+    border:1px solid #1f2937;
+    border-radius:8px;
+    color:#e5e5e5;
+}
+.modal-actions {
+    margin-top:18px;
+    display:flex;
+    justify-content:flex-end;
+    gap:10px;
+}
+.fail { color:#ff4d4d; font-weight:bold; }
+.legenda-status {
+    margin-top: 12px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    font-size: 13px;
+}
+
+.legenda-status .item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.legenda-status .cor {
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    display: inline-block;
+}
+
+.cor.pass { background:#28C76F; }
+.cor.fail { background:#FF4D4D; }
+.cor.block { background:#F1C40F; }
+.cor.exec { background:#3498DB; }
+.cor.retest { background:#9B59B6; }
+.cor.untested { background:#95A5A6; }
+
+</style>
+
+<script>
+/* ============================================================================
+   QA DASHBOARD – JS FINAL COMPLETO
+   ============================================================================
+*/
+
+let dadosQA = [];
+let dadosFiltrados = [];
+let dadosPlanner = [];
+
+let graficoDonut = null;
+let graficoTrend = null;
+let graficoModulo = null;
+
+/* ============================================================================
+   CARREGAR DADOS
+   ============================================================================ */
+async function carregarTudo() {
+
+    // ----- Carrega dados QA -----
+    const r1 = await fetch("/api/qa/indicadores");
+    dadosQA = await r1.json();
+
+    // Normalização
+    dadosQA = dadosQA.map(x => ({
+        ...x,
+        projeto_nome: x.projeto_nome || x.projeto || x.demanda || "Sem Projeto",
+        status: (x.status || "").trim(),
+    }));
+
+    // ----- Carrega Planner -----
+    const r2 = await fetch("/api/planner");
+    dadosPlanner = await r2.json();
+
+    preencherFiltros();
+    aplicarFiltros();
+}
+
+/* ============================================================================
+   FILTROS
+   ============================================================================ */
+function preencherFiltros() {
+    const fp = document.getElementById("filtroProjeto");
+
+    fp.innerHTML = `<option value="">Selecione um Projeto</option>`;
+
+    dadosPlanner.forEach(p => {
+        fp.innerHTML += `<option value="${p.demanda}">${p.demanda}</option>`;
+    });
+}
+
+function limparDashboard() {
+    // KPIs
+    document.getElementById("kpi_total").innerText = 0;
+    document.getElementById("kpi_pass").innerText = 0;
+    document.getElementById("kpi_fail").innerText = 0;
+    document.getElementById("kpi_block").innerText = 0;
+    document.getElementById("kpi_exec").innerText = 0;
+    document.getElementById("kpi_quality").innerText = "0%";
+
+    // Gráficos
+    if (graficoDonut) graficoDonut.destroy();
+    if (graficoTrend) graficoTrend.destroy();
+    if (graficoModulo) graficoModulo.destroy();
+
+    document.getElementById("rankingBody").innerHTML = "";
+    document.getElementById("falhasBody").innerHTML = "";
+    document.getElementById("timeline").innerHTML =
+        "<p style='opacity:.6;text-align:center;'>Selecione um projeto.</p>";
+}
+
+function aplicarFiltros() {
+    const projeto = document.getElementById("filtroProjeto").value;
+    const mes = document.getElementById("filtroMes").value;
+    const status = document.getElementById("filtroStatus").value;
+
+    if (!projeto) {
+        limparDashboard();
+        return;
+    }
+
+    dadosFiltrados = dadosQA.filter(x => x.projeto_nome === projeto);
+
+    if (mes)
+        dadosFiltrados = dadosFiltrados.filter(x => x.data?.substring(5, 7) === mes);
+
+    if (status)
+        dadosFiltrados = dadosFiltrados.filter(x =>
+            x.status.toLowerCase().includes(status.toLowerCase())
+        );
+
+    atualizarKPI();
+    gerarDonut();
+    gerarTrend();
+    gerarTopFalhas();
+    gerarRanking();
+    preencherFalhas();
+    preencherHistorico();
+}
+
+/* ============================================================================
+   KPIs
+   ============================================================================ */
+function atualizarKPI() {
+
+    const total = dadosFiltrados.length;
+
+    const pass = dadosFiltrados.filter(x => x.status.toLowerCase().includes("pass")).length;
+    const fail = dadosFiltrados.filter(x => x.status.toLowerCase().includes("fail")).length;
+    const block = dadosFiltrados.filter(x => x.status.toLowerCase().includes("block")).length;
+    const exec = dadosFiltrados.filter(x => x.status.toLowerCase().includes("exec")).length;
+    const retest = dadosFiltrados.filter(x => x.status.toLowerCase().includes("retest")).length;
+    const untested = dadosFiltrados.filter(x => x.status.toLowerCase().includes("untest")).length;
+
+    const qualidade = total ? ((pass / total) * 100).toFixed(1) : 0;
+
+    document.getElementById("kpi_total").innerText = total;
+    document.getElementById("kpi_pass").innerText = pass;
+    document.getElementById("kpi_fail").innerText = fail;
+    document.getElementById("kpi_block").innerText = block;
+    document.getElementById("kpi_exec").innerText = exec;
+    document.getElementById("kpi_quality").innerText = qualidade + "%";
+}
+
+/* ============================================================================
+   GRÁFICO DONUT COMPLETO (COM 6 STATUS)
+   ============================================================================ */
+function gerarDonut() {
+
+    const cont = {
+        pass: dadosFiltrados.filter(x => x.status.toLowerCase().includes("pass")).length,
+        fail: dadosFiltrados.filter(x => x.status.toLowerCase().includes("fail")).length,
+        block: dadosFiltrados.filter(x => x.status.toLowerCase().includes("block")).length,
+        exec: dadosFiltrados.filter(x => x.status.toLowerCase().includes("exec")).length,
+        retest: dadosFiltrados.filter(x => x.status.toLowerCase().includes("retest")).length,
+        untested: dadosFiltrados.filter(x => x.status.toLowerCase().includes("untest")).length
+    };
+
+    const ctx = document.getElementById("grafDonut");
+
+    if (graficoDonut) graficoDonut.destroy();
+
+    graficoDonut = new Chart(ctx, {
+        type: "doughnut",
+        data: {
+            labels: ["Pass", "Fail", "Blocked", "Execução", "Retest", "Untested"],
+            datasets: [{
+                data: [
+                    cont.pass,
+                    cont.fail,
+                    cont.block,
+                    cont.exec,
+                    cont.retest,
+                    cont.untested
+                ],
+                backgroundColor: [
+                    "#28C76F",
+                    "#FF4D4D",
+                    "#F1C40F",
+                    "#3498DB",
+                    "#9B59B6",
+                    "#95A5A6"
+                ]
+            }]
+        },
+        options: {
+            cutout: "65%",
+            plugins: { legend: { display: false } }
+        }
+    });
+}
+
+/* ============================================================================
+   TENDÊNCIA MENSAL (% aprovação)
+   ============================================================================ */
+function gerarTrend() {
+    const meses = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
+
+    let totalMes = new Array(12).fill(0);
+    let passMes = new Array(12).fill(0);
+
+    dadosFiltrados.forEach(x => {
+        if (!x.data) return;
+
+        const mes = parseInt(x.data.substring(5, 7)) - 1;
+
+        totalMes[mes]++;
+
+        if (x.status.toLowerCase().includes("pass"))
+            passMes[mes]++;
+    });
+
+    const percentual = totalMes.map((t, i) => t ? (passMes[i] / t) * 100 : 0);
+
+    const ctx = document.getElementById("grafTrend");
+    if (graficoTrend) graficoTrend.destroy();
+
+    graficoTrend = new Chart(ctx, {
+        type: "line",
+        data: {
+            labels: meses,
+            datasets: [{
+                label: "% Aprovado",
+                data: percentual,
+                borderColor: "#28C76F",
+                tension: 0.3
+            }]
+        },
+        options: {
+            scales: {
+                y: {
+                    min: 0,
+                    max: 100,
+                    ticks: { color: "#fff" }
+                },
+                x: { ticks: { color: "#fff" } }
+            },
+            plugins: { legend: { labels: { color: "#fff" } }}
+        }
+    });
+}
+
+/* ============================================================================
+   TOP 5 FALHAS
+   ============================================================================ */
+function gerarTopFalhas() {
+
+    const falhas = dadosFiltrados.filter(x => x.status.toLowerCase().includes("fail"));
+
+    const contagem = {};
+
+    falhas.forEach(f => {
+        const key = (f.modulo || "Não informado").trim().toUpperCase();
+        contagem[key] = (contagem[key] || 0) + 1;
+    });
+
+    const top5 = Object.entries(contagem)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5);
+
+    const ctx = document.getElementById("grafModulo");
+
+    if (graficoModulo) graficoModulo.destroy();
+
+    graficoModulo = new Chart(ctx, {
+        type: "bar",
+        data: {
+            labels: top5.map(x => x[0]),
+            datasets: [{
+                label: "Falhas",
+                data: top5.map(x => x[1]),
+                backgroundColor: "#FF4D4D"
+            }]
+        },
+        options: {
+            scales: {
+                y: { ticks: { color: "#fff" } },
+                x: { ticks: { color: "#fff" } }
+            },
+            plugins: { legend: { labels: { color: "#fff" } } }
+        }
+    });
+}
+
+/* ============================================================================
+   RANKING COMPLETO
+   ============================================================================ */
+function gerarRanking() {
+    const tbody = document.getElementById("rankingBody");
+    tbody.innerHTML = "";
+
+    const stats = {
+        pass: 0, fail: 0, block: 0, untested: 0, total: 0
+    };
+
+    dadosFiltrados.forEach(x => {
+        stats.total++;
+        const st = x.status.toLowerCase();
+        if (st.includes("pass")) stats.pass++;
+        if (st.includes("fail")) stats.fail++;
+        if (st.includes("block")) stats.block++;
+        if (st.includes("untest")) stats.untested++;
+    });
+
+    const qualidade = stats.total ? ((stats.pass / stats.total) * 100).toFixed(1) : 0;
+
+    tbody.innerHTML = `
+        <tr>
+            <td>${document.getElementById("filtroProjeto").value}</td>
+            <td>${stats.pass}</td>
+            <td>${stats.fail}</td>
+            <td>${stats.block}</td>
+            <td>${stats.untested}</td>
+            <td>${stats.total}</td>
+            <td><b>${qualidade}%</b></td>
+        </tr>
+    `;
+}
+
+/* ============================================================================
+   FALHAS
+   ============================================================================ */
+function preencherFalhas() {
+    const tbody = document.getElementById("falhasBody");
+    tbody.innerHTML = "";
+
+    const falhas = dadosFiltrados.filter(x => x.status.toLowerCase().includes("fail"));
+
+    if (falhas.length === 0) {
+        tbody.innerHTML =
+            `<tr><td colspan="7" style="text-align:center;opacity:.6;">Nenhuma falha encontrada</td></tr>`;
+        return;
+    }
+
+    falhas.forEach(x => {
+        tbody.innerHTML += `
+            <tr>
+                <td>${x.id_ct}</td>
+                <td>${x.projeto_nome}</td>
+                <td>${x.titulo}</td>
+                <td class="fail">${x.status}</td>
+                <td>${x.modulo || "–"}</td>
+                <td>${x.executor || "–"}</td>
+                <td>${x.data || "–"}</td>
+            </tr>`;
+    });
+}
+
+/* ============================================================================
+   HISTÓRICO
+   ============================================================================ */
+function preencherHistorico() {
+    const div = document.getElementById("timeline");
+    div.innerHTML = "";
+
+    const lista = [...dadosFiltrados].sort(
+        (a, b) => (a.data || "").localeCompare(b.data || "")
+    );
+
+    if (lista.length === 0) {
+        div.innerHTML = `<p style="opacity:.6;text-align:center;">Nenhum teste encontrado.</p>`;
+        return;
+    }
+
+    lista.forEach(x => {
+        div.innerHTML += `
+            <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <div>
+                    <h4>${x.titulo}</h4>
+                    <p><b>Status:</b> ${x.status}</p>
+                    <p><b>Módulo:</b> ${x.modulo || "-"}</p>
+                    <p><b>Executor:</b> ${x.executor || "-"}</p>
+                    <p><b>Data:</b> ${x.data || "-"}</p>
+                </div>
+            </div>`;
+    });
+}
+
+/* ============================================================================
+   MODAL CSV
+   ============================================================================ */
+function abrirModalCSV() {
+    const modal = document.getElementById("modalCSV");
+    modal.classList.remove("hidden");
+
+    const select = document.getElementById("importProjeto");
+    select.innerHTML = "";
+
+    dadosPlanner.forEach(p => {
+        select.innerHTML += `<option value="${p.id}">${p.demanda}</option>`;
+    });
+}
+
+function fecharModalCSV() {
+    document.getElementById("modalCSV").classList.add("hidden");
+}
+
+async function importarCSV() {
+
+    const projetoID = document.getElementById("importProjeto").value;
+    const arquivo = document.getElementById("arquivoCSV").files[0];
+
+    if (!arquivo) return alert("Selecione um arquivo CSV");
+
+    const form = new FormData();
+    form.append("projeto_id", projetoID);
+    form.append("arquivo", arquivo);
+
+    await fetch("/api/qa/importar", { method: "POST", body: form });
+
+    fecharModalCSV();
+    carregarTudo();
+}
+
+/* ============================================================================
+   RESET QA
+   ============================================================================ */
+async function resetQA() {
+    if (!confirm("Tem certeza que deseja apagar TODOS os dados QA?")) return;
+
+    await fetch("/api/qa/reset", { method: "POST" });
+
+    alert("Dados QA zerados.");
+    carregarTudo();
+}
+
+/* ============================================================================
+   EVENTOS
+   ============================================================================ */
+document.getElementById("filtroProjeto").addEventListener("change", aplicarFiltros);
+document.getElementById("filtroMes").addEventListener("change", aplicarFiltros);
+document.getElementById("filtroStatus").addEventListener("change", aplicarFiltros);
+
+document.querySelectorAll(".tab").forEach(btn => {
+    btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+        btn.classList.add("active");
+
+        document.querySelectorAll(".aba").forEach(a => a.classList.remove("active"));
+        document.getElementById(btn.dataset.aba).classList.add("active");
+    });
+});
+
+carregarTudo();
+
+</script>
+
+{% endblock %}

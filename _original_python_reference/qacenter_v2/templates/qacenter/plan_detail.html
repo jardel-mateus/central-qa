@@ -1,0 +1,48 @@
+{% extends 'qacenter/layout.html' %}
+{% block qa_content %}
+<div class="qa-header-block">
+  <div>
+    <div class="qa-breadcrumbs"><a href="{{ url_for('qacenter_v2.project_plans', project_id=plan.project_id) }}">Test Plans</a> &gt; {{ plan.name }}</div>
+    <h1>{{ plan.name }}</h1>
+    <p class="qa-subtitle">{{ plan.description or 'Plano de teste com múltiplos runs.' }}</p>
+  </div>
+  <div class="qa-header-actions">
+    <form method="post" action="{{ url_for('qacenter_v2.toggle_plan', plan_id=plan.id) }}"><button class="qa-btn qa-btn-secondary">{% if plan.is_closed %}Reopen Plan{% else %}Close Plan{% endif %}</button></form>
+  </div>
+</div>
+<div class="qa-grid qa-grid-2-1">
+  <section>
+    <div class="qa-card qa-card-section">
+      <table class="qa-table">
+        <thead><tr><th>Run Name</th><th>Configuration</th><th>Progress</th><th>Owner</th></tr></thead>
+        <tbody>
+          {% for run in runs %}
+            <tr onclick="window.location='{{ url_for('qacenter_v2.run_detail', run_id=run.id) }}'">
+              <td><a href="{{ url_for('qacenter_v2.run_detail', run_id=run.id) }}">{{ run.name }}</a></td>
+              <td>{{ run.config_label or run.entry_title or 'Default' }}</td>
+              <td><div class="qa-progress">{% for seg in run.segments %}<span style="width:{{ seg.pct or 0 }}%;background:{{ seg.color }}"></span>{% endfor %}</div></td>
+              <td>{{ run.owner_name or '—' }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="4"><div class="qa-empty-inline">Nenhum run dentro do plan.</div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <aside class="qa-right-column">
+    <div class="qa-card qa-card-section">
+      <div class="qa-card-title-row"><h2>Overall Progress</h2></div>
+      <canvas id="planDonut" height="220"></canvas>
+      <div class="qa-status-legend">{% for seg in progress.segments %}<div><span class="qa-dot" style="background:{{ seg.color }}"></span>{{ seg.label }}: {{ seg.value }}</div>{% endfor %}</div>
+    </div>
+  </aside>
+</div>
+<script>
+window.qaCharts = window.qaCharts || [];
+window.qaCharts.push(function(){
+  const ctx = document.getElementById('planDonut'); if(!ctx) return;
+  new Chart(ctx, {type:'doughnut', data:{labels:{{ progress.segments|map(attribute='label')|list|tojson }}, datasets:[{data:{{ progress.segments|map(attribute='value')|list|tojson }}, backgroundColor:{{ progress.segments|map(attribute='color')|list|tojson }} }]}, options:{plugins:{legend:{display:false}}}});
+});
+</script>
+{% endblock %}

@@ -1,0 +1,8 @@
+COMO APLICAR O PATCH V40
+
+1) Feche o servidor da plataforma.
+2) Extraia o conteúdo deste ZIP dentro da pasta raiz do projeto.
+3) Escolha substituir/mesclar os arquivos.
+4) Inicie novamente:
+   python -m waitress --host=0.0.0.0 --port=5080 app:app
+5) Abra o navegador e pressione Ctrl + F5.

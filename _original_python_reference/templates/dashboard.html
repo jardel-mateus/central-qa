@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | Central QA{% endblock %}
+{% block page_title %}Dashboard Executivo{% endblock %}
+{% block conteudo %}
+<div class="v15-dashboard" data-module="Dashboard">
+  <section class="v15-hero">
+    <div class="v15-hero-inner">
+      <div>
+        <div class="v15-kicker">Central QA • Comando da qualidade</div>
+        <h1>O que precisa de atenção hoje?</h1>
+        <p>Visão executiva consolidando Planner, QA Center, Indicadores, Issues de planilha e Publicações. A tela foi pensada para mostrar risco real, pendência de aceite e prioridade de ação sem poluir a operação.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><span class="v15-pill" id="v15Generated">Carregando...</span><span class="v15-pill">Dados reais da plataforma</span><span class="v15-pill">V15 maturidade</span></div>
+      </div>
+      <div class="v15-hero-actions">
+        <button class="v15-btn ghost" id="v15Refresh" type="button">🔄 Atualizar</button>
+        <button class="v15-btn ghost" id="v15Copy" type="button">📋 Copiar resumo</button>
+        <a class="v15-btn primary" href="/pipeline">📊 Indicadores & Issues</a>
+        <a class="v15-btn" href="/relatorios">📘 Relatórios</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="v15-strip">
+    <article class="v15-health">
+      <div class="v15-ring" id="v15HealthRing"><strong id="v15HealthScore">--</strong><small>%</small></div>
+      <div><span class="v15-pill">Saúde geral</span><h2 id="v15HealthTitle">Calculando...</h2><p id="v15HealthDesc">O score considera execução, qualidade, QA Center, riscos e issues vinculadas.</p></div>
+    </article>
+    <article class="v15-kpi danger"><span>Riscos totais</span><strong id="v15RiskTotal">0</strong><small>QA + issues abertas</small></article>
+    <article class="v15-kpi warn"><span>Issues abertas</span><strong id="v15IssuesOpen">0</strong><small>planilhas vinculadas</small></article>
+    <article class="v15-kpi ok"><span>Qualidade</span><strong id="v15Quality">0%</strong><small>aprovação dos testes</small></article>
+    <article class="v15-kpi"><span>Execução</span><strong id="v15Execution">0%</strong><small>andamento geral</small></article>
+  </section>
+
+  <section class="v15-grid">
+    <article class="v15-card">
+      <div class="v15-card-head"><div><h2>Fila de atenção recomendada</h2><p>Prioriza ações com base em atrasos, falhas e issues importadas.</p></div><a class="v15-btn ghost" href="/relatorios">Gerar memorial</a></div>
+      <div class="v15-card-body"><div id="v15Actions" class="v15-actions"><div class="v15-empty">Carregando ações...</div></div></div>
+    </article>
+    <article class="v15-card">
+      <div class="v15-card-head"><div><h2>Resumo operacional</h2><p>Leitura rápida para daily, reunião com GP ou status de QA.</p></div></div>
+      <div class="v15-card-body">
+        <div class="v15-mini-grid">
+          <div class="v15-mini"><span>Planner</span><strong id="v15Planner">0</strong></div>
+          <div class="v15-mini"><span>Escopo QA</span><strong id="v15QATotal">0</strong></div>
+          <div class="v15-mini"><span>QA Center</span><strong id="v15QCenter">0</strong></div>
+          <div class="v15-mini"><span>Publicações</span><strong id="v15Pubs">0</strong></div>
+          <div class="v15-mini"><span>Itens críticos</span><strong id="v15CriticalCount">0</strong></div>
+          <div class="v15-mini"><span>Próxima ação</span><strong style="font-size:18px">Revisar riscos</strong></div>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <section class="v15-analytics">
+    <article class="v15-card"><div class="v15-card-head"><div><h2>Status dos testes</h2><p>Distribuição consolidada.</p></div></div><div class="v15-card-body"><canvas id="v15ChartStatus" height="170"></canvas><div id="v15StatusBars" class="v15-bars" style="margin-top:14px"></div></div></article>
+    <article class="v15-card"><div class="v15-card-head"><div><h2>Issues e risco</h2><p>Pendências que impactam aceite/publicação.</p></div></div><div class="v15-card-body"><canvas id="v15ChartIssues" height="170"></canvas><div id="v15IssueBars" class="v15-bars" style="margin-top:14px"></div></div></article>
+    <article class="v15-card"><div class="v15-card-head"><div><h2>Onde focar validação</h2><p>Módulos/frentes que precisam de atenção.</p></div></div><div class="v15-card-body"><div id="v15Modules" class="v15-list"><div class="v15-empty">Carregando...</div></div></div></article>
+  </section>
+
+  <section class="v15-card">
+    <div class="v15-card-head">
+      <div><h2>Projetos acompanhados</h2><p>Projetos e demandas vindos do Planner, QA Center e planilhas de issues.</p></div>
+      <div class="v15-table-toolbar"><input id="v15Search" class="v15-input" placeholder="Buscar projeto, responsável ou status..."><select id="v15Source" class="v15-input"><option value="">Todas origens</option><option>Planner QA</option><option>Planner Projetos</option><option>QA Center</option><option>Issues Planilha</option></select></div>
+    </div>
+    <div class="v15-table-wrap"><table class="v15-table"><thead><tr><th>Projeto/Demanda</th><th>Origem</th><th>Responsável</th><th>Status</th><th>Previsão</th></tr></thead><tbody id="v15Portfolio"><tr><td colspan="5">Carregando...</td></tr></tbody></table></div>
+  </section>
+
+  <section class="v15-grid">
+    <article class="v15-card"><div class="v15-card-head"><div><h2>Itens críticos recentes</h2><p>Falhas, bloqueios e issues que merecem cuidado.</p></div></div><div class="v15-card-body"><div id="v15Critical" class="v15-list"><div class="v15-empty">Nenhum item carregado.</div></div></div></article>
+    <article class="v15-card"><div class="v15-card-head"><div><h2>Plano de publicação</h2><p>Contexto importado das planilhas de entrega.</p></div></div><div class="v15-card-body"><div id="v15Publicacoes" class="v15-list"><div class="v15-empty">Nenhuma publicação importada.</div></div></div></article>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/v15-dashboard.js" defer></script>{% endblock %}

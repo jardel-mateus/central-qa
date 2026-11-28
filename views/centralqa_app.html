@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Central QA{% endblock %}
+{% block page_title %}Central QA{% endblock %}
+{% block head_extra %}
+<link rel="stylesheet" href="/static/css/centralqa-rail.css?v=13">
+{% endblock %}
+
+{% block conteudo %}
+<div id="centralqaRailApp" class="cqa-app">
+  <button id="cqaMenuToggle" class="cqa-menu-toggle" type="button" aria-label="Abrir menu">Menu</button>
+  <aside class="cqa-rail-sidebar" aria-label="Central QA">
+    <div class="cqa-sidebar-top">
+      <div class="cqa-brand">
+        <span class="cqa-brand-mark">QA</span>
+        <div>
+          <strong>Central QA</strong>
+          <small>Gestão de qualidade</small>
+        </div>
+      </div>
+      <label class="cqa-project-picker cqa-sidebar-project">
+        <span>Projeto ativo</span>
+        <select id="cqaProjectSelect"></select>
+      </label>
+    </div>
+
+    <nav class="cqa-sidebar-nav" aria-label="Navegacao Central QA">
+      <div class="cqa-nav-group">Qualidade</div>
+      <button class="cqa-nav is-active" data-view="dashboard" type="button"><span>OV</span> Visão geral</button>
+      <button class="cqa-nav" data-view="milestones" type="button"><span>EN</span> Entregas</button>
+      <button class="cqa-nav" data-view="cases" type="button"><span>TC</span> Suítes e casos</button>
+      <button class="cqa-nav" data-view="plans" type="button"><span>PL</span> Planos de teste</button>
+      <button class="cqa-nav" data-view="runs" type="button"><span>EX</span> Execuções</button>
+      <button class="cqa-nav" data-view="defects" type="button"><span>!</span> Defeitos</button>
+      <button class="cqa-nav" data-view="reports" type="button"><span>RP</span> Relatórios</button>
+      <div class="cqa-nav-group">Administração</div>
+      <button class="cqa-nav" data-view="projects" type="button"><span>PR</span> Projetos</button>
+      <button class="cqa-nav" data-view="users" type="button"><span>US</span> Usuários</button>
+      <button class="cqa-nav" data-view="settings" type="button"><span>CF</span> Configurações</button>
+    </nav>
+
+    <div class="cqa-sidebar-note">
+      <strong>Como funciona</strong>
+      <span>1. Criar projeto<br>2. Montar biblioteca de casos<br>3. Criar execucao<br>4. Registrar resultado</span>
+    </div>
+    <div class="cqa-sidebar-user">
+      <div id="cqaSidebarAvatar" class="cqa-avatar">QA</div>
+      <div>
+        <strong id="cqaSidebarUserName">Central QA</strong>
+        <span id="cqaSidebarUserRole">tester</span>
+      </div>
+      <a href="/logout" title="Sair">Sair</a>
+    </div>
+  </aside>
+
+  <section class="cqa-workspace">
+    <header class="cqa-header">
+      <div>
+        <span id="cqaBreadcrumbText" class="cqa-kicker">Central QA</span>
+        <h1 id="cqaViewTitle">Inicio</h1>
+      </div>
+      <div class="cqa-header-actions">
+        <label class="cqa-global-search">
+          <span>Busca</span>
+          <input id="cqaGlobalSearch" type="search" placeholder="Buscar casos, runs, defeitos">
+        </label>
+        <div id="cqaProjectBadge" class="cqa-project-badge">Projeto ativo</div>
+        <button id="cqaThemeToggle" class="cqa-ghost cqa-icon-action" type="button" title="Tema controlado pela plataforma">Tema</button>
+        <div class="cqa-notification-wrap">
+          <button id="cqaNotificationBtn" class="cqa-ghost cqa-icon-action" data-action="toggle-notifications" type="button" title="Notificações" aria-label="Notificações"><i data-lucide="bell"></i><span class="sr-only">Notificações</span><span id="cqaNotificationBadge" class="cqa-notification-badge" hidden>0</span></button>
+          <div id="cqaNotificationPanel" class="cqa-notification-panel"></div>
+        </div>
+        <div id="cqaUserAvatar" class="cqa-avatar">QA</div>
+        <button id="cqaQuickCase" class="cqa-primary" type="button">Novo caso</button>
+        <button id="cqaQuickRun" class="cqa-primary" type="button">Nova execução</button>
+      </div>
+    </header>
+
+    <div id="cqaToast" class="cqa-toast" role="status" aria-live="polite"></div>
+    <main id="cqaContent" class="cqa-content" aria-live="polite">
+      <div class="cqa-loading">Carregando Central QA...</div>
+    </main>
+  </section>
+</div>
+
+<dialog id="cqaModal" class="cqa-modal">
+  <form method="dialog">
+    <button class="cqa-modal-close" value="cancel" aria-label="Fechar">x</button>
+  </form>
+  <div id="cqaModalBody"></div>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js" defer></script>
+<script src="/static/js/centralqa-rail.js?v=14" defer></script>
+{% endblock %}

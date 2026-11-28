@@ -1,0 +1,6 @@
+1. Pare o servidor da Central QA.
+2. Extraia este ZIP dentro da pasta principal do projeto.
+3. Substitua os arquivos existentes.
+4. Inicie novamente:
+   python -m waitress --host=0.0.0.0 --port=5080 app:app
+5. Abra o navegador e use Ctrl + F5.

@@ -1,0 +1,27 @@
+<div class="qa-topnav mb-6">
+  <div class="flex flex-wrap items-center gap-3">
+    <a href="/qa_center" class="qa-tab {% if request.endpoint == 'qa_center' %}active{% endif %}">Overview</a>
+    <a href="/qa_center/milestones" class="qa-tab {% if request.endpoint == 'qa_center_milestones' %}active{% endif %}">Milestones</a>
+    <a href="/qa_center/cases" class="qa-tab {% if request.endpoint == 'qa_center_cases' %}active{% endif %}">Test Cases</a>
+    <a href="/qa_center/runs" class="qa-tab {% if request.endpoint in ['qa_center_runs','qa_center_run_detail'] %}active{% endif %}">Test Runs</a>
+  </div>
+</div>
+<style>
+.qa-topnav{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.qa-tab{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#cbd5e1;font-weight:700;transition:.18s}
+.qa-tab:hover{border-color:#22c55e;color:#fff;background:#122038}
+.qa-tab.active{background:rgba(34,197,94,.16);border-color:rgba(34,197,94,.45);color:#4ade80}
+.qa-card{background:#111827;border:1px solid #334155;border-radius:16px;padding:18px;box-shadow:0 14px 30px rgba(0,0,0,.22)}
+.qa-btn{display:inline-flex;align-items:center;gap:8px;background:#16a34a;color:#fff;padding:10px 14px;border-radius:10px;font-weight:700;border:none;cursor:pointer}
+.qa-btn:hover{background:#15803d}
+.qa-btn.secondary{background:#1e293b}
+.qa-btn.secondary:hover{background:#334155}
+.qa-btn.blue{background:#2563eb}.qa-btn.blue:hover{background:#1d4ed8}
+.qa-input,.qa-select,.qa-textarea{width:100%;background:#0b1220;border:1px solid #334155;border-radius:10px;padding:10px 12px;color:#e5e7eb}
+.qa-textarea{min-height:110px}
+.qa-label{display:block;font-size:12px;color:#94a3b8;margin-bottom:6px;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+.qa-table{width:100%;border-collapse:collapse}.qa-table th,.qa-table td{padding:12px 10px;border-bottom:1px solid rgba(148,163,184,.15);text-align:left;vertical-align:top}.qa-table th{font-size:12px;color:#94a3b8;text-transform:uppercase;letter-spacing:.04em}.qa-table tbody tr:hover{background:rgba(255,255,255,.03)}
+.qa-pill{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid #334155;background:#0f172a;color:#cbd5e1}
+.qa-grid{display:grid;gap:18px}.qa-grid.cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.qa-grid.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.qa-grid.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:1100px){.qa-grid.cols-4,.qa-grid.cols-3,.qa-grid.cols-2{grid-template-columns:1fr}}
+</style>

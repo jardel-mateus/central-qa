@@ -1,0 +1,1236 @@
+﻿{% extends "base.html" %}
+{% block conteudo %}
+
+<h1 class="text-2xl font-bold text-green-400 mb-6 flex items-center gap-2">
+   Planner Projetos
+</h1>
+
+<!-- ============================ -->
+<!-- CONTADORES                   -->
+<!-- ============================ -->
+<div class="flex flex-wrap gap-3 mb-6">
+    <div id="countBacklog" class="badgeCount">Backlog (0)</div>
+    <div id="countMapeamento" class="badgeCount">Mapeamento (0)</div>
+    <div id="countCongelado" class="badgeCount">Congelado (0)</div>
+    <div id="countExecucao" class="badgeCount">Execução (0)</div>
+    <div id="countBugs" class="badgeCount">Bugs (0)</div>
+    <div id="countAguardando" class="badgeCount">Aguardando Implementação (0)</div>
+    <div id="countImplementacao" class="badgeCount">Implementação (0)</div>
+    <div id="countConcluido" class="badgeCount">Concluído (0)</div>
+</div>
+
+<!-- ============================ -->
+<!-- FILTROS                      -->
+<!-- ============================ -->
+<div class="flex flex-wrap gap-3 mb-6">
+    <select id="filtroResp" class="filterSelect" onchange="renderizar()">
+        <option value="Todos">Todos os Responsáveis</option>
+    </select>
+</div>
+
+<!-- ============================ -->
+<!-- SCROLL SUPERIOR              -->
+<!-- ============================ -->
+<div id="scrollTop" class="scrollBarTop">
+    <div id="scrollTopInner"></div>
+</div>
+
+<!-- BOTÕES -->
+<button onclick="novoCard()" class="btnNovoCard">➕ Novo Card</button>
+<button onclick="abrirModalPesosProjeto()" class="btnPesoProjeto">⚙️ Esforço por Projeto</button>
+
+<!-- ============================ -->
+<!-- KANBAN                       -->
+<!-- ============================ -->
+<div class="kanbanContainer">
+
+    <div class="kanbanCol" data-status="Backlog">
+        <h2 class="colTitle">📄 Backlog</h2>
+        <div id="colBacklog" class="dropArea"></div>
+    </div>
+
+    <div class="kanbanCol" data-status="Mapeamento">
+        <h2 class="colTitle">🗺️ Mapeamento</h2>
+        <div id="colMap" class="dropArea"></div>
+    </div>
+
+    <div class="kanbanCol" data-status="Congelado">
+        <h2 class="colTitle">❄️ Congelado</h2>
+        <div id="colFreeze" class="dropArea"></div>
+    </div>
+
+    <div class="kanbanCol" data-status="Execução">
+        <h2 class="colTitle">⚡ Execução</h2>
+        <div id="colExec" class="dropArea"></div>
+    </div>
+
+    <div class="kanbanCol" data-status="Bugs">
+        <h2 class="colTitle">🐞 Bugs</h2>
+        <div id="colBugs" class="dropArea"></div>
+    </div>
+
+    <div class="kanbanCol" data-status="Aguardando Implementação">
+        <h2 class="colTitle">⏳ Aguardando Implementação</h2>
+        <div id="colWait" class="dropArea"></div>
+    </div>
+
+    <div class="kanbanCol" data-status="Implementação">
+        <h2 class="colTitle">🚀 Implementação</h2>
+        <div id="colImp" class="dropArea"></div>
+    </div>
+
+    <div class="kanbanCol" data-status="Concluído">
+        <h2 class="colTitle">✅ Concluído</h2>
+        <div id="colDone" class="dropArea"></div>
+    </div>
+
+</div>
+
+<!-- =================================================== -->
+<!-- MODAL DE EDIÇÃO / CRIAÇÃO                           -->
+<!-- =================================================== -->
+<div id="modalEditar" class="modal hidden">
+    <div class="modalContent" style="max-width:580px;">
+
+        <h2 id="tituloModalEditar" class="text-xl font-bold mb-4 text-sky-300"></h2>
+
+        <label>Demanda</label>
+        <input id="editDemanda" class="inputModal">
+
+        <label>Responsável</label>
+        <input id="editResponsavel" class="inputModal">
+
+        <label>Hora por dia (%)</label>
+        <input id="editHoras" class="inputModal" type="number">
+
+        <label>Dias Úteis</label>
+        <input id="editDias" class="inputModal" type="number" readonly>
+
+        <label>Data Inicial</label>
+        <input id="editDataInicial" class="inputModal" type="date">
+
+        <label>Data Final</label>
+        <input id="editDataFinal" class="inputModal" type="date">
+
+        <label>Descrição</label>
+        <textarea id="editDescricao" class="inputModal" rows="4"></textarea>
+
+        <label>Status</label>
+        <select id="editStatus" class="inputModal mb-4">
+            <option value="Backlog">Backlog</option>
+            <option value="Mapeamento">Mapeamento</option>
+            <option value="Congelado">Congelado</option>
+            <option value="Execução">Execução</option>
+            <option value="Bugs">Bugs</option>
+            <option value="Aguardando Implementação">Aguardando Implementação</option>
+            <option value="Implementação">Implementação</option>
+            <option value="Concluído">Concluído</option>
+        </select>
+
+        <div class="flex justify-between mt-4">
+            <div class="flex gap-3">
+                <button onclick="salvarEdicao()" class="btnSave">💾 Salvar</button>
+                <button onclick="fecharModal()" class="btnCancel">Cancelar</button>
+            </div>
+
+            <button onclick="excluirCard()"
+                    id="btnExcluirCard"
+                    class="btnExcluir">
+                🗑 Excluir
+            </button>
+        </div>
+
+    </div>
+</div>
+
+<!-- =================================================== -->
+<!-- MODAL VISUALIZAÇÃO                                  -->
+<!-- =================================================== -->
+<div id="modalVer" class="modal hidden">
+    <div class="modalContent" style="max-width:800px;">
+
+<h2 class="modalSectionTitle">📄 Detalhes do Card</h2>
+
+<div class="cardInfoBox">
+
+    <div class="cardInfoTitle" id="viewDemanda"></div>
+
+    <div class="cardInfoSeparator"></div>
+
+    <div class="cardInfoLine">
+        👤 <b>Responsável:</b> <span id="viewResponsavel"></span>
+    </div>
+
+    <div class="cardInfoLine">
+        ⏱ <b>Horas Totais:</b> <span id="viewHoras"></span>
+        &nbsp;|&nbsp;
+        📅 <b>Dias:</b> <span id="viewDias"></span>
+    </div>
+
+    <div class="cardInfoLine">
+        🗓 <b>Período:</b> 
+        <span id="viewDataInicial"></span> → <span id="viewDataFinal"></span>
+    </div>
+
+    <div class="cardInfoLine">
+        📌 <b>Status:</b>
+        <span id="viewStatus" class="cardStatusTag"></span>
+    </div>
+
+    <div class="cardInfoSeparator"></div>
+
+    <!-- DESCRIÇÃO -->
+    <div class="modalSectionTitle">📝 Descrição</div>
+    <div id="viewDescricao" style="white-space: pre-wrap; color:var(--page-text);"></div>
+
+</div>
+
+<!-- HISTÓRICO -->
+<div class="modalSectionTitle" style="margin-top:25px;">📚 Histórico</div>
+
+<div id="viewHistorico" class="historicoResumo"></div>
+
+
+
+        <div class="flex justify-end gap-3 mt-6">
+            <button onclick="duplicarCard()" class="btnSave">📑 Duplicar</button>
+            <button onclick="fecharModalVer()" class="btnCancel">Fechar</button>
+        </div>
+
+    </div>
+</div>
+
+<!-- =================================================== -->
+<!-- MODAL PESO                                           -->
+<!-- =================================================== -->
+<div id="modalPesosProjeto" class="modal hidden">
+    <div class="modalContent" style="max-width:430px; position:relative;">
+
+        <h2 class="text-xl font-bold mb-4 text-yellow-400">
+            ⚙️ Esforço por Projeto
+        </h2>
+
+        <label>Selecione o Projeto</label>
+        <select id="pesoProjetoSelect" class="inputModal mb-4"></select>
+
+        <button onclick="abrirEdicaoPesoProjeto()" class="btnSave w-full">✏️ Configurar Peso</button>
+        <button onclick="fecharModalPesoProjeto()" class="btnCancel w-full mt-3">Fechar</button>
+    </div>
+</div>
+
+<div id="modalPesoExtra" class="modal hidden">
+    <div class="modalContent" style="max-width:450px;">
+
+        <h2 class="text-xl font-bold mb-4 text-sky-300">⚖️ Peso Extra</h2>
+
+        <label>Projeto</label>
+        <input id="pesoProjetoNome" class="inputModal mb-2" readonly>
+
+        <label>Peso Extra (%)</label>
+        <input id="pesoProjetoValor" class="inputModal mb-4" type="number" min="0" max="100">
+
+        <div class="flex items-center gap-2 mb-4">
+            <input type="checkbox" id="pesoProjetoCritico">
+            <label>Projeto Crítico (dobro do esforço)</label>
+        </div>
+
+        <div class="flex justify-end gap-3">
+            <button onclick="fecharModalPesoExtra()" class="btnCancel">Cancelar</button>
+            <button onclick="salvarPesoExtra()" class="btnSave">💾 Salvar</button>
+        </div>
+
+    </div>
+</div>
+
+<style>
+/* =========================== */
+/*   CONTADORES / FILTROS      */
+/* =========================== */
+
+.badgeCount {
+    background:var(--card-2); color:var(--page-text); border:1px solid var(--border);
+    padding:6px 12px;
+    border-radius:6px;
+    color:white;
+    cursor:pointer;
+    font-size:14px;
+    font-weight:600;
+}
+
+.filterSelect {
+    background:var(--card-bg);
+    border:1px solid #1e293b;
+    padding:6px 10px;
+    border-radius:6px;
+    color:white;
+    font-size:14px;
+    font-weight:500;
+}
+
+/* =========================== */
+/*   BOTÕES SUPERIOR           */
+/* =========================== */
+
+.btnNovoCard {
+    background:#2563eb;
+    padding:8px 14px;
+    border-radius:6px;
+    color:white;
+    font-weight:bold;
+    margin-bottom:12px;
+}
+
+.btnPesoProjeto {
+    background:#eab308;
+    padding:8px 14px;
+    border-radius:6px;
+    color:black;
+    font-weight:bold;
+    margin-bottom:12px;
+    margin-left:8px;
+}
+
+/* =========================== */
+/*   SCROLL SUPERIOR           */
+/* =========================== */
+
+.scrollBarTop {
+    overflow-x:auto;
+    overflow-y:hidden;
+    height:12px;
+    background:var(--card-bg);
+    border-radius:6px;
+    margin-bottom:14px;
+}
+
+.scrollBarTop::-webkit-scrollbar { height:10px; }
+
+.scrollBarTop::-webkit-scrollbar-thumb {
+    background:#334155;
+    border-radius:6px;
+}
+
+/* =========================== */
+/*   KANBAN CONTAINER          */
+/* =========================== */
+
+.kanbanContainer {
+    display:flex;
+    gap:20px;
+    overflow-x:auto;
+    padding:10px 0 20px 0;
+    scrollbar-width:thin;
+    scrollbar-color:#334155 #0f172a;
+    height:auto;
+}
+
+.kanbanContainer::-webkit-scrollbar { height:10px; }
+
+.kanbanContainer::-webkit-scrollbar-thumb {
+    background:#334155;
+    border-radius:10px;
+}
+
+/* =========================== */
+/*   COLUNAS                   */
+/* =========================== */
+
+.kanbanCol {
+    min-width:330px;
+    max-width:330px;
+    background:var(--card-bg);
+    border-radius:10px;
+    padding:10px;
+    border:1px solid #1e293b;
+}
+
+.colTitle {
+    font-size:19px;
+    font-weight:bold;
+    margin-bottom:10px;
+    color:white;
+}
+
+.dropArea {
+    min-height:450px;
+}
+
+/* =========================== */
+/*   CARDS                     */
+/* =========================== */
+
+.card {
+    background:var(--card-2); color:var(--page-text); border:1px solid var(--border);
+    padding:12px;
+    border-radius:10px;
+    border:1px solid #334155;
+    margin-bottom:12px;
+    cursor:grab;
+    width:100%;
+    transition:border-color .2s ease-in-out;
+}
+
+.card:hover {
+    border-color:#38bdf8;
+}
+
+.badgeTipo {
+    padding:3px 6px;
+    font-size:10px;
+    border-radius:6px;
+    font-weight:bold;
+}
+
+/* Permite arrastar sem bloquear elementos internos */
+.card {
+    pointer-events: auto;
+}
+
+.card button {
+    pointer-events: auto !important;
+}
+
+/* Blocando APENAS os textos durante o drag-start para não interferir */
+.card .no-click {
+    pointer-events: none;
+}
+
+
+/* =========================== */
+/*   MODAL BASE                */
+/* =========================== */
+
+.modal {
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,.7);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    z-index:999;
+}
+
+.modal.hidden { display:none; }
+
+.modalContent {
+    background:var(--card-bg);
+    padding:20px;
+    border-radius:10px;
+    width:800px;
+}
+
+/* Inputs */
+.inputModal {
+    width:100%;
+    padding:8px;
+    margin-bottom:8px;
+    background:var(--card-2); color:var(--page-text); border:1px solid var(--border);
+    color:white;
+    border-radius:6px;
+    border:1px solid #334155;
+}
+
+textarea.inputModal { resize:vertical; }
+
+/* =========================== */
+/*   BOTÕES MODAIS             */
+/* =========================== */
+
+.btnSave {
+    background:#38bdf8;
+    padding:8px 14px;
+    border-radius:6px;
+    color:black;
+    font-weight:bold;
+}
+
+.btnCancel {
+    background:#334155;
+    padding:8px 14px;
+    border-radius:6px;
+    color:white;
+    font-weight:bold;
+}
+
+.btnExcluir {
+    background:transparent;
+    color:#f87171;
+    font-weight:bold;
+}
+
+.btnExcluir:hover { color:red; }
+
+/* =========================== */
+/*   VISUALIZAR CARD           */
+/* =========================== */
+
+.tituloVer {
+    font-size:22px;
+    color:white;
+    font-weight:bold;
+}
+
+.boxVer {
+    background:var(--card-2); color:var(--page-text); border:1px solid var(--border);
+    padding:15px;
+    border-radius:10px;
+    border:1px solid #334155;
+    margin-bottom:12px;
+}
+
+.descricaoVer {
+    background:var(--card-2); color:var(--page-text); border:1px solid var(--border);
+    padding:14px;
+    border-radius:10px;
+    border:1px solid #334155;
+    color:#cbd5e1;
+}
+
+.historicoResumo {
+    background:var(--card-2); color:var(--page-text); border:1px solid var(--border);
+    padding:12px;
+    border-radius:10px;
+    max-height:220px;
+    overflow-y:auto;
+    border:1px solid #334155;
+    color:#94a3b8;
+}
+
+.historicoResumo::-webkit-scrollbar { width:8px; }
+.historicoResumo::-webkit-scrollbar-thumb {
+    background:#475569;
+    border-radius:10px;
+}
+
+/* =========================== */
+/*   MODAL HISTÓRICO GRANDE    */
+/* =========================== */
+
+.historicoLista {
+    max-height:500px;
+    overflow-y:auto;
+    background:var(--card-2); color:var(--page-text); border:1px solid var(--border);
+    border:1px solid #334155;
+    padding:15px;
+    border-radius:10px;
+}
+
+/* =========================== */
+/*   CORES DAS TAGS            */
+/* =========================== */
+
+.bg-gray-600   { background:#4b5563 !important; }
+.bg-gray-700   { background:#374151 !important; }
+.bg-yellow-700 { background:#ca8a04 !important; color:black!important; }
+.bg-green-700  { background:#15803d !important; }
+.bg-blue-700   { background:#1d4ed8 !important; }
+.bg-red-700    { background:#b91c1c !important; }
+
+.historicoItem {
+    background: #1e293b;
+    border: 1px solid #334155;
+    padding: 12px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    color: #cbd5e1;
+    transition: 0.2s;
+}
+
+.historicoItem:hover {
+    border-color: #38bdf8;
+    background: #243447;
+}
+
+.histLinha {
+    border-bottom: 1px solid #334155;
+    margin: 12px 0;
+}
+
+.histDate {
+    font-size: 13px;
+    font-weight: bold;
+    color: #38bdf8;
+    margin-bottom: 5px;
+}
+
+.histStatus {
+    font-size: 15px;
+    font-weight: bold;
+    color: #e2e8f0;
+}
+
+.histResp {
+    font-size: 13px;
+    margin-top: 4px;
+    color: #a5b4fc;
+}
+
+.histTempo {
+    font-size: 12px;
+    font-style: italic;
+    margin-top: 6px;
+    color: #94a3b8;
+}
+.cardInfoBox {
+    background: #1e293b;
+    border: 1px solid #334155;
+    padding: 16px;
+    border-radius: 10px;
+    margin-bottom: 16px;
+    color: #cbd5e1;
+}
+
+.cardInfoTitle {
+    font-size: 22px;
+    font-weight: bold;
+    color: #38bdf8;
+    margin-bottom: 10px;
+}
+
+.cardInfoLine {
+    margin: 8px 0;
+    font-size: 15px;
+}
+
+.cardInfoSeparator {
+    border-bottom: 1px solid #334155;
+    margin: 12px 0;
+}
+
+.cardStatusTag {
+    padding: 4px 10px;
+    font-size: 13px;
+    border-radius: 6px;
+    font-weight: bold;
+    display: inline-block;
+}
+
+.status-Congelado { background:#60a5fa40; color:#93c5fd; border:1px solid #60a5fa; }
+.status-Execução { background:#15803d40; color:#4ade80; border:1px solid #22c55e; }
+.status-Backlog { background:#47556980; color:#cbd5e1; border:1px solid #64748b; }
+.status-Mapeamento { background:#3b82f640; color:#93c5fd; border:1px solid #3b82f6; }
+.status-Bugs { background:#b91c1c40; color:#fca5a5; border:1px solid #ef4444; }
+.status-Aguardando { background:#facc1540; color:#fde047; border:1px solid #facc15; }
+.status-Implementação { background:#2563eb40; color:#93c5fd; border:1px solid #60a5fa; }
+.status-Concluído { background:#16a34a40; color:#4ade80; border:1px solid #22c55e; }
+
+.sectionTitle {
+    font-size: 28px !important;
+    font-weight: 700;
+    color: #e2e8f0;
+    margin-bottom: 6px;
+}
+.modalSectionTitle {
+    position: relative;
+    padding-bottom: 4px;
+}
+
+.modalSectionTitle::after {
+    content: "";
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    width: 40%;
+    height: 2px;
+    background: linear-gradient(90deg, #38bdf8, transparent);
+    border-radius: 4px;
+}
+
+.modalSectionTitle {
+    font-size: 20px !important;
+    font-weight: 700;
+    color: #f1f5f9;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.modalSectionTitle i {
+    opacity: 0.8;
+}
+
+</style>
+
+<script>
+/* ============================================================
+   VARIÁVEIS
+============================================================ */
+let lista = [];
+let editId = null;
+
+/* ============================================================
+   MAP STATUS
+============================================================ */
+function mapStatus(status) {
+    if (!status) return "Backlog";
+    const s = status.toLowerCase();
+    if (s.includes("back")) return "Backlog";
+    if (s.includes("map")) return "Mapeamento";
+    if (s.includes("congel")) return "Congelado";
+    if (s.includes("exec")) return "Execução";
+    if (s.includes("bug")) return "Bugs";
+    if (s.includes("aguard")) return "Aguardando Implementação";
+    if (s.includes("implem")) return "Implementação";
+    if (s.includes("conc")) return "Concluído";
+    return "Backlog";
+}
+
+/* ============================================================
+   CARREGAR LISTA
+============================================================ */
+async function carregar() {
+    const resp = await fetch("/api/planner");
+    lista = await resp.json();
+
+    atualizarContadores();
+    preencherResponsaveis();
+    renderizar();
+}
+
+/* ============================================================
+   CONTADORES
+============================================================ */
+function atualizarContadores() {
+
+    document.getElementById("countBacklog").innerText =
+        `Backlog (${lista.filter(x => mapStatus(x.status) === "Backlog").length})`;
+
+    document.getElementById("countMapeamento").innerText =
+        `Mapeamento (${lista.filter(x => mapStatus(x.status) === "Mapeamento").length})`;
+
+    document.getElementById("countCongelado").innerText =
+        `Congelado (${lista.filter(x => mapStatus(x.status) === "Congelado").length})`;
+
+    document.getElementById("countExecucao").innerText =
+        `Execução (${lista.filter(x => mapStatus(x.status) === "Execução").length})`;
+
+    document.getElementById("countBugs").innerText =
+        `Bugs (${lista.filter(x => mapStatus(x.status) === "Bugs").length})`;
+
+    document.getElementById("countAguardando").innerText =
+        `Aguardando Implementação (${lista.filter(x => mapStatus(x.status) === "Aguardando Implementação").length})`;
+
+    document.getElementById("countImplementacao").innerText =
+        `Implementação (${lista.filter(x => mapStatus(x.status) === "Implementação").length})`;
+
+    document.getElementById("countConcluido").innerText =
+        `Concluído (${lista.filter(x => mapStatus(x.status) === "Concluído").length})`;
+}
+
+/* ============================================================
+   RESPONSÁVEIS (Filtro)
+============================================================ */
+function preencherResponsaveis() {
+    const combo = document.getElementById("filtroResp");
+    combo.innerHTML = `<option value="Todos">Todos os Responsáveis</option>`;
+
+    [...new Set(lista.map(x => x.responsavel).filter(x => x))]
+        .forEach(r =>
+            combo.innerHTML += `<option value="${r}">${r}</option>`
+        );
+}
+
+/* ============================================================
+   RENDERIZAR COLUNAS
+============================================================ */
+function renderizar() {
+    const resp = document.getElementById("filtroResp").value;
+
+    const filtrado = lista.filter(x =>
+        (resp === "Todos" || x.responsavel === resp)
+    );
+
+    ["colBacklog", "colMap", "colFreeze", "colExec",
+        "colBugs", "colWait", "colImp", "colDone"]
+        .forEach(id => document.getElementById(id).innerHTML = "");
+
+    filtrado.forEach(p => criarCard(p));
+
+    registrarDrop();   // <--- ESSENCIAL para o drag & drop funcionar
+}
+
+/* ============================================================
+   CRIAR CARD
+============================================================ */
+function criarCard(p) {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.dataset.id = p.id;
+    card.setAttribute("draggable", "true");
+
+    const coresStatus = {
+        "Backlog": "bg-gray-200 text-black ",
+        "Mapeamento": "bg-blue-700",
+        "Congelado": "bg-blue-400",
+        "Execução": "bg-green-700",
+        "Bugs": "bg-red-700",
+        "Aguardando Implementação": "bg-yellow-700 text-black",
+        "Implementação": "bg-blue-700",
+        "Concluído": "bg-green-700"
+    };
+    
+    card.innerHTML = `
+    <div class="flex justify-between mb-1 no-click">
+        <span class="badgeTipo ${coresStatus[mapStatus(p.status)]}">
+            ${mapStatus(p.status)}
+        </span>
+        <button onclick="abrirModal(${p.id})">✏️</button>
+    </div>
+    <p class="text-white font-bold no-click">${p.demanda}</p>
+    <p class="text-gray-400 text-sm no-click">👤 ${p.responsavel || "—"}</p>
+  `;
+
+     
+
+    // DRAG
+    card.ondragstart = dragStart;
+
+    // VISUALIZAÇÃO (evita conflito com botão)
+    card.onclick = (e) => {
+        if (e.target.tagName === "BUTTON") return;
+        abrirVisualizacao(p.id);
+    };
+
+
+    const coluna = {
+        "Backlog": "colBacklog",
+        "Mapeamento": "colMap",
+        "Congelado": "colFreeze",
+        "Execução": "colExec",
+        "Bugs": "colBugs",
+        "Aguardando Implementação": "colWait",
+        "Implementação": "colImp",
+        "Concluído": "colDone",
+    }[mapStatus(p.status)];
+
+    document.getElementById(coluna).appendChild(card);
+}
+
+/* ============================================================
+   DRAG & DROP
+============================================================ */
+function dragStart(e) {
+    e.dataTransfer.setData("id", e.target.dataset.id);
+}
+
+function registrarDrop() {
+    document.querySelectorAll(".dropArea").forEach(area => {
+
+        // PERMITE SOLTAR O CARD
+        area.addEventListener("dragover", e => {
+            e.preventDefault();
+        });
+
+        area.addEventListener("drop", async e => {
+            e.preventDefault();
+
+            const id = e.dataTransfer.getData("id");
+            const coluna = area.closest(".kanbanCol");
+            if (!coluna) return;
+
+            const novoStatus = coluna.dataset.status;
+
+            const cardObj = lista.find(x => x.id == id);
+            const antigo = mapStatus(cardObj.status);
+            const respCard = cardObj.responsavel || "—";
+
+            // histórico com nomes corretos
+            await fetch(`/api/planner/historico/${id}`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    old_status: antigo,
+                    new_status: novoStatus,
+                    responsavel: respCard
+                })
+            });
+
+            // atualiza lista
+            cardObj.status = novoStatus;
+
+            // atualiza no banco
+            await fetch("/api/planner/move", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ id, status: novoStatus })
+            });
+
+            carregar();
+        });
+    });
+}
+
+/* ============================================================
+   NOVO CARD
+============================================================ */
+function novoCard() {
+    editId = null;
+    ajustarTituloModal();
+
+    document.getElementById("editDemanda").value = "";
+    document.getElementById("editResponsavel").value = "";
+    document.getElementById("editHoras").value = "";
+    document.getElementById("editDias").value = "";
+    document.getElementById("editDescricao").value = "";
+    document.getElementById("editStatus").value = "Backlog";
+    document.getElementById("editDataInicial").value = "";
+    document.getElementById("editDataFinal").value = "";
+
+    document.getElementById("modalEditar").classList.remove("hidden");
+}
+
+/* ============================================================
+   EDITAR CARD
+============================================================ */
+function ajustarTituloModal() {
+    const titulo = document.getElementById("tituloModalEditar");
+    const btnExcluir = document.getElementById("btnExcluirCard");
+
+    if (editId === null) {
+        titulo.innerText = "➕ Criar Novo Card";
+        btnExcluir.style.display = "none";
+    } else {
+        titulo.innerText = "✏️ Editar Card";
+        btnExcluir.style.display = "block";
+    }
+}
+
+function abrirModal(id) {
+    const p = lista.find(x => x.id == id);
+    editId = id;
+
+    ajustarTituloModal();
+
+    document.getElementById("editDemanda").value = p.demanda;
+    document.getElementById("editResponsavel").value = p.responsavel;
+    document.getElementById("editHoras").value = p.horas || "";
+    document.getElementById("editDias").value = p.dias || "";
+    document.getElementById("editDescricao").value = p.observacoes || "";
+
+    document.getElementById("editStatus").value = mapStatus(p.status);
+    document.getElementById("editDataInicial").value = p.data_inicial || "";
+    document.getElementById("editDataFinal").value = p.data_final || "";
+
+    document.getElementById("modalEditar").classList.remove("hidden");
+}
+
+function fecharModal() {
+    document.getElementById("modalEditar").classList.add("hidden");
+}
+
+/* ============================================================
+   SALVAR CARD (CRIAR OU EDITAR)
+============================================================ */
+async function salvarEdicao() {
+    // valores do formulário
+    let demanda = document.getElementById("editDemanda").value.trim();
+    let responsavel = document.getElementById("editResponsavel").value.trim();
+    let horas = Number(document.getElementById("editHoras").value);
+    let dias = Number(document.getElementById("editDias").value);
+    let observacoes = document.getElementById("editDescricao").value;
+    let status = document.getElementById("editStatus").value;
+    let data_inicial = document.getElementById("editDataInicial").value;
+    let data_final = document.getElementById("editDataFinal").value;
+
+    if (!demanda) {
+        alert("A demanda não pode ficar vazia.");
+        return;
+    }
+
+    if (!responsavel) responsavel = "—";
+
+    if (data_inicial && data_final && new Date(data_inicial) > new Date(data_final)) {
+        alert("A data inicial não pode ser depois da data final.");
+        return;
+    }
+
+    if (data_inicial && data_final) {
+        dias = contarDiasUteis(data_inicial, data_final);
+    }
+
+    if (isNaN(dias) || dias < 0) dias = 0;
+
+    let tipoReal = status === "Bugs" ? "Bug" : "Teste";
+
+    const payload = {
+        id: editId,
+        demanda,
+        responsavel,
+        horas,
+        dias,
+        observacoes,
+        tipo: tipoReal,
+        status,
+        data_inicial,
+        data_final
+    };
+
+    // ============================================
+    // SE NÃO TEM ID → CRIA NOVO CARD
+    // ============================================
+    if (!editId) {
+        await fetch("/api/planner/create", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+    }
+    // ============================================
+    // SE TEM ID → ATUALIZA
+    // ============================================
+    else {
+        await fetch("/api/planner/update", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+    }
+
+    fecharModal();
+    carregar();
+}
+
+/* ============================================================
+   VISUALIZAÇÃO COM HISTÓRICO
+============================================================ */
+async function abrirVisualizacao(id) {
+    const p = lista.find(x => x.id == id);
+    if (!p) return;
+
+    editId = p.id;
+
+    document.getElementById("viewDemanda").innerText = p.demanda;
+    document.getElementById("viewResponsavel").innerText = p.responsavel || "—";
+    document.getElementById("viewHoras").innerText = p.horas || "—";
+    document.getElementById("viewDias").innerText = p.dias || "—";
+    document.getElementById("viewDataInicial").innerText = p.data_inicial || "—";
+    document.getElementById("viewDataFinal").innerText = p.data_final || "—";
+    const statusEl = document.getElementById("viewStatus");
+      statusEl.innerText = p.status || "—";
+      statusEl.className = "cardStatusTag status-" + (p.status || "").replace(/\s+/g, "");
+
+    document.getElementById("viewDescricao").innerText = p.observacoes || "—";
+
+    const resp = await fetch(`/api/planner/historico/${id}`);
+    let hist = [];
+    try { hist = await resp.json(); } catch { hist = []; }
+
+          
+          document.getElementById("viewHistorico").innerHTML =
+              hist.length
+                  ? hist.map(h => `
+                      <div class="historicoItem">
+                          <div class="histDate">📅 ${formatarData(h.data)}</div>
+          
+                          <div class="histStatus">
+                              🔄 <b>${h.status_anterior || "—"}</b> → 
+                              <span style="color:#7dd3fc">${h.status || "—"}</span>
+                          </div>
+          
+                          <div class="histResp">
+                              👤 Responsável: <b>${h.responsavel || "—"}</b>
+                          </div>
+          
+                          ${
+                              h.tempo_permanencia
+                                  ? `<div class="histTempo">⏱ Ficou ${h.tempo_permanencia}</div>`
+                                  : ""
+                          }
+                      </div>
+                  `).join("")
+                  : "<i>Sem histórico registrado</i>";
+          
+
+
+
+    document.getElementById("modalVer").classList.remove("hidden");
+}
+
+function fecharModalVer() {
+    document.getElementById("modalVer").classList.add("hidden");
+}
+
+/* ============================================================
+   EXCLUIR
+============================================================ */
+async function excluirCard() {
+    if (!editId) return;
+
+    if (!confirm("Tem certeza que deseja excluir este card?")) return;
+
+    await fetch("/api/planner/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: editId })
+    });
+
+    fecharModal();
+    carregar();
+}
+
+/* ============================================================
+   DUPLICAR
+============================================================ */
+async function duplicarCard() {
+    const p = lista.find(x => x.id == editId);
+    if (!p) return;
+
+    const novoCard = {
+        demanda: p.demanda + " (cópia)",
+        responsavel: p.responsavel,
+        horas: p.horas,
+        dias: p.dias,
+        observacoes: p.observacoes,
+        tipo: "Teste",
+        status: "Backlog",
+        data_inicial: p.data_inicial,
+        data_final: p.data_final
+    };
+
+    await fetch("/api/planner/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(novoCard)
+    });
+
+    fecharModalVer();
+    carregar();
+}
+
+/* ============================================================
+   DIAS ÚTEIS
+============================================================ */
+function contarDiasUteis(inicio, fim) {
+    let dataIni = new Date(inicio);
+    let dataFim = new Date(fim);
+    let dias = 0;
+
+    while (dataIni <= dataFim) {
+        const dia = dataIni.getDay();
+        if (dia !== 0 && dia !== 6) dias++;
+        dataIni.setDate(dataIni.getDate() + 1);
+    }
+    return dias;
+}
+
+function ativarCalculoAutoDias() {
+    const ini = document.getElementById("editDataInicial");
+    const fim = document.getElementById("editDataFinal");
+    const dias = document.getElementById("editDias");
+
+    function atualizar() {
+        if (ini.value && fim.value) {
+            dias.value = contarDiasUteis(ini.value, fim.value);
+        }
+    }
+
+    ini.addEventListener("change", atualizar);
+    fim.addEventListener("change", atualizar);
+}
+
+/* ============================================================
+   PESOS POR PROJETO
+============================================================ */
+async function abrirModalPesosProjeto() {
+    document.getElementById("modalPesosProjeto").classList.remove("hidden");
+
+    const resp = await fetch("/config/pesos/projeto");
+    const listaP = await resp.json();
+
+    const select = document.getElementById("pesoProjetoSelect");
+    select.innerHTML = "";
+
+    listaP.forEach(p => {
+        select.innerHTML += `<option value="${p.projeto}">${p.projeto}</option>`;
+    });
+}
+
+async function abrirEdicaoPesoProjeto() {
+    const projeto = document.getElementById("pesoProjetoSelect").value;
+
+    const resp = await fetch("/config/pesos/projeto");
+    const dados = await resp.json();
+
+    const info = dados.find(x => x.projeto === projeto);
+
+    document.getElementById("pesoProjetoNome").value = projeto;
+    document.getElementById("pesoProjetoValor").value = info?.peso ?? 0;
+    document.getElementById("pesoProjetoCritico").checked = info?.critico == 1;
+
+    document.getElementById("modalPesoExtra").classList.remove("hidden");
+}
+
+function fecharModalPesoProjeto() {
+    document.getElementById("modalPesosProjeto").classList.add("hidden");
+}
+
+function fecharModalPesoExtra() {
+    document.getElementById("modalPesoExtra").classList.add("hidden");
+}
+
+async function salvarPesoExtra() {
+    const payload = {
+        projeto: document.getElementById("pesoProjetoNome").value,
+        peso: Number(document.getElementById("pesoProjetoValor").value),
+        critico: document.getElementById("pesoProjetoCritico").checked ? 1 : 0
+    };
+
+    await fetch("/config/pesos/projeto/update", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+    });
+
+    fecharModalPesoExtra();
+    fecharModalPesoProjeto();
+    carregar();
+}
+
+/* ============================================================
+   SCROLL SUPERIOR (SYNC)
+============================================================ */
+function iniciarScrollSuperior() {
+    const top = document.getElementById("scrollTop");
+    const inner = document.getElementById("scrollTopInner");
+    const kanban = document.querySelector(".kanbanContainer");
+
+    if (!top || !inner || !kanban) return;
+
+    inner.style.width = kanban.scrollWidth + "px";
+
+    top.addEventListener("scroll", () => {
+        kanban.scrollLeft = top.scrollLeft;
+    });
+
+    kanban.addEventListener("scroll", () => {
+        top.scrollLeft = kanban.scrollLeft;
+    });
+}
+
+setTimeout(iniciarScrollSuperior, 300);
+
+function formatarData(bruta) {
+    if (!bruta) return "—";
+    const d = new Date(bruta);
+    if (isNaN(d)) return bruta;
+
+    const dd = String(d.getDate()).padStart(2, "0");
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const yyyy = d.getFullYear();
+    const hh = String(d.getHours()).padStart(2, "0");
+    const mi = String(d.getMinutes()).padStart(2, "0");
+
+    return `${dd}/${mm}/${yyyy} ${hh}:${mi}`;
+}
+
+/* ============================================================
+   INICIAR APP
+============================================================ */
+carregar();
+ativarCalculoAutoDias();
+
+</script>
+
+
+{% endblock %}

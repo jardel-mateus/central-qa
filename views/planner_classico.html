@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block title %}Planner Tradicional | Central QA{% endblock %}
+{% block page_title %}Planner Tradicional{% endblock %}
+{% block head_extra %}
+<style>
+  :root{--pc-bg:#020617;--pc-card:rgba(15,23,42,.86);--pc-card2:rgba(30,41,59,.72);--pc-border:rgba(148,163,184,.22);--pc-text:#e5e7eb;--pc-muted:#94a3b8;--pc-accent:#22c55e;--pc-blue:#38bdf8;--pc-red:#ef4444;--pc-yellow:#f59e0b;--pc-purple:#a78bfa}
+  .pc-page{display:flex;flex-direction:column;gap:18px;color:var(--pc-text)}
+  .pc-hero{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;padding:22px;border:1px solid var(--pc-border);border-radius:24px;background:linear-gradient(135deg,rgba(34,197,94,.13),rgba(56,189,248,.08) 42%,rgba(15,23,42,.92));box-shadow:0 20px 60px rgba(0,0,0,.24)}
+  .pc-eyebrow{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#86efac;margin-bottom:7px}.pc-hero h1{font-size:28px;line-height:1.12;font-weight:900;margin:0}.pc-hero p{margin:8px 0 0;color:var(--pc-muted);max-width:860px}.pc-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}.pc-btn{border:1px solid var(--pc-border);border-radius:14px;padding:10px 14px;background:rgba(15,23,42,.94);color:var(--pc-text);font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none;white-space:nowrap}.pc-btn:hover{border-color:rgba(34,197,94,.65);transform:translateY(-1px)}.pc-btn.primary{background:linear-gradient(135deg,#22c55e,#86efac);color:#052e16;border:0}.pc-btn.danger{background:rgba(239,68,68,.16);border-color:rgba(239,68,68,.45)}.pc-btn.ghost{background:transparent}.pc-btn.small{padding:7px 10px;font-size:12px;border-radius:11px}.pc-kpis{display:grid;grid-template-columns:repeat(5,minmax(130px,1fr));gap:12px}.pc-kpi{background:var(--pc-card);border:1px solid var(--pc-border);border-radius:20px;padding:16px;box-shadow:0 12px 34px rgba(0,0,0,.18)}.pc-kpi span{display:block;color:var(--pc-muted);font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em}.pc-kpi b{display:block;font-size:30px;margin-top:8px}.pc-kpi small{display:block;color:#cbd5e1;margin-top:4px}.pc-toolbar{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--pc-card);border:1px solid var(--pc-border);border-radius:20px;padding:12px}.pc-search{min-width:260px;flex:1;background:#020617;border:1px solid var(--pc-border);border-radius:13px;color:var(--pc-text);padding:11px 12px;outline:0}.pc-select{background:#020617;border:1px solid var(--pc-border);border-radius:13px;color:var(--pc-text);padding:10px 12px;outline:0}.pc-tabs{display:flex;gap:8px;flex-wrap:wrap}.pc-tab{border:1px solid var(--pc-border);border-radius:999px;background:rgba(15,23,42,.85);color:var(--pc-muted);font-weight:900;padding:9px 13px;cursor:pointer}.pc-tab.active{background:rgba(34,197,94,.16);color:#bbf7d0;border-color:rgba(34,197,94,.52)}.pc-view{display:none}.pc-view.active{display:block}.pc-board{display:grid;grid-template-columns:repeat(7,minmax(230px,1fr));gap:14px;overflow-x:auto;padding-bottom:8px}.pc-col{background:rgba(2,6,23,.48);border:1px solid var(--pc-border);border-radius:22px;min-height:420px;padding:12px}.pc-col-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.pc-col-title{font-weight:900;font-size:14px}.pc-count{background:rgba(148,163,184,.12);border:1px solid var(--pc-border);border-radius:999px;padding:3px 8px;color:#cbd5e1;font-size:12px}.pc-card{background:linear-gradient(180deg,rgba(30,41,59,.94),rgba(15,23,42,.98));border:1px solid var(--pc-border);border-radius:18px;padding:13px;margin-bottom:10px;box-shadow:0 12px 30px rgba(0,0,0,.2);cursor:pointer}.pc-card:hover{border-color:rgba(34,197,94,.55)}.pc-card.dragging{opacity:.55}.pc-card-title{font-weight:900;font-size:14px;line-height:1.25;margin-bottom:8px;color:#f8fafc}.pc-meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap;color:var(--pc-muted);font-size:11px}.pc-pill{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 8px;font-size:11px;font-weight:800;background:rgba(148,163,184,.12);border:1px solid rgba(148,163,184,.18);color:#cbd5e1}.pc-pill.atraso{background:rgba(239,68,68,.14);border-color:rgba(239,68,68,.35);color:#fecaca}.pc-pill.ok{background:rgba(34,197,94,.14);border-color:rgba(34,197,94,.35);color:#bbf7d0}.pc-pill.warn{background:rgba(245,158,11,.14);border-color:rgba(245,158,11,.35);color:#fde68a}.pc-progress{height:7px;background:rgba(148,163,184,.17);border-radius:999px;overflow:hidden;margin:12px 0 9px}.pc-progress span{display:block;height:100%;background:linear-gradient(90deg,#22c55e,#86efac);border-radius:999px}.pc-card-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--pc-muted);font-size:11px;border-top:1px solid rgba(148,163,184,.14);padding-top:9px;margin-top:8px}.pc-empty{color:#64748b;font-size:13px;text-align:center;border:1px dashed rgba(148,163,184,.22);border-radius:16px;padding:18px;margin-top:8px}.pc-table-wrap,.pc-panel{background:var(--pc-card);border:1px solid var(--pc-border);border-radius:22px;overflow:hidden;box-shadow:0 14px 42px rgba(0,0,0,.18)}.pc-table{width:100%;border-collapse:collapse}.pc-table th{background:rgba(15,23,42,.96);color:#cbd5e1;font-size:12px;text-align:left;padding:12px;border-bottom:1px solid var(--pc-border);text-transform:uppercase;letter-spacing:.06em}.pc-table td{padding:12px;border-bottom:1px solid rgba(148,163,184,.12);vertical-align:top;color:#e2e8f0;font-size:13px}.pc-table tr:hover td{background:rgba(148,163,184,.06)}.pc-row-title{font-weight:900;color:#f8fafc}.pc-sub{color:var(--pc-muted);font-size:12px;margin-top:4px}.pc-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.pc-bars{display:flex;flex-direction:column;gap:11px;padding:16px}.pc-bar-line{display:grid;grid-template-columns:150px 1fr 44px;gap:10px;align-items:center}.pc-bar-label{font-weight:800;color:#cbd5e1;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pc-bar{height:11px;background:rgba(148,163,184,.16);border-radius:999px;overflow:hidden}.pc-bar span{display:block;height:100%;background:linear-gradient(90deg,#38bdf8,#22c55e);border-radius:999px}.pc-timeline{display:flex;flex-direction:column;gap:10px;padding:16px}.pc-time-row{display:grid;grid-template-columns:260px 1fr 92px;gap:12px;align-items:center;border:1px solid rgba(148,163,184,.15);border-radius:16px;padding:12px;background:rgba(15,23,42,.52)}.pc-time-track{height:12px;background:rgba(148,163,184,.14);border-radius:999px;overflow:hidden}.pc-time-track span{display:block;height:100%;background:linear-gradient(90deg,#a78bfa,#22c55e)}.pc-modal-backdrop{position:fixed;inset:0;background:rgba(2,6,23,.76);backdrop-filter:blur(8px);z-index:80;display:none;align-items:center;justify-content:center;padding:18px}.pc-modal-backdrop.open{display:flex}.pc-modal{width:min(980px,96vw);max-height:92vh;overflow:auto;border:1px solid var(--pc-border);border-radius:24px;background:#0f172a;box-shadow:0 28px 90px rgba(0,0,0,.5)}.pc-modal-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:18px 20px;border-bottom:1px solid var(--pc-border)}.pc-modal-head h2{margin:0;font-size:20px;font-weight:900}.pc-modal-body{padding:20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.pc-modal-body label{display:flex;flex-direction:column;gap:7px;color:#cbd5e1;font-size:12px;font-weight:900}.pc-modal-body input,.pc-modal-body select,.pc-modal-body textarea{background:#020617;border:1px solid var(--pc-border);border-radius:13px;color:var(--pc-text);padding:11px 12px;outline:0}.pc-modal-body textarea{min-height:92px;resize:vertical}.pc-full{grid-column:1/-1}.pc-modal-actions{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:0 20px 20px}.pc-note{border:1px solid rgba(56,189,248,.24);background:rgba(56,189,248,.08);border-radius:18px;padding:13px;color:#bae6fd;font-size:13px}.pc-toast{position:fixed;right:18px;bottom:18px;z-index:100;background:#0f172a;border:1px solid var(--pc-border);border-radius:16px;padding:12px 14px;box-shadow:0 20px 50px rgba(0,0,0,.35);display:none;color:#e5e7eb}.pc-toast.show{display:block}.pc-link{color:#86efac;text-decoration:none;font-weight:900}.pc-link:hover{text-decoration:underline}@media(max-width:1300px){.pc-kpis{grid-template-columns:repeat(3,1fr)}.pc-grid-2{grid-template-columns:1fr}.pc-board{grid-template-columns:repeat(7,260px)}}@media(max-width:800px){.pc-hero{flex-direction:column}.pc-kpis{grid-template-columns:1fr}.pc-toolbar{flex-direction:column;align-items:stretch}.pc-modal-body{grid-template-columns:1fr}.pc-time-row{grid-template-columns:1fr}.pc-board{grid-template-columns:repeat(7,250px)}}
+</style>
+{% endblock %}
+{% block conteudo %}
+<div class="pc-page">
+  <section class="pc-hero">
+    <div>
+      <div class="pc-eyebrow">Planner operacional</div>
+      <h1>Planner</h1>
+      <p></p>
+    </div>
+    <div class="pc-actions">
+      <a class="pc-btn ghost" id="btnOpenMsPlanner" href="#" target="_blank" rel="noopener">↗ Abrir Microsoft Planner</a>
+      <button class="pc-btn" id="btnConfig" type="button">🔗 Vincular plano</button>
+      <button class="pc-btn" id="btnImport" type="button">⬇ Importar projetos</button>
+      <button class="pc-btn primary" id="btnNew" type="button">➕ Nova tarefa</button>
+    </div>
+  </section>
+
+  <section class="pc-kpis" id="pcKpis">
+    <article class="pc-kpi"><span>Total</span><b id="kpiTotal">0</b><small>itens no planner</small></article>
+    <article class="pc-kpi"><span>Andamento</span><b id="kpiAndamento">0</b><small>em execução</small></article>
+    <article class="pc-kpi"><span>Atrasados</span><b id="kpiAtrasados">0</b><small>precisam de atenção</small></article>
+    <article class="pc-kpi"><span>Bloqueados</span><b id="kpiBloqueados">0</b><small>dependência ou impedimento</small></article>
+    <article class="pc-kpi"><span>Progresso</span><b id="kpiProgresso">0%</b><small>média geral</small></article>
+  </section>
+
+  <section class="pc-toolbar">
+    <input class="pc-search" id="search" placeholder="Filtrar por projeto, responsável, módulo, status...">
+    <select class="pc-select" id="filterEtapa"><option value="">Todas as etapas</option></select>
+    <select class="pc-select" id="filterStatus"><option value="">Todos os status</option></select>
+    <div class="pc-tabs">
+      <button class="pc-tab active" data-view="board">Quadro</button>
+      <button class="pc-tab" data-view="grid">Grade clássica</button>
+      <button class="pc-tab" data-view="timeline">Cronograma</button>
+      <button class="pc-tab" data-view="charts">Indicadores</button>
+    </div>
+  </section>
+
+  <section id="view-board" class="pc-view active"><div class="pc-board" id="board"></div></section>
+  <section id="view-grid" class="pc-view"><div class="pc-table-wrap"><table class="pc-table"><thead><tr><th>Projeto / tarefa</th><th>Etapa</th><th>Status</th><th>Responsável</th><th>GP</th><th>Prazo</th><th>Progresso</th><th></th></tr></thead><tbody id="gridBody"></tbody></table></div></section>
+  <section id="view-timeline" class="pc-view"><div class="pc-panel"><div class="pc-timeline" id="timeline"></div></div></section>
+  <section id="view-charts" class="pc-view"><div class="pc-grid-2"><div class="pc-panel"><div class="pc-bars" id="barsEtapa"></div></div><div class="pc-panel"><div class="pc-bars" id="barsResp"></div></div></div></section>
+</div>
+
+<div class="pc-modal-backdrop" id="itemModal">
+  <div class="pc-modal">
+    <div class="pc-modal-head"><div><h2 id="itemModalTitle">Nova tarefa</h2><div class="pc-sub">Cadastro simples para manter o controle sem poluir a plataforma.</div></div><button class="pc-btn small" data-close-modal type="button">✕</button></div>
+    <form class="pc-modal-body" id="itemForm">
+      <input type="hidden" id="itemId">
+      <label class="pc-full">Título / demanda<input id="fTitulo" required placeholder="Ex.: Validação do módulo de pedidos"></label>
+      <label>Projeto<input id="fProjeto" placeholder="Nome do projeto"></label>
+      <label>Módulo<input id="fModulo" placeholder="Módulo / sistema"></label>
+      <label>Etapa<select id="fEtapa"></select></label>
+      <label>Status<select id="fStatus"></select></label>
+      <label>Responsável<input id="fResponsavel" placeholder="Pessoa responsável"></label>
+      <label>Gestor de projeto<input id="fGp" placeholder="GP"></label>
+      <label>Área solicitante<input id="fArea" placeholder="Área"></label>
+      <label>Prioridade<select id="fPrioridade"><option>Baixa</option><option selected>Média</option><option>Alta</option><option>Crítica</option></select></label>
+      <label>Início<input id="fInicio" type="date"></label>
+      <label>Fim previsto<input id="fFim" type="date"></label>
+      <label>Progresso (%)<input id="fPercentual" type="number" min="0" max="100" value="0"></label>
+      <label class="pc-full">Link externo<input id="fLink" placeholder="Link do Microsoft Planner ou documento"></label>
+      <label class="pc-full">Descrição / observações<textarea id="fDescricao" placeholder="Resumo, dependências, pontos de atenção..."></textarea></label>
+    </form>
+    <div class="pc-modal-actions"><button class="pc-btn danger" id="btnDelete" type="button">Excluir</button><div class="pc-actions"><button class="pc-btn" data-close-modal type="button">Cancelar</button><button class="pc-btn primary" id="btnSave" type="button">Salvar</button></div></div>
+  </div>
+</div>
+
+<div class="pc-modal-backdrop" id="configModal">
+  <div class="pc-modal">
+    <div class="pc-modal-head"><div><h2>Vincular Microsoft Planner</h2><div class="pc-sub">Este vínculo abre o plano correto e deixa os IDs prontos para futura sincronização via Microsoft Graph.</div></div><button class="pc-btn small" data-close-modal type="button">✕</button></div>
+    <form class="pc-modal-body" id="configForm">
+      <label class="pc-full">URL do plano premium<input id="cPlanUrl"></label>
+      <label>Plan ID<input id="cPlanId"></label>
+      <label>Tenant ID<input id="cTenantId"></label>
+      <label>Group / Org ID<input id="cGroupId"></label>
+      <label class="pc-full">URL dos meus planos<input id="cMyplansUrl"></label>
+      <div class="pc-note pc-full">O consumo automático direto do Planner precisa de aplicativo no Azure/Entra ID e permissões do Microsoft Graph. Por segurança, este módulo fica local e integrado por importação; o vínculo externo já fica preparado para ativar sync depois.</div>
+    </form>
+    <div class="pc-modal-actions"><span></span><div class="pc-actions"><button class="pc-btn" data-close-modal type="button">Cancelar</button><button class="pc-btn primary" id="btnSaveConfig" type="button">Salvar vínculo</button></div></div>
+  </div>
+</div>
+
+<div class="pc-toast" id="toast"></div>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const etapas = ["Iniciação", "AN", "AS", "Testes", "Implementação", "Finalização", "Concluído"];
+  const statusList = ["Não iniciado", "Em andamento", "Bloqueado", "Em atraso", "Concluído", "Cancelado"];
+  let state = { items: [], metrics: {}, config: {}, activeView: 'board' };
+  const $ = sel => document.querySelector(sel);
+  const $$ = sel => [...document.querySelectorAll(sel)];
+  const esc = v => String(v ?? '').replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
+  const toast = msg => { const el = $('#toast'); el.textContent = msg; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'), 3300); };
+  const dateBr = v => { if(!v) return '-'; const p = String(v).slice(0,10).split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : v; };
+  const isLate = item => item.status === 'Em atraso';
+  function api(url, opts={}){ return fetch(url, {headers:{'Content-Type':'application/json'}, ...opts}).then(async r => { const data = await r.json().catch(()=>({})); if(!r.ok) throw new Error(data.error || 'Falha na operação'); return data; }); }
+  function fillSelects(){
+    const etapaOpts = etapas.map(e=>`<option>${e}</option>`).join('');
+    const statusOpts = statusList.map(s=>`<option>${s}</option>`).join('');
+    $('#fEtapa').innerHTML = etapaOpts; $('#fStatus').innerHTML = statusOpts;
+    $('#filterEtapa').innerHTML = '<option value="">Todas as etapas</option>' + etapaOpts;
+    $('#filterStatus').innerHTML = '<option value="">Todos os status</option>' + statusOpts;
+  }
+  function filteredItems(){
+    const q = ($('#search').value || '').toLowerCase().trim();
+    const etapa = $('#filterEtapa').value; const status = $('#filterStatus').value;
+    return state.items.filter(x => {
+      const text = [x.titulo,x.projeto,x.modulo,x.area,x.responsavel,x.gp,x.status,x.etapa,x.descricao].join(' ').toLowerCase();
+      return (!q || text.includes(q)) && (!etapa || x.etapa === etapa) && (!status || x.status === status);
+    });
+  }
+  function renderKpis(){
+    const m = state.metrics || {};
+    $('#kpiTotal').textContent = m.total || 0; $('#kpiAndamento').textContent = m.andamento || 0; $('#kpiAtrasados').textContent = m.atrasados || 0; $('#kpiBloqueados').textContent = m.bloqueados || 0; $('#kpiProgresso').textContent = (m.progresso || 0) + '%';
+  }
+  function badgeStatus(item){
+    const cls = item.status === 'Concluído' ? 'ok' : (item.status === 'Em atraso' ? 'atraso' : (item.status === 'Bloqueado' ? 'warn' : ''));
+    return `<span class="pc-pill ${cls}">${esc(item.status || '-')}</span>`;
+  }
+  function card(item){
+    return `<article class="pc-card" draggable="true" data-id="${item.id}">
+      <div class="pc-card-title">${esc(item.titulo)}</div>
+      <div class="pc-meta">${badgeStatus(item)}<span class="pc-pill">${esc(item.prioridade || 'Média')}</span>${item.modulo ? `<span class="pc-pill">${esc(item.modulo)}</span>` : ''}</div>
+      <div class="pc-progress"><span style="width:${Number(item.percentual||0)}%"></span></div>
+      <div class="pc-card-footer"><span>${esc(item.responsavel || 'Sem responsável')}</span><span>${dateBr(item.data_fim)}</span></div>
+    </article>`;
+  }
+  function renderBoard(){
+    const items = filteredItems();
+    $('#board').innerHTML = etapas.map(e => {
+      const col = items.filter(x => (x.etapa || 'Iniciação') === e);
+      return `<section class="pc-col" data-etapa="${e}"><div class="pc-col-head"><div class="pc-col-title">${e}</div><span class="pc-count">${col.length}</span></div>${col.map(card).join('') || '<div class="pc-empty">Sem itens</div>'}</section>`;
+    }).join('');
+    bindCards();
+  }
+  function renderGrid(){
+    const items = filteredItems();
+    $('#gridBody').innerHTML = items.map(x => `<tr data-id="${x.id}"><td><div class="pc-row-title">${esc(x.titulo)}</div><div class="pc-sub">${esc(x.projeto || '')}${x.modulo ? ' · '+esc(x.modulo) : ''}</div></td><td>${esc(x.etapa)}</td><td>${badgeStatus(x)}</td><td>${esc(x.responsavel || '-')}</td><td>${esc(x.gp || '-')}</td><td>${dateBr(x.data_fim)}</td><td><div class="pc-progress"><span style="width:${Number(x.percentual||0)}%"></span></div><div class="pc-sub">${Number(x.percentual||0)}%</div></td><td><button class="pc-btn small" data-edit="${x.id}">Editar</button></td></tr>`).join('') || '<tr><td colspan="8" class="pc-empty">Nenhum item encontrado.</td></tr>';
+    $$('[data-edit]').forEach(b => b.addEventListener('click', () => openItem(state.items.find(x => x.id == b.dataset.edit))));
+    $$('#gridBody tr[data-id]').forEach(tr => tr.addEventListener('dblclick', () => openItem(state.items.find(x => x.id == tr.dataset.id))));
+  }
+  function renderTimeline(){
+    const items = filteredItems().slice().sort((a,b)=>String(a.data_fim||'9999').localeCompare(String(b.data_fim||'9999')));
+    $('#timeline').innerHTML = items.map(x => `<div class="pc-time-row" data-id="${x.id}"><div><div class="pc-row-title">${esc(x.titulo)}</div><div class="pc-sub">${esc(x.responsavel || 'Sem responsável')} · ${esc(x.etapa)}</div></div><div class="pc-time-track"><span style="width:${Number(x.percentual||0)}%"></span></div><div>${dateBr(x.data_fim)}</div></div>`).join('') || '<div class="pc-empty">Nenhum prazo para exibir.</div>';
+    $$('#timeline [data-id]').forEach(row => row.addEventListener('click', () => openItem(state.items.find(x => x.id == row.dataset.id))));
+  }
+  function renderCharts(){
+    const m = state.metrics || {}; const maxE = Math.max(1, ...Object.values(m.por_etapa || {}));
+    $('#barsEtapa').innerHTML = '<div class="pc-row-title">Itens por etapa</div>' + etapas.map(e => { const v = (m.por_etapa||{})[e] || 0; return `<div class="pc-bar-line"><div class="pc-bar-label">${e}</div><div class="pc-bar"><span style="width:${(v/maxE)*100}%"></span></div><b>${v}</b></div>`; }).join('');
+    const resp = m.por_responsavel || []; const maxR = Math.max(1, ...resp.map(r=>r[1]));
+    $('#barsResp').innerHTML = '<div class="pc-row-title">Top responsáveis</div>' + (resp.map(r => `<div class="pc-bar-line"><div class="pc-bar-label" title="${esc(r[0])}">${esc(r[0])}</div><div class="pc-bar"><span style="width:${(r[1]/maxR)*100}%"></span></div><b>${r[1]}</b></div>`).join('') || '<div class="pc-empty">Sem responsáveis.</div>');
+  }
+  function render(){ renderKpis(); renderBoard(); renderGrid(); renderTimeline(); renderCharts(); }
+  function bindCards(){
+    $$('.pc-card').forEach(el => {
+      el.addEventListener('click', () => openItem(state.items.find(x => x.id == el.dataset.id)));
+      el.addEventListener('dragstart', ev => { el.classList.add('dragging'); ev.dataTransfer.setData('text/plain', el.dataset.id); });
+      el.addEventListener('dragend', () => el.classList.remove('dragging'));
+    });
+    $$('.pc-col').forEach(col => {
+      col.addEventListener('dragover', ev => ev.preventDefault());
+      col.addEventListener('drop', async ev => { ev.preventDefault(); const id = ev.dataTransfer.getData('text/plain'); if(!id) return; await api('/api/planner_classico/move', {method:'POST', body:JSON.stringify({id, etapa: col.dataset.etapa})}); await load(); toast('Etapa atualizada.'); });
+    });
+  }
+  function openModal(id){ $(id).classList.add('open'); }
+  function closeModals(){ $$('.pc-modal-backdrop').forEach(m => m.classList.remove('open')); }
+  function openItem(item){
+    $('#itemForm').reset(); $('#itemId').value = item?.id || ''; $('#itemModalTitle').textContent = item ? 'Editar tarefa' : 'Nova tarefa'; $('#btnDelete').style.visibility = item ? 'visible' : 'hidden';
+    $('#fTitulo').value = item?.titulo || ''; $('#fProjeto').value = item?.projeto || ''; $('#fModulo').value = item?.modulo || ''; $('#fEtapa').value = item?.etapa || 'Iniciação'; $('#fStatus').value = item?.status || 'Não iniciado'; $('#fResponsavel').value = item?.responsavel || ''; $('#fGp').value = item?.gp || ''; $('#fArea').value = item?.area || ''; $('#fPrioridade').value = item?.prioridade || 'Média'; $('#fInicio').value = (item?.data_inicio || '').slice(0,10); $('#fFim').value = (item?.data_fim || '').slice(0,10); $('#fPercentual').value = item?.percentual ?? 0; $('#fLink').value = item?.link_externo || state.config.plan_url || ''; $('#fDescricao').value = item?.descricao || '';
+    openModal('#itemModal');
+  }
+  function payload(){ return { id: $('#itemId').value, titulo: $('#fTitulo').value, projeto: $('#fProjeto').value, modulo: $('#fModulo').value, etapa: $('#fEtapa').value, status: $('#fStatus').value, responsavel: $('#fResponsavel').value, gp: $('#fGp').value, area: $('#fArea').value, prioridade: $('#fPrioridade').value, data_inicio: $('#fInicio').value, data_fim: $('#fFim').value, percentual: $('#fPercentual').value, link_externo: $('#fLink').value, descricao: $('#fDescricao').value }; }
+  async function saveItem(){ const p = payload(); if(!p.titulo.trim()){ toast('Informe o título.'); return; } const url = p.id ? '/api/planner_classico/editar' : '/api/planner_classico/novo'; await api(url, {method:'POST', body:JSON.stringify(p)}); closeModals(); await load(); toast('Salvo com sucesso.'); }
+  async function deleteItem(){ const id = $('#itemId').value; if(!id || !confirm('Excluir este item do Planner Tradicional?')) return; await api('/api/planner_classico/deletar', {method:'POST', body:JSON.stringify({id})}); closeModals(); await load(); toast('Item excluído.'); }
+  function openConfig(){ $('#cPlanUrl').value = state.config.plan_url || ''; $('#cMyplansUrl').value = state.config.myplans_url || ''; $('#cPlanId').value = state.config.plan_id || ''; $('#cTenantId').value = state.config.tenant_id || ''; $('#cGroupId').value = state.config.group_id || ''; openModal('#configModal'); }
+  async function saveConfig(){ const p = {plan_url:$('#cPlanUrl').value, myplans_url:$('#cMyplansUrl').value, plan_id:$('#cPlanId').value, tenant_id:$('#cTenantId').value, group_id:$('#cGroupId').value}; await api('/api/planner_classico/config', {method:'POST', body:JSON.stringify(p)}); closeModals(); await load(); toast('Vínculo salvo.'); }
+  async function importPortfolio(){ if(!confirm('Importar/atualizar itens a partir do Planner Projetos atual? Isso não altera os planners existentes.')) return; const r = await api('/api/planner_classico/importar_portfolio', {method:'POST', body:'{}'}); await load(); toast(`Importação concluída: ${r.importados} novos, ${r.atualizados} atualizados.`); }
+  async function load(){ const data = await api('/api/planner_classico'); state = data; $('#btnOpenMsPlanner').href = state.config.plan_url || state.config.myplans_url || '#'; render(); }
+  fillSelects();
+  $('#btnNew').addEventListener('click', () => openItem(null)); $('#btnSave').addEventListener('click', saveItem); $('#btnDelete').addEventListener('click', deleteItem); $('#btnConfig').addEventListener('click', openConfig); $('#btnSaveConfig').addEventListener('click', saveConfig); $('#btnImport').addEventListener('click', importPortfolio);
+  $$('[data-close-modal]').forEach(b => b.addEventListener('click', closeModals)); $$('.pc-modal-backdrop').forEach(m => m.addEventListener('click', ev => { if(ev.target === m) closeModals(); }));
+  $$('.pc-tab').forEach(btn => btn.addEventListener('click', () => { $$('.pc-tab').forEach(x=>x.classList.remove('active')); btn.classList.add('active'); $$('.pc-view').forEach(v=>v.classList.remove('active')); $('#view-' + btn.dataset.view).classList.add('active'); state.activeView = btn.dataset.view; }));
+  ['search','filterEtapa','filterStatus'].forEach(id => $('#'+id).addEventListener('input', render));
+  load().catch(e => toast(e.message || 'Falha ao carregar.'));
+})();
+</script>
+{% endblock %}

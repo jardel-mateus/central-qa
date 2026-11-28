@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Administração | Central QA{% endblock %}
+{% block page_title %}Administração e Configurações{% endblock %}
+{% block conteudo %}
+<div class="v8-page v8-admin" data-module="Administração">
+  <section class="v8-hero">
+    <div><div class="v8-eyebrow">Produção • suporte • IA</div><h1>Central de administração</h1><p>Configuração da IA, saúde do ambiente, backups, permissões e prompts prontos por módulo.</p></div>
+    <div class="v8-hero-actions"><button class="v8-btn ghost" id="btnAdminRefresh">🔄 Atualizar saúde</button><a href="/usuarios" class="v8-btn">🔐 Usuários</a></div>
+  </section>
+
+  <nav class="v8-tabs" id="adminTabs"><button class="active" data-tab="ia">🤖 IA</button><button data-tab="saude">🩺 Saúde</button><button data-tab="prompts">💬 Prompts</button><button data-tab="permissoes">🔐 Permissões</button><button data-tab="suporte">🧾 Suporte</button><button data-tab="v10">🚀 Prontidão V10</button></nav>
+
+  <section id="tab-ia" class="v8-tab active">
+    <div class="v8-grid-2 wide-left">
+      <article class="v8-card">
+        <div class="v8-card-head"><h2>Configuração da IA</h2><span>online grátis + local + fallback</span></div>
+        <div class="v8-form-grid">
+          <label><span>Provider</span><select id="provider" class="v8-input"><option value="auto">Auto</option><option value="pollinations">Pollinations grátis</option><option value="openrouter">OpenRouter</option><option value="groq">Groq</option><option value="together">Together</option><option value="deepinfra">DeepInfra</option><option value="ollama">Ollama</option><option value="local">Somente local</option></select></label>
+          <label><span>Modelo</span><input id="model" class="v8-input" placeholder="llama, mistral, deepseek, qwen..."></label>
+          <label><span>Temperatura</span><input id="temp" type="number" step="0.1" min="0" max="2" class="v8-input"></label>
+          <label><span>Endpoint opcional</span><input id="endpoint" class="v8-input" placeholder="http://127.0.0.1:1234/v1/chat/completions"></label>
+          <label class="v8-full"><span>API Key</span><div class="v8-inline-field"><input id="api_key" type="password" class="v8-input" placeholder="Opcional"><button id="btnShowKey" class="v8-btn ghost" type="button">👁 Mostrar</button></div></label>
+        </div>
+        <div class="v8-actions-row"><button class="v8-btn primary" id="btnSaveIa">💾 Salvar</button><button class="v8-btn ghost" id="btnLoadIa">🔄 Recarregar</button><button class="v8-btn" id="btnTestIa">🧪 Testar IA</button></div>
+        <div id="adminIaMsg" class="v8-note">Configurações carregadas com segurança. Chaves aparecem mascaradas na visão de saúde.</div>
+      </article>
+      <article class="v8-card"><div class="v8-card-head"><h2>Recomendação de produção</h2></div><div class="v8-help-list"><p><b>Auto</b> tenta IA online, IA local e fallback interno.</p><p><b>Fallback local</b> evita quebrar a tela se a IA grátis cair.</p><p><b>Não exponha chave</b> em prints ou treinamentos.</p><p><b>Use logs</b> para acompanhar falhas de provider.</p></div></article>
+    </div>
+  </section>
+
+  <section id="tab-saude" class="v8-tab">
+    <div class="v8-kpi-grid compact" id="adminHealthCards"></div>
+    <div class="v8-grid-2">
+      <article class="v8-card"><div class="v8-card-head"><h2>Bancos e backups</h2></div><div id="adminDbs" class="v8-stack-list"></div></article>
+      <article class="v8-card danger-soft"><div class="v8-card-head"><h2>Erros recentes</h2></div><div id="adminErrors" class="v8-critical-list"></div></article>
+    </div>
+    <article class="v8-card v9-admin-card"><div class="v8-card-head"><h2>Snapshot de suporte V9</h2><span>útil para diagnosticar produção</span></div><div id="v9SupportSnapshot" class="v9-support-strip"><div class="v8-empty">Carregando snapshot...</div></div><div class="v8-actions-row"><a class="v8-btn" href="/api/v9/support/export">📦 Baixar pacote de suporte</a><button class="v8-btn ghost" id="btnV9Snapshot" type="button">Atualizar snapshot</button></div></article>
+  </section>
+
+  <section id="tab-prompts" class="v8-tab"><article class="v8-card"><div class="v8-card-head"><h2>Prompts prontos por módulo</h2><span>usados no botão 🤖</span></div><div id="adminPrompts" class="v8-prompt-grid"></div></article></section>
+
+  <section id="tab-permissoes" class="v8-tab"><article class="v8-card"><div class="v8-card-head"><h2>Matriz de permissões por perfil</h2><span>sem alterar usuários existentes</span></div><div id="adminPerms" class="v8-table-wrap">Carregando permissões...</div></article></section>
+
+  <section id="tab-suporte" class="v8-tab"><div class="v8-grid-2"><article class="v8-card"><div class="v8-card-head"><h2>Auditoria de login</h2></div><div id="adminLoginAudit" class="v8-stack-list"></div></article><article class="v8-card"><div class="v8-card-head"><h2>Usuários</h2></div><div id="adminUsers" class="v8-stack-list"></div></article></div></section>
+  <section id="tab-v10" class="v8-tab"><article class="v8-card"><div class="v8-card-head"><h2>Prontidão para produção V10</h2><span>validação automática</span></div><div id="v10ReadinessPanel" class="v8-empty">Carregando checklist V10...</div></article></section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/v8-admin.js" defer></script><script src="/static/js/v9-admin.js" defer></script><script src="/static/js/v10-admin.js" defer></script>{% endblock %}

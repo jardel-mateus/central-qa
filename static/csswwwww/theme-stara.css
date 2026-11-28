@@ -1,0 +1,1712 @@
+/* =====================================================================
+   TEMA STARA CLARO - VERSÃO FINAL DEFINITIVA
+   Aplicação cirúrgica em TODOS os módulos
+   ===================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&display=swap');
+
+:root {
+  --stara-laranja: #e56425;
+  --stara-laranja-hover: #d45820;
+  --stara-verde: #375736;
+  --stara-verde-claro: #4a7849;
+  --stara-verde-hover: #4a6d49;
+  
+  --stara-fundo-principal: #f8f8f8;
+  --stara-fundo-card: #ffffff;
+  --stara-fundo-hover: #f5f5f5;
+  
+  --stara-texto-principal: #333333;
+  --stara-texto-secundario: #666666;
+  --stara-texto-terciario: #999999;
+  
+  --stara-borda-clara: #ebebeb;
+  --stara-borda-media: #d0d0d0;
+  --stara-borda-escura: #b0b0b0;
+  
+  --stara-shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.05);
+  --stara-shadow-md: 0 4px 8px rgba(0, 0, 0, 0.08);
+  --stara-shadow-lg: 0 8px 16px rgba(0, 0, 0, 0.1);
+}
+
+/* =====================================================================
+   FORÇA GLOBAL - ELIMINA TODOS OS FUNDOS ESCUROS
+   ===================================================================== */
+
+html, body {
+  background-color: var(--stara-fundo-principal) !important;
+  color: var(--stara-texto-principal) !important;
+  font-family: "Montserrat", sans-serif !important;
+  font-size: 14px !important; /* Tamanho base normal */
+  zoom: 1 !important; /* Reset de zoom */
+  -webkit-text-size-adjust: 100% !important;
+  -moz-text-size-adjust: 100% !important;
+  -ms-text-size-adjust: 100% !important;
+}
+
+/* OVERRIDE ULTRA AGRESSIVO - FORÇA TUDO PARA CLARO */
+*[class*="bg-slate"],
+*[class*="bg-gray"],
+*[class*="bg-zinc"],
+*[class*="bg-neutral"],
+*[style*="background-color: rgb(15"],
+*[style*="background-color: rgb(30"],
+*[style*="background-color: rgb(31"],
+*[style*="background-color: rgb(2,"],
+*[style*="background-color:#0f"],
+*[style*="background-color:#1e"],
+*[style*="background-color:#020"],
+*[style*="background: rgb(15"],
+*[style*="background: rgb(30"],
+*[style*="background: rgb(31"],
+*[style*="background: rgb(2,"],
+*[style*="background:#0f"],
+*[style*="background:#1e"],
+*[style*="background:#020"],
+.bg-slate-900,
+.bg-slate-800,
+.bg-slate-700,
+.bg-slate-600,
+.bg-gray-900,
+.bg-gray-800,
+.bg-gray-700,
+.bg-gray-600,
+/* Classes específicas inline do Planner (Tailwind JIT hex escapes) */
+.bg-\[0f172a\],
+.bg-\[1e293b\],
+.bg-\[020617\],
+.bg-\[334155\] {
+  background-color: var(--stara-fundo-card) !important;
+  background: var(--stara-fundo-card) !important;
+}
+
+/* Força elementos estruturais específicos */
+main > div,
+section > div,
+.modal > div,
+.kanbanCol,
+.card,
+.modalContent,
+.inputModal,
+.filterSelect,
+.badgeCount,
+.cardInfoBox,
+.historicoResumo,
+.historicoItem,
+.boxVer,
+.descricaoVer {
+  background: var(--stara-fundo-card) !important;
+  background-color: var(--stara-fundo-card) !important;
+}
+
+/* =====================================================================
+   FORÇA CORES DE TEXTO CLARO/ESCURO
+   ===================================================================== */
+
+/* Força texto principal para classes que eram brancas/claras */
+*[class*="text-white"],
+*[class*="text-gray-1"],
+*[class*="text-gray-2"],
+*[class*="text-gray-3"],
+*[class*="text-slate-1"],
+*[class*="text-slate-2"],
+*[class*="text-slate-3"],
+.text-white,
+.text-gray-100,
+.text-gray-200,
+.text-gray-300,
+.text-slate-100,
+.text-slate-200,
+.text-slate-300,
+p[class*="text-white"],
+span[class*="text-white"],
+div[class*="text-white"] {
+  color: var(--stara-texto-principal) !important;
+}
+
+/* Força texto secundário para classes que eram cinzas médias/claras (text-gray-400/500) */
+.text-gray-400,
+.text-gray-500,
+.text-slate-400,
+.text-slate-500 {
+    color: var(--stara-texto-secundario) !important;
+}
+
+/* FORÇA cores em elementos estruturais específicos */
+.card p,
+.card span,
+.modalContent p,
+.modalContent span,
+.cardInfoBox *,
+.historicoItem *,
+label,
+.colTitle {
+  color: var(--stara-texto-principal) !important;
+}
+
+/* =====================================================================
+   SIDEBAR
+   ===================================================================== */
+
+aside, 
+nav.sidebar,
+.sidebar {
+  background: var(--stara-fundo-card) !important;
+  border-right: 1px solid var(--stara-borda-clara) !important;
+  box-shadow: 2px 0 10px rgba(0,0,0,0.05) !important;
+}
+
+aside > div:first-child,
+.sidebar-title {
+  color: var(--stara-verde) !important;
+  background: var(--stara-fundo-card) !important;
+  border-bottom: 1px solid var(--stara-borda-clara) !important;
+  font-weight: 800 !important;
+}
+
+nav.sidebar a,
+.sidebar-link,
+aside a {
+  color: var(--stara-texto-principal) !important;
+  background: transparent !important;
+}
+
+nav.sidebar a:hover,
+.sidebar-link:hover,
+aside a:hover {
+  background: rgba(229, 100, 37, 0.08) !important;
+  color: var(--stara-laranja) !important;
+}
+
+nav.sidebar a.active,
+.sidebar-link.active,
+aside a.active {
+  background: rgba(229, 100, 37, 0.15) !important;
+  color: var(--stara-laranja) !important;
+  border-left: 4px solid var(--stara-laranja) !important;
+  font-weight: 700 !important;
+}
+
+aside > div:last-child {
+  color: var(--stara-texto-secundario) !important;
+  background: var(--stara-fundo-card) !important;
+}
+
+/* =====================================================================
+   TABS/ABAS
+   ===================================================================== */
+
+.tabHeader {
+  display: flex !important;
+  gap: 12px !important;
+  margin-bottom: 24px !important;
+  background: transparent !important;
+}
+
+.tabBtn {F
+  padding: 10px 20px !important;
+  border-radius: 6px !important;
+  background: var(--stara-fundo-card) !important;
+  color: var(--stara-texto-secundario) !important;
+  font-weight: 600 !important;
+  border: 1px solid var(--stara-borda-clara) !important;
+  cursor: pointer !important;
+  transition: all 0.25s !important;
+}
+
+.tabBtn:hover {
+  background: var(--stara-fundo-hover) !important;
+  color: var(--stara-laranja) !important;
+  border-color: var(--stara-borda-media) !important;
+}
+
+.tabBtn.active {
+  background: var(--stara-laranja) !important;
+  color: white !important;
+  border-color: var(--stara-laranja) !important;
+}
+
+/* =====================================================================
+   CARDS GERAIS (DASHBOARD, KPI, PIPELINE)
+   ===================================================================== */
+
+.section,
+section,
+.card,
+.kpiCard,
+.cardResumo,
+.cardProjetos,
+.cardCronograma,
+.chartCard,
+.cardEquipe,
+.pipelineCard,
+.cardResumo,
+div[class*="card"] {
+  background: var(--stara-fundo-card) !important;
+  border: 1px solid var(--stara-borda-clara) !important;
+  border-radius: 8px !important;
+  padding: 18px !important;
+  box-shadow: var(--stara-shadow-sm) !important;
+  transition: all 0.2s ease !important;
+}
+
+.card:hover,
+.kpiCard:hover,
+.cardResumo:hover,
+.pipelineCard:hover,
+.cardEquipe:hover {
+  transform: translateY(-3px) !important;
+  box-shadow: var(--stara-shadow-md) !important;
+  border-color: var(--stara-borda-media) !important;
+}
+
+.kpiCardSLA {
+  border: 2px solid var(--stara-laranja) !important;
+  box-shadow: 0 0 15px rgba(229, 100, 37, 0.2) !important;
+}
+
+/* Títulos com tamanhos normalizados */
+h1 { font-size: 24px !important; }
+h2 { font-size: 20px !important; }
+h3 { font-size: 18px !important; }
+h4 { font-size: 16px !important; }
+h5 { font-size: 14px !important; }
+h6 { font-size: 12px !important; }
+
+/* Títulos */
+.secTitle,
+.section-title,
+.kpiTitle,
+.cardTitle,
+.labelResumo,
+h1, h2, h3, h4, h5, h6 {
+  color: var(--stara-verde) !important;
+  font-weight: 700 !important;
+}
+
+/* Títulos específicos que podem estar cinzas */
+.eqGroupTitle,
+.cardEquipe h4,
+.pipelineCard .cardTitle,
+.text-sky-300,
+.text-sky-400,
+.text-cyan-300,
+.text-blue-300 {
+  color: var(--stara-verde) !important;
+}
+
+.secTitle {
+  font-size: 20px !important;
+  border-bottom: 2px solid var(--stara-laranja) !important;
+  padding-bottom: 8px !important;
+  margin-bottom: 16px !important;
+}
+
+/* Valores */
+.kpiValue,
+.valorResumo {
+  font-size: 34px !important;
+  font-weight: 800 !important;
+  color: var(--stara-laranja) !important;
+}
+
+#kpiConc { color: var(--stara-verde) !important; }
+#kpiExec { color: #f97316 !important; }
+#kpiAtraso, #kpiBugs { color: #cc3333 !important; }
+#kpiSla { color: #0ea5e9 !important; }
+
+/* =====================================================================
+   GRÁFICOS (CHART.JS)
+   ===================================================================== */
+
+.chartCard,
+.chartsRow > div {
+  background: var(--stara-fundo-card) !important;
+  border: 1px solid var(--stara-borda-clara) !important;
+}
+
+canvas {
+  background: transparent !important;
+}
+
+/* =====================================================================
+   BOTÕES
+   ===================================================================== */
+
+button,
+.btn,
+.btnSave,
+.btn-primary,
+.btnAcao.btn-primary,
+.bg-blue-500,
+.bg-sky-600,
+.bg-orange-500,
+.bg-green-600 {
+  background: var(--stara-laranja) !important;
+  color: white !important;
+  border: none !important;
+  padding: 10px 16px !important;
+  border-radius: 6px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  box-shadow: var(--stara-shadow-sm) !important;
+  transition: all 0.2s ease !important;
+}
+
+button:hover,
+.btn:hover,
+.btnSave:hover {
+  background: var(--stara-laranja-hover) !important;
+  box-shadow: var(--stara-shadow-md) !important;
+  transform: translateY(-1px) !important;
+}
+
+.btnDetails,
+.btn-secondary {
+  background: var(--stara-verde) !important;
+  color: white !important;
+}
+
+.btnDetails:hover {
+  background: var(--stara-verde-hover) !important;
+}
+
+.btnCancel,
+.btn-outline {
+  background: var(--stara-fundo-card) !important;
+  color: var(--stara-texto-principal) !important;
+  border: 1px solid var(--stara-borda-media) !important;
+}
+
+.btnCancel:hover {
+  background: var(--stara-fundo-hover) !important;
+}
+
+.btnExport {
+  background: var(--stara-laranja) !important;
+  color: white !important;
+}
+
+/* =====================================================================
+   FORMULÁRIOS
+   ===================================================================== */
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+textarea,
+select,
+.inputModal,
+.filterSelect,
+.inputFilter,
+.inputSelect,
+.selectModern {
+  background: var(--stara-fundo-card) !important;
+  color: var(--stara-texto-principal) !important;
+  border: 1px solid var(--stara-borda-media) !important;
+  border-radius: 6px !important;
+  padding: 8px 12px !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--stara-texto-terciario) !important;
+  opacity: 1 !important;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--stara-laranja) !important;
+  box-shadow: 0 0 0 3px rgba(229, 100, 37, 0.1) !important;
+  outline: none !important;
+}
+
+/* =====================================================================
+   TABELAS
+   ===================================================================== */
+
+table,
+.tabelaCrono,
+.tabelaProjetos,
+.tabelaModal {
+  background: var(--stara-fundo-card) !important;
+  border: 1px solid var(--stara-borda-clara) !important;
+}
+
+thead,
+thead tr,
+th {
+  background: var(--stara-fundo-hover) !important;
+  color: var(--stara-verde) !important;
+  font-weight: 700 !important;
+  border-bottom: 2px solid var(--stara-borda-media) !important;
+}
+
+td {
+  color: var(--stara-texto-principal) !important;
+  border-bottom: 1px solid var(--stara-borda-clara) !important;
+}
+
+tbody tr {
+  background: var(--stara-fundo-card) !important;
+}
+
+tbody tr:nth-child(even) {
+  background: var(--stara-fundo-hover) !important;
+}
+
+tbody tr:hover {
+  background: rgba(229, 100, 37, 0.05) !important;
+}
+
+/* =====================================================================
+   BADGES
+   ===================================================================== */
+
+.badge,
+.statusBadge,
+.badgeTipo,
+.badgeStatus,
+.badgeCount {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  padding: 4px 10px !important;
+  border-radius: 6px !important;
+}
+
+/* Status ajustados */
+.st-backlog,
+.badgeStatus[class*="backlog"] { 
+  background: #dbeafe !important; 
+  color: #1e40af !important; 
+}
+
+.st-mapeamento { 
+  background: #e0f2fe !important; 
+  color: #075985 !important; 
+}
+
+.st-execucao { 
+  background: #fef3c7 !important; 
+  color: #92400e !important; 
+}
+
+.st-bugs { 
+  background: #fee2e2 !important; 
+  color: #991b1b !important; 
+}
+
+.st-concluido { 
+  background: #d1fae5 !important; 
+  color: #065f46 !important; 
+}
+
+/* Badges coloridos */
+.bg-green-70 {
+  background: rgba(55, 87, 54, 0.1) !important;
+  color: var(--stara-verde) !important;
+  border: 1px solid rgba(55, 87, 54, 0.3) !important;
+}
+
+.bg-red-70 {
+  background: rgba(239, 68, 68, 0.1) !important;
+  color: #dc2626 !important;
+}
+
+.bg-yellow-70 {
+  background: rgba(234, 179, 8, 0.1) !important;
+  color: #a16207 !important;
+}
+
+.bg-blue-70 {
+  background: rgba(59, 130, 246, 0.1) !important;
+  color: #1e40af !important;
+}
+
+/* =====================================================================
+   MODAIS (AJUSTE DE TAMANHO)
+   ===================================================================== */
+
+.modal {
+  /* Garante que o modal ocupe toda a tela para o overlay, mantendo o conteúdo centralizado */
+  background: rgba(0, 0, 0, 0.6) !important;
+}
+
+.modalContent,
+.modalBox {
+  background: var(--stara-fundo-card) !important;
+  border: 1px solid var(--stara-borda-clara) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2) !important;
+  color: var(--stara-texto-principal) !important;
+  /* Largura padrão */
+  width: 90vw !important; /* Sempre flexível em telas pequenas */
+  max-width: 700px !important; /* Limite para telas maiores */
+  /* Altura Máxima e Scroll Interno (CORREÇÃO) */
+  max-height: 90vh !important;
+  overflow-y: auto !important;
+}
+
+.modalContentLarge {
+  background: var(--stara-fundo-card) !important;
+  border: 1px solid var(--stara-borda-clara) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2) !important;
+  color: var(--stara-texto-principal) !important;
+  /* Largura para modais grandes */
+  width: 90vw !important; 
+  max-width: 1000px !important; /* Limite maior */
+  /* Altura Máxima e Scroll Interno (CORREÇÃO) */
+  max-height: 90vh !important;
+  overflow-y: auto !important;
+}
+
+.modalContent h2,
+.modalContentLarge h2 {
+  color: var(--stara-verde) !important;
+}
+
+/* =====================================================================
+   PLANNER - KANBAN (FORÇAR TUDO BRANCO)
+   ===================================================================== */
+
+.kanbanContainer {
+  background: transparent !important;
+}
+
+.kanbanCol {
+  background: var(--stara-fundo-card) !important;
+  border: 1px solid var(--stara-borda-clara) !important;
+  border-radius: 10px !important;
+}
+
+.colTitle {
+  color: var(--stara-verde) !important;
+  border-bottom: 2px solid var(--stara-borda-clara) !important;
+  background: transparent !important;
+}
+
+.dropArea {
+  background: transparent !important;
+}
+
+.kanbanCol .card {
+  background: var(--stara-fundo-card) !important;
+  border: 1px solid var(--stara-borda-clara) !important;
+}
+
+.kanbanCol .card:hover {
+  border-color: var(--stara-laranja) !important;
+  box-shadow: var(--stara-shadow-md) !important;
+}
+
+.kanbanCol .card p,
+.kanbanCol .card span,
+.kanbanCol .card .text-white {
+  color: var(--stara-texto-principal) !important;
+}
+
+.kanbanCol .card .text-gray-400 {
+  color: var(--stara-texto-secundario) !important;
+}
+
+/* Badges dentro dos cards */
+.kanbanCol .card .badgeTipo {
+  font-weight: 700 !important;
+}
+
+/* FORÇA as cores dos badges de status */
+.bg-gray-200 {
+  background: #e5e7eb !important;
+  color: #1f2937 !important;
+}
+
+.bg-blue-700 {
+  background: rgba(29, 78, 216, 0.15) !important;
+  color: #1d4ed8 !important;
+}
+
+.bg-blue-400 {
+  background: rgba(96, 165, 250, 0.15) !important;
+  color: #2563eb !important;
+}
+
+.bg-green-700 {
+  background: rgba(21, 128, 61, 0.15) !important;
+  color: #15803d !important;
+}
+
+.bg-red-700 {
+  background: rgba(185, 28, 28, 0.15) !important;
+  color: #b91c1c !important;
+}
+
+.bg-yellow-700 {
+  background: rgba(161, 98, 7, 0.15) !important;
+  color: #a16207 !important;
+}
+
+/* =====================================================================
+   STARA IA - CORREÇÃO ESPECÍFICA
+   ===================================================================== */
+
+.ia-center-root {
+  background: var(--stara-fundo-principal) !important;
+}
+
+.ia-sidebar {
+  background: var(--stara-fundo-card) !important;
+  border-right: 1px solid var(--stara-borda-clara) !important;
+}
+
+.ia-sidebar-header {
+  background: var(--stara-fundo-card) !important;
+  border-bottom: 1px solid var(--stara-borda-clara) !important;
+}
+
+.ia-sidebar-title {
+  color: var(--stara-verde) !important;
+}
+
+.ia-new-chat-btn {
+  background: var(--stara-fundo-hover) !important;
+  border: 1px solid var(--stara-borda-media) !important;
+  color: var(--stara-texto-principal) !important;
+}
+
+.ia-new-chat-btn:hover {
+  background: var(--stara-laranja) !important;
+  color: white !important;
+}
+
+.ia-sidebar-body {
+  background: var(--stara-fundo-card) !important;
+}
+
+.ia-chat-history-title {
+  color: var(--stara-texto-secundario) !important;
+}
+
+.ia-chat-item {
+  color: var(--stara-texto-principal) !important;
+  background: transparent !important;
+}
+
+.ia-chat-item:hover {
+  background: var(--stara-fundo-hover) !important;
+  color: var(--stara-laranja) !important;
+}
+
+.ia-chat-item.active {
+  background: rgba(229, 100, 37, 0.1) !important;
+  color: var(--stara-laranja) !important;
+  border-left: 3px solid var(--stara-laranja) !important;
+}
+
+.ia-sidebar-footer {
+  background: var(--stara-fundo-card) !important;
+  border-top: 1px solid var(--stara-borda-clara) !important;
+  color: var(--stara-texto-secundario) !important;
+}
+
+.ia-main {
+  background: var(--stara-fundo-principal) !important;
+}
+
+.ia-main-header {
+  background: var(--stara-fundo-card) !important;
+  border-bottom: 1px solid var(--stara-borda-clara) !important;
+}
+
+.ia-main-title {
+  color: var(--stara-verde) !important;
+}
+
+.ia-main-subtitle {
+  color: var(--stara-texto-secundario) !important;
+}
+
+.ia-btn-rename {
+  background: var(--stara-verde) !important;
+  color: white !important;
+}
+
+.ia-btn-delete {
+  background: #ef4444 !important;
+  color: white !important;
+}
+
+.ia-messages-container {
+  background: var(--stara-fundo-principal) !important;
+}
+
+.ia-message-avatar {
+  background: var(--stara-fundo-hover) !important;
+  border: 1px solid var(--stara-borda-media) !important;
+}
+
+.ia-message.assistant .ia-message-avatar {
+  background: var(--stara-verde) !important;
+  color: white !important;
+}
+
+.ia-message.user .ia-message-avatar {
+  background: var(--stara-laranja) !important;
+  color: white !important;
+}
+
+.ia-message-bubble {
+  background: var(--stara-fundo-card) !important;
+  border: 1px solid var(--stara-borda-clara) !important;
+  color: var(--stara-texto-principal) !important;
+  box-shadow: var(--stara-shadow-sm) !important;
+}
+
+.ia-message.user .ia-message-bubble {
+  background: rgba(229, 100, 37, 0.1) !important;
+  border-color: var(--stara-laranja) !important;
+}
+
+.ia-empty-state {
+  color: var(--stara-texto-secundario) !important;
+}
+
+/* 🔥 CORREÇÃO CRÍTICA - INPUT ÁREA */
+.ia-input-area {
+  background: var(--stara-fundo-card) !important;
+  border-top: 1px solid var(--stara-borda-clara) !important;
+}
+
+.ia-input-form {
+  background: var(--stara-fundo-card) !important;
+  border: 1px solid var(--stara-borda-media) !important;
+  border-radius: 0.9rem !important;
+}
+
+.ia-input-form:focus-within {
+  border-color: var(--stara-laranja) !important;
+  box-shadow: 0 0 0 3px rgba(229, 100, 37, 0.1) !important;
+}
+
+.ia-upload-btn {
+  background: transparent !important;
+  color: var(--stara-texto-secundario) !important;
+}
+
+.ia-upload-btn:hover {
+  color: var(--stara-laranja) !important;
+}
+
+.ia-textarea {
+  background: transparent !important;
+  color: var(--stara-texto-principal) !important;
+  border: none !important;
+}
+
+.ia-textarea::placeholder {
+  color: var(--stara-texto-terciario) !important;
+}
+
+.ia-send-btn {
+  background: var(--stara-laranja) !important;
+  color: white !important;
+}
+
+.ia-send-btn:hover {
+  background: var(--stara-laranja-hover) !important;
+}
+
+.ia-anexo-chip {
+  background: var(--stara-fundo-hover) !important;
+  border: 1px solid var(--stara-borda-media) !important;
+  color: var(--stara-texto-principal) !important;
+}
+
+.ia-anexo-chip:hover {
+  background: var(--stara-borda-clara) !important;
+  border-color: var(--stara-laranja) !important;
+}
+
+/* =====================================================================
+   BARRAS DE PROGRESSO
+   ===================================================================== */
+
+.cargaBar,
+.progFundo,
+.progress-container {
+  background: var(--stara-fundo-hover) !important;
+  border: 1px solid var(--stara-borda-clara) !important;
+  border-radius: 6px !important;
+}
+
+.cargaFill,
+.progBarra,
+.progress-bar {
+  background: linear-gradient(90deg, var(--stara-laranja), #ff9447) !important;
+}
+
+/* =====================================================================
+   SCROLLBAR
+   ===================================================================== */
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--stara-fundo-hover) !important;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--stara-laranja) !important;
+  border-radius: 5px !important;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--stara-laranja-hover) !important;
+}
+
+/* =====================================================================
+   OUTROS
+   ===================================================================== */
+
+hr {
+  border-color: var(--stara-borda-clara) !important;
+}
+
+a {
+  color: var(--stara-laranja) !important;
+}
+
+a:hover {
+  color: var(--stara-laranja-hover) !important;
+}
+
+::selection {
+  background: rgba(229, 100, 37, 0.2);
+  color: var(--stara-texto-principal);
+}
+
+footer {
+  background: var(--stara-fundo-card) !important;
+  border-top: 1px solid var(--stara-borda-clara) !important;
+  color: var(--stara-texto-secundario) !important;
+}
+
+/* =====================================================================
+   PIPELINE QA - CARDS
+   ===================================================================== */
+
+.pipelineCard {
+  background: var(--stara-fundo-card) !important;
+  border: 1px solid var(--stara-borda-clara) !important;
+}
+
+.pipelineCard .cardTitle {
+  color: var(--stara-verde) !important;
+  font-weight: 700 !important;
+}
+
+.pipelineCard .cardEpic {
+  color: var(--stara-verde-claro) !important;
+  font-weight: 600 !important;
+}
+
+.pipelineCard .cardResp {
+  color: var(--stara-texto-principal) !important;
+}
+
+.pipelineCard .cardFooter {
+  color: var(--stara-texto-secundario) !important;
+}
+
+/* =====================================================================
+   TÍTULOS AZUIS/CYAN QUE DEVEM SER VERDES
+   ===================================================================== */
+
+.text-sky-300,
+.text-sky-400,
+.text-cyan-300,
+.text-cyan-400,
+.text-blue-300,
+.text-blue-400,
+h1.text-sky-400,
+h2.text-sky-300 {
+  color: var(--stara-verde) !important;
+}
+/* =====================================================================
+   AJUSTES FINAIS – PLANNER (baseado no GIF)
+   NÃO altera identidade, só corrige inconsistências
+   ===================================================================== */
+
+/* =========================
+   CONTADORES (Backlog, AN, DEV…)
+   ========================= */
+
+.badgeCount {
+  background: #ffffff !important;
+  border: 1px solid var(--stara-borda-clara) !important;
+  color: var(--stara-texto-principal) !important;
+  box-shadow: var(--stara-shadow-sm) !important;
+}
+
+/* Evita texto estranho tipo "NaN" ficar destacado */
+.badgeCount span,
+.badgeCount small {
+  color: var(--stara-texto-secundario) !important;
+}
+
+/* =========================
+   CABEÇALHO DAS COLUNAS
+   ========================= */
+
+.colTitle,
+.kanbanCol h3 {
+  background: transparent !important;
+  color: var(--stara-verde) !important;
+}
+
+/* =========================
+   CARD DO PLANNER (REFINO)
+   ========================= */
+
+.cardProjeto,
+.kanbanCol .card {
+  background: #f9fafb !important;
+}
+
+.cardProjeto:hover,
+.kanbanCol .card:hover {
+  background: #ffffff !important;
+}
+
+/* =========================
+   BADGE DE ETAPA (AN, AS, DEV…)
+   ========================= */
+
+.badgeEtapa,
+.badgeTipo {
+  background: var(--stara-laranja) !important;
+  color: #ffffff !important;
+  box-shadow: var(--stara-shadow-sm) !important;
+}
+
+/* =========================
+   MODAL VIEW – CAMPOS ESCUROS
+   ========================= */
+
+.boxVer,
+.descricaoVer,
+.cardInfoBox,
+.modalContent .inputModal {
+  background: #f9fafb !important;
+  border: 1px solid var(--stara-borda-clara) !important;
+  color: var(--stara-texto-principal) !important;
+}
+
+/* =========================
+   HISTÓRICO (TIMELINE)
+   ========================= */
+
+.historicoResumo,
+.historicoItem {
+  background: #f9fafb !important;
+  border: 1px solid var(--stara-borda-clara) !important;
+}
+
+.historicoItem b {
+  color: var(--stara-verde) !important;
+}
+
+.historicoItem small {
+  color: var(--stara-texto-secundario) !important;
+}
+
+/* =========================
+   INPUTS / SELECTS DO PLANNER
+   ========================= */
+
+.filterSelect,
+.inputFilter,
+.inputSelect {
+  background: #ffffff !important;
+  color: var(--stara-texto-principal) !important;
+}
+
+/* =========================
+   GARANTIA FINAL – NADA DARK SOBRANDO
+   ========================= */
+
+.kanbanCol *,
+.cardProjeto *,
+.modalContent * {
+  color: inherit;
+}
+/* =====================================================================
+   CORREÇÃO FINAL – MODAIS DE VISUALIZAÇÃO / DETALHE DE PROJETO
+   (resolve cards escuros restantes)
+   ===================================================================== */
+
+/* Container geral do modal de visualização */
+.modalViewContent,
+.modalViewGrid,
+.modalViewBody,
+.modalViewSection {
+  background: var(--stara-fundo-card) !important;
+  color: var(--stara-texto-principal) !important;
+}
+
+/* Boxes internos (campos do modal) */
+.modalViewContent > div,
+.modalViewGrid > div,
+.viewBox,
+.infoBox,
+.fieldBox,
+.fieldItem,
+.fieldGroup,
+.fieldRow {
+  background: var(--stara-fundo-card) !important;
+  border: 1px solid var(--stara-borda-clara) !important;
+  border-radius: 8px !important;
+  color: var(--stara-texto-principal) !important;
+}
+
+/* Títulos dos campos */
+.viewBox label,
+.infoBox label,
+.fieldBox label,
+.fieldTitle {
+  color: var(--stara-texto-secundario) !important;
+  font-weight: 600 !important;
+}
+
+/* Valores dos campos */
+.viewBox span,
+.infoBox span,
+.fieldBox span,
+.fieldValue {
+  color: var(--stara-texto-principal) !important;
+  font-weight: 500 !important;
+}
+
+/* Datas, status e textos pequenos */
+.viewBox small,
+.infoBox small,
+.fieldBox small {
+  color: var(--stara-texto-terciario) !important;
+}
+
+/* Histórico de movimentações */
+.historicoContainer,
+.historicoTimeline,
+.historicoItem {
+  background: var(--stara-fundo-card) !important;
+  border: 1px solid var(--stara-borda-clara) !important;
+  color: var(--stara-texto-principal) !important;
+}
+
+.historicoItem b {
+  color: var(--stara-verde) !important;
+}
+
+.historicoItem span,
+.historicoItem small {
+  color: var(--stara-texto-secundario) !important;
+}
+
+/* Estado vazio do histórico */
+.historicoEmpty,
+.emptyState,
+.emptyHistorico {
+  background: transparent !important;
+  color: var(--stara-texto-terciario) !important;
+}
+
+/* Força remoção de fundos escuros residuais */
+.modalViewContent *[style*="background"],
+
+/* =====================================================================
+   OVERRIDE FINAL – PLANNER PORTFÓLIO SM (CSS INLINE DARK)
+   Corrige variáveis --bg-* definidas dentro da tela
+   ===================================================================== */
+
+/* Força as variáveis DARK para versão CLARA */
+body {
+  --bg-dark: var(--stara-fundo-principal) !important;
+  --bg-panel: var(--stara-fundo-card) !important;
+  --bg-card: var(--stara-fundo-card) !important;
+  --bg-card-hover: var(--stara-fundo-hover) !important;
+
+  --border: var(--stara-borda-clara) !important;
+  --border-light: var(--stara-borda-media) !important;
+
+  --text: var(--stara-texto-principal) !important;
+  --text-muted: var(--stara-texto-secundario) !important;
+}
+
+/* Corrige fundos principais */
+body,
+.kanbanContainer,
+.colunaKanban,
+.modalContent,
+.modalViewContent {
+  background: var(--stara-fundo-principal) !important;
+  color: var(--stara-texto-principal) !important;
+}
+
+/* Cards */
+.cardProjeto,
+.viewItem,
+.cardLista,
+.historicoTimeline .item {
+  background: var(--stara-fundo-card) !important;
+  border: 1px solid var(--stara-borda-clara) !important;
+  color: var(--stara-texto-principal) !important;
+}
+
+/* Hover dos cards */
+.cardProjeto:hover,
+.cardLista:hover {
+  background: var(--stara-fundo-hover) !important;
+  border-color: var(--stara-laranja) !important;
+  box-shadow: var(--stara-shadow-md) !important;
+}
+
+/* Títulos */
+.tituloPrincipal,
+.modalTitulo,
+.tituloColuna {
+  color: var(--stara-verde) !important;
+}
+
+/* Textos auxiliares */
+.cardInfo,
+.viewItem b,
+.historicoTimeline small {
+  color: var(--stara-texto-secundario) !important;
+}
+
+/* Scrollbar da tela */
+::-webkit-scrollbar-track {
+  background: var(--stara-fundo-hover) !important;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--stara-laranja) !important;
+}
+/* =====================================================================
+   PLANNER PORTFÓLIO – CORES DOS BADGES POR ETAPA
+   ===================================================================== */
+
+.badgeEtapa {
+  color: #fff !important;
+  font-weight: 700 !important;
+}
+
+/* Backlog */
+.badge-Backlog {
+  background: #64748b !important;
+}
+
+/* AN */
+.badge-AN {
+  background: #2563eb !important;
+}
+
+/* AS */
+.badge-AS {
+  background: #7c3aed !important;
+}
+
+/* DEV */
+.badge-DEV {
+  background: #0284c7 !important;
+}
+
+/* Teste */
+.badge-Teste {
+  background: #ca8a04 !important;
+}
+
+/* Implementação */
+.badge-Implementação {
+  background: #16a34a !important;
+}
+
+/* Concluído */
+.badge-Concluído {
+  background: #15803d !important;
+}
+
+/* Congelado */
+.badge-Congelado {
+  background: #3b82f6 !important;
+}
+
+/* Cancelado */
+.badge-Cancelado {
+  background: #dc2626 !important;
+}
+/* =========================================================
+   FIX CORES DOS STATUS – PLANNER ANTIGO
+   Não afeta o planner novo
+   ========================================================= */
+
+/* Base do badge */
+.kanbanCol .badgeTipo {
+  font-weight: 700 !important;
+  border-radius: 6px !important;
+}
+
+/* BACKLOG */
+.kanbanCol[data-status="Backlog"] .badgeTipo {
+  background: #e5e7eb !important;
+  color: #1f2937 !important;
+  border: 1px solid #9ca3af !important;
+}
+
+/* MAPEAMENTO */
+.kanbanCol[data-status="Mapeamento"] .badgeTipo {
+  background: #4f46e5 !important; /* indigo */
+  color: #eef2ff !important;
+}
+
+/* CONGELADO */
+.kanbanCol[data-status="Congelado"] .badgeTipo {
+  background: #0ea5e9 !important; /* sky */
+  color: #e0f2fe !important;
+}
+
+/* EXECUÇÃO */
+.kanbanCol[data-status="Execução"] .badgeTipo {
+  background: #15803d !important; /* green */
+  color: #dcfce7 !important;
+}
+
+/* BUGS */
+.kanbanCol[data-status="Bugs"] .badgeTipo {
+  background: #b91c1c !important; /* red */
+  color: #fee2e2 !important;
+}
+
+/* AGUARDANDO IMPLEMENTAÇÃO */
+.kanbanCol[data-status="Aguardando Implementação"] .badgeTipo {
+  background: #facc15 !important; /* yellow */
+  color: #422006 !important;
+}
+
+/* IMPLEMENTAÇÃO */
+.kanbanCol[data-status="Implementação"] .badgeTipo {
+  background: #1e40af !important; /* blue dark */
+  color: #dbeafe !important;
+}
+
+/* CONCLUÍDO */
+.kanbanCol[data-status="Concluído"] .badgeTipo {
+  background: #166534 !important; /* green dark */
+  color: #dcfce7 !important;
+}
+/* =====================================================================
+   CRONOGRAMA / TIMELINE – LIGHT MODE DEFINITIVO
+   Corrige variáveis DARK internas + visual igual ao tema escuro
+   ===================================================================== */
+/* =====================================================================
+   CRONOGRAMA / TIMELINE – FIX FINAL LIMPO
+   LIGHT MODE = DARK CLONE (SEM LARANJA ERRADO)
+   ===================================================================== */
+
+/* =====================================================
+   1) BASE DO CRONOGRAMA
+===================================================== */
+
+.timelineContainer {
+  background: var(--stara-fundo-card) !important;
+  border: 1px solid var(--stara-borda-clara) !important;
+  border-radius: 12px !important;
+  color: var(--stara-texto-principal) !important;
+}
+
+/* =====================================================
+   2) CABEÇALHO (MESES / PROJETOS)
+===================================================== */
+
+.timelineHeader,
+.timelineProjetosLabel,
+.timelineMeses,
+.mes {
+  background: var(--stara-fundo-card) !important;
+  color: var(--stara-texto-secundario) !important;
+  border-color: var(--stara-borda-clara) !important;
+  font-weight: 600 !important;
+}
+
+/* =====================================================
+   3) LINHAS – FUNDO CONTÍNUO (SEM LARANJA)
+===================================================== */
+
+.timelineRow {
+  background: var(--stara-fundo-card) !important;
+}
+
+.timelineRow:nth-child(even) {
+  background: var(--stara-fundo-hover) !important;
+}
+
+.timelineRow:hover {
+  background: rgba( 229, 100, 37) !important; /* azul suave */
+}
+
+/* nada quebra dentro da linha */
+.timelineRow *,
+.timelineRow td,
+.timelineBarras {
+  background: inherit !important;
+}
+
+/* =====================================================
+   4) COLUNA DO PROJETO
+===================================================== */
+
+.timelineProjetoNome {
+  color: var(--stara-verde) !important;
+  font-weight: 700 !important;
+}
+
+.timelineProjetoMeta {
+  color: var(--stara-texto-secundario) !important;
+}
+
+/* =====================================================
+   5) BARRAS DO TIMELINE (ETAPAS)
+===================================================== */
+
+.timelineBarras {
+  position: relative;
+}
+
+
+
+/* CORES – IGUAIS AO DARK */
+.barra.backlog { background:#64748b !important; }
+.barra.an      { background:#2563eb !important; }
+.barra.as      { background:#7c3aed !important; }
+.barra.dev     { background:#0284c7 !important; }
+.barra.teste   { background:#ca8a04 !important; }
+.barra.imp     { background:#509ea9 !important; }
+.barra.conc    { background:#15803d !important; }
+
+/* =====================================================
+   6) BARRAS VAZIAS (VISÍVEIS, DISCRETAS)
+===================================================== */
+
+.barra:empty {
+  background: #e5e7eb !important;
+  border: 1px dashed #9ca3af !important;
+  color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* =====================================================
+   7) LINHA "HOJE" – ÚNICO LARANJA PERMITIDO
+===================================================== */
+
+.hoje {
+  background: var(--stara-laranja) !important;
+}
+
+.hoje::before {
+  background: var(--stara-laranja) !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+}
+
+/* =====================================================
+   8) KPIs DO CRONOGRAMA
+===================================================== */
+
+.statCard {
+  background: var(--stara-fundo-card) !important;
+  border: 1px solid var(--stara-borda-clara) !important;
+  box-shadow: var(--stara-shadow-sm) !important;
+}
+
+.statLabel {
+  color: var(--stara-texto-secundario) !important;
+  font-weight: 600 !important;
+}
+
+.statValor.total     { color: var(--stara-verde) !important; }
+.statValor.execucao  { color: #2563eb !important; } /* azul */
+.statValor.concluido { color: var(--stara-verde) !important; }
+.statValor.atrasado  { color: #dc2626 !important; }
+
+/* =====================================================
+   9) DETALHES EXPANDIDOS
+===================================================== */
+
+.detalhesExpandidos,
+.detalhesContent,
+.detalhesSecao {
+  background: var(--stara-fundo-card) !important;
+  border: 1px solid var(--stara-borda-clara) !important;
+  border-radius: 10px !important;
+}
+
+.secaoTitulo {
+  color: var(--stara-verde) !important;
+  font-weight: 700 !important;
+}
+
+.infoLabel {
+  color: var(--stara-texto-secundario) !important;
+  font-weight: 600 !important;
+}
+
+.infoValor {
+  color: var(--stara-texto-principal) !important;
+  font-weight: 600 !important;
+}
+
+/* =====================================================
+   10) STATUS (SEM LARANJA)
+===================================================== */
+
+.badgeStatus.ok {
+  background: rgba(21,128,61,.15) !important;
+  color: #166534 !important;
+  font-weight: 700 !important;
+}
+x
+.badgeStatus.andamento {
+  background: rgba(37,99,235,.15) !important;
+  color: #1d4ed8 !important;
+  font-weight: 700 !important;
+}
+
+.badgeStatus.atrasado {
+  background: rgba(220,38,38,.15) !important;
+  color: #b91c1c !important;
+  font-weight: 700 !important;
+}
+
+/* =====================================================
+   11) PROGRESS BAR (VOLTA A APARECER)
+===================================================== */
+
+.progressBar {
+  background: #e5e7eb !important;
+  border-radius: 6px !important;
+  height: 8px !important;
+  overflow: hidden !important;
+}
+
+.progressFill {
+  height: 100% !important;
+  background: linear-gradient(
+    90deg,
+    #16a34a,
+    #2563eb
+  ) !important;
+  border-radius: 6px !important;
+}
+/* =====================================================================
+   FIX DEFINITIVO – BADGE "CONCLUÍDO" CLARO (CRONOGRAMA)
+   ===================================================================== */
+
+/* Caso venha com classe */
+.badge-Concluído,
+.badge.concluido,
+.badgeStatus.concluido,
+.badgeStatus.ok {
+  background: #15803d !important;
+  color: #ffffff !important;
+  font-weight: 800 !important;
+  box-shadow: 0 2px 6px rgba(0,0,0,.25) !important;
+}
+
+/* Caso venha SEM classe (só texto "Concluído") */
+.timelineContainer .badge,
+.timelineContainer span,
+.timelineContainer div {
+  &[title="Concluído"],
+  &[data-status="Concluído"] {
+    background: #15803d !important;
+    color: #ffffff !important;
+    font-weight: 800 !important;
+  }
+}
+
+/* Caso seja renderizado como pill genérica */
+.timelineContainer .badge:contains("Concluído"),
+.timelineContainer span:contains("Concluído") {
+  background: #15803d !important;
+  color: #ffffff !important;
+  font-weight: 800 !important;
+}
+
+/* =====================================================================
+   CRONOGRAMA – CONTAINER DE STATUS (CONCLUÍDO / IMPLEMENTAÇÃO)
+   Permite trocar cores com segurança no tema claro
+   ===================================================================== */
+
+/* Container base do status (pill) */
+.timelineContainer .status-pill,
+.timelineContainer .status-etapa,
+.timelineContainer .etapaAtual,
+.timelineContainer span.status,
+.timelineContainer div.status {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 4px 12px !important;
+  border-radius: 999px !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  box-shadow: 0 2px 6px rgba(0,0,0,.18) !important;
+}
+
+/* =========================
+   CONCLUÍDO
+   ========================= */
+.timelineContainer
+  .status-pill:contains("Concluído"),
+.timelineContainer
+  span:contains("Concluído"),
+.timelineContainer
+  div:contains("Concluído") {
+  background: #15803d !important; /* verde escuro */
+  color: #ffffff !important;
+}
+
+/* =========================
+   IMPLEMENTAÇÃO
+   ========================= */
+.timelineContainer
+  .status-pill:contains("Implementação"),
+.timelineContainer
+  span:contains("Implementação"),
+.timelineContainer
+  div:contains("Implementação") {
+  background: #16a34a !important; /* verde implementação */
+  color: #ffffff !important;
+}
+
+/* =========================
+   GARANTIA – nunca branco
+   ========================= */
+.timelineContainer
+  span:contains("Concluído"),
+.timelineContainer
+  span:contains("Implementação") {
+  background-color: inherit !important;
+}
+/* =====================================================
+   EXCEÇÃO CRÍTICA – NÃO MATAR BARRAS DO CRONOGRAMA
+===================================================== */
+
+.timelineContainer .barra,
+.timelineContainer .badge,
+.timelineContainer .badgeStatus,
+.timelineContainer .badgeEtapa {
+  background: initial !important;
+}
+/* =====================================================
+   CORES DEFINITIVAS DO CRONOGRAMA
+===================================================== */
+
+/* BARRAS */
+.timelineContainer .barra.backlog { background:#64748b !important; }
+.timelineContainer .barra.an      { background:#2563eb !important; }
+.timelineContainer .barra.as      { background:#7c3aed !important; }
+.timelineContainer .barra.dev     { background:#0284c7 !important; }
+.timelineContainer .barra.teste   { background:#ca8a04 !important; }
+.timelineContainer .barra.imp     { background:#16a34a !important; }
+.timelineContainer .barra.conc    { background:#15803d !important; }
+
+/* BADGES */
+.timelineContainer .badge-Concluído,
+.timelineContainer .badge.concluido,
+.timelineContainer .badgeStatus.ok {
+  background:#15803d !important;
+  color:#ffffff !important;
+}
+
+.timelineContainer .badge-Implementação,
+.timelineContainer .badge.implementacao {
+  background:#16a34a !important;
+  color:#ffffff !important;
+}
+
+/* =====================================================
+   FIX FINAL REAL – BARRA CONCLUÍDO NÃO FICA BRANCA
+===================================================== */
+
+/* barra do cronograma NUNCA entra como vazia */
+.timelineBarras .barra:empty {
+  background: unset !important;
+  border: none !important;
+}
+
+/* cores garantidas */
+.timelineBarras .barra.conc {
+  background: #15803d !important;
+  color: #ffffff !important;
+}
+
+.timelineBarras .barra.imp {
+  background: #22c55e !important;
+  color: #ffffff !important;
+}
+/* =====================================================
+   FIX DEFINITIVO – BARRA CONCLUÍDO (classe real)
+   ===================================================== */
+
+.timelineBarras .barra.concluido {
+  background: #115326 !important; /* mesmo verde do dark */
+  color: #ffffff !important;
+  box-shadow: 0 2px 4px rgba(0,0,0,.2) !important;
+}
+/* Não tratar barra com NaN como vazia */
+.timelineBarras .barra.concluido {
+  min-width: 60px !important;
+}
+/* =====================================================
+   FIX DEFINITIVO – BARRA IMPLEMENTAÇÃO (classe real)
+   ===================================================== */
+
+.timelineBarras .barra.implementacao {
+  background: #22c55e !important; /* verde implementação (igual dark) */
+  color: #ffffff !important;
+  min-width: 60px !important;     /* impede NaN de zerar a barra */
+  box-shadow: 0 2px 4px rgba(0,0,0,.2) !important;
+}
+.timelineBarras .barra[style*="NaN"] {
+  min-width: 60px !important;
+}
+
+/* =====================================================
+   PROGRESSO – STARA (VERDE → LARANJA)
+   ===================================================== */
+
+.progressBar {
+  background: #e5e7eb !important; /* trilho neutro */
+  border-radius: 6px !important;
+  height: 8px !important;
+  overflow: hidden !important;
+}
+
+.progressFill {
+  height: 100% !important;
+  border-radius: 6px !important;
+  background: linear-gradient(
+    90deg,
+    #59905b 0%,   /* verde Stara */
+    #355536 40%,  /* verde mais forte */
+    #e56425 100%  /* laranja Stara */
+  ) !important;
+  transition: width .4s ease !important;
+}
+
+/* FIM DO ARQUIVO */

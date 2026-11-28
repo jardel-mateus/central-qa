@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block conteudo %}
+{% include "qa_center_nav.html" %}
+
+<div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+  <div>
+    <h1 class="text-3xl font-bold text-green-400">Projetos do QA Center</h1>
+    <p class="text-slate-400 mt-1">Habilite apenas os projetos que terao repositorio de casos, milestones, test runs e evidencias.</p>
+  </div>
+  <div class="flex gap-3 flex-wrap">
+    <a class="qa-btn secondary" href="/qa_center/cases">Repositório</a>
+    <a class="qa-btn secondary" href="/qa_center/runs">Runs</a>
+    <a class="qa-btn" href="/qa_center">Overview</a>
+  </div>
+</div>
+
+<div class="qa-grid cols-3 mb-6">
+  <div class="qa-card"><div class="text-slate-400 text-xs uppercase">Ativos no QA</div><div id="activeCount" class="text-3xl font-bold text-white mt-2">0</div></div>
+  <div class="qa-card"><div class="text-slate-400 text-xs uppercase">Projetos encontrados</div><div id="allCount" class="text-3xl font-bold text-white mt-2">0</div></div>
+  <div class="qa-card"><div class="text-slate-400 text-xs uppercase">Arquivados</div><div id="archivedCount" class="text-3xl font-bold text-white mt-2">0</div></div>
+</div>
+
+<div class="qa-grid cols-2">
+  <section class="qa-card">
+    <div class="flex items-center justify-between gap-3 mb-4">
+      <div>
+        <h2 class="text-xl font-bold text-white">Projetos ativos</h2>
+        <p class="text-slate-400 text-sm">Aparecem nos filtros do QA Center.</p>
+      </div>
+      <button class="qa-btn secondary" onclick="loadActive()">Atualizar</button>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="qa-table">
+        <thead><tr><th>Projeto</th><th>Responsavel</th><th>Status</th><th>Acoes</th></tr></thead>
+        <tbody id="activeRows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="qa-card">
+    <div class="mb-4">
+      <h2 class="text-xl font-bold text-white">Buscar no Planner</h2>
+      <p class="text-slate-400 text-sm">Pesquise pelo nome, responsavel, status ou etapa e habilite no QA Center.</p>
+    </div>
+    <div class="flex gap-3 mb-4">
+      <input id="projectSearch" class="qa-input" placeholder="Digite parte do nome do projeto...">
+      <button class="qa-btn" onclick="searchProjects()">Buscar</button>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="qa-table">
+        <thead><tr><th>Projeto</th><th>Origem</th><th>Status</th><th></th></tr></thead>
+        <tbody id="searchRows"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<section class="qa-card mt-6">
+  <div class="flex items-center justify-between gap-3 mb-4">
+    <div>
+      <h2 class="text-xl font-bold text-white">Arquivados</h2>
+      <p class="text-slate-400 text-sm">Nao aparecem nos combos, mas nada e apagado.</p>
+    </div>
+  </div>
+  <div id="archivedRows" class="grid gap-3"></div>
+</section>
+
+<script>
+let activeProjects = [];
+let archivedProjects = [];
+let searchResults = [];
+const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function fetchJSON(url, opts={}){
+  const res = await fetch(url, opts);
+  const data = await res.json().catch(()=>({}));
+  if(!res.ok) throw new Error(data.error || 'Falha na requisicao');
+  return data;
+}
+function projectLinks(nome){
+  const qs = '?projeto=' + encodeURIComponent(nome);
+  return `<div class="flex flex-wrap gap-2">
+    <a class="qa-btn secondary" href="/qa_center${qs}">Overview</a>
+    <a class="qa-btn secondary" href="/qa_center/plans${qs}">Planos</a>
+    <a class="qa-btn secondary" href="/qa_center/cases${qs}">Casos</a>
+    <a class="qa-btn blue" href="/qa_center/runs${qs}">Runs</a>
+  </div>`;
+}
+async function loadActive(){
+  const data = await fetchJSON('/api/qa_center/projects?include_archived=1');
+  const items = data.items || [];
+  activeProjects = items.filter(p => p.is_active !== false);
+  archivedProjects = items.filter(p => p.is_active === false);
+  document.getElementById('activeCount').textContent = activeProjects.length;
+  document.getElementById('allCount').textContent = data.all_count || 0;
+  document.getElementById('archivedCount').textContent = archivedProjects.length;
+  document.getElementById('activeRows').innerHTML = activeProjects.map(p => `<tr>
+    <td><div class="font-semibold text-white">${esc(p.nome)}</div><div class="text-xs text-slate-500">${esc(p.description || p.etapa || '')}</div></td>
+    <td>${esc(p.responsavel || '-')}</td>
+    <td><span class="qa-pill">${esc(p.status || p.source || 'QA')}</span></td>
+    <td>${projectLinks(p.nome)}<button class="qa-btn secondary mt-2" onclick="archiveProject(${p.id})">Arquivar</button></td>
+  </tr>`).join('') || '<tr><td colspan="4" class="text-slate-500">Nenhum projeto ativo. Use a busca ao lado para habilitar.</td></tr>';
+  document.getElementById('archivedRows').innerHTML = archivedProjects.map(p => `<div class="rounded-xl border border-slate-700 bg-slate-950 p-3 flex flex-wrap items-center justify-between gap-3"><div><b class="text-white">${esc(p.nome)}</b><div class="text-xs text-slate-500">${esc(p.responsavel || '')}</div></div><button class="qa-btn" onclick="restoreProject(${p.id})">Restaurar</button></div>`).join('') || '<div class="text-slate-500">Nenhum projeto arquivado.</div>';
+}
+async function searchProjects(){
+  const q = document.getElementById('projectSearch').value.trim();
+  const data = await fetchJSON('/api/qa_center/projects/search?' + new URLSearchParams({q, limit:60}));
+  const rows = data.items || [];
+  searchResults = rows;
+  document.getElementById('searchRows').innerHTML = rows.map(p => `<tr>
+    <td><div class="font-semibold text-white">${esc(p.nome)}</div><div class="text-xs text-slate-500">${esc(p.responsavel || '-')}</div></td>
+    <td>${p.is_active ? '<span class="qa-pill">Ativo</span>' : '<span class="qa-pill">Planner</span>'}</td>
+    <td>${esc(p.status || p.etapa || '-')}</td>
+    <td>${p.is_active ? projectLinks(p.nome) : `<button class="qa-btn" onclick="enableProject(${rows.indexOf(p)})">Habilitar</button>`}</td>
+  </tr>`).join('') || '<tr><td colspan="4" class="text-slate-500">Nenhum projeto encontrado.</td></tr>';
+}
+async function enableProject(index){
+  const p = searchResults[index];
+  if(!p) return;
+  await fetchJSON('/api/qa_center/projects/enable',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({projeto_nome:p.nome,projeto_ref:p.ref,responsavel:p.responsavel,source:'planner'})});
+  await loadActive();
+  await searchProjects();
+}
+async function archiveProject(id){
+  if(!confirm('Arquivar este projeto nos filtros do QA Center? O historico sera mantido.')) return;
+  await fetchJSON('/api/qa_center/projects/'+id+'/archive',{method:'POST'});
+  await loadActive();
+}
+async function restoreProject(id){
+  await fetchJSON('/api/qa_center/projects/'+id+'/restore',{method:'POST'});
+  await loadActive();
+}
+document.getElementById('projectSearch').addEventListener('keydown', e => { if(e.key === 'Enter') searchProjects(); });
+(async()=>{ await loadActive(); await searchProjects(); })().catch(e => alert(e.message));
+</script>
+{% endblock %}

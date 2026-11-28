@@ -1,0 +1,1421 @@
+﻿{% extends "base.html" %}
+{% block title %}Planner de Projetos | Central QA{% endblock %}
+{% block page_title %}Planner de Projetos{% endblock %}
+{% block head_extra %}
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --bg-panel: #1e293b;
+            --bg-card: #1e2533;
+            --bg-card-hover: #243044;
+            --border: #334155;
+            --border-light: #475569;
+            --text: #e2e8f0;
+            --text-muted: #94a3b8;
+            --green: #4ade80;
+            --green-strong: #16a34a;
+            --green-dark: #166534;
+            --orange: #f97316;
+            --red: #dc2626;
+            --blue: #3b82f6;
+            
+            --badge-backlog: #6b7280;
+            --badge-an: #2563eb;
+            --badge-as: #7c3aed;
+            --badge-dev: #0284c7;
+            --badge-teste: #ca8a04;
+            --badge-imp: #22c55e;
+            --badge-conc: #16a34a;
+            --badge-cong: #3b82f6;
+            --badge-cancel: #dc2626;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: var(--bg-dark);
+            color: var(--text);
+            font-family: "Montserrat", system-ui, sans-serif;
+            padding: 20px;
+        }
+
+        .tituloPrincipal {
+            font-size: 28px;
+            font-weight: 800;
+            margin-bottom: 20px;
+            color: var(--green);
+        }
+
+        .topActions {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .btnNovoProjeto, .btnCongelados, .btnCancelados {
+            padding: 10px 18px;
+            border-radius: 8px;
+            border: none;
+            font-weight: 700;
+            cursor: pointer;
+            transition: .2s;
+            color: #fff;
+        }
+
+        .btnNovoProjeto { background: var(--green-strong); }
+        .btnNovoProjeto:hover { background: var(--green-dark); }
+        .btnCongelados { background: var(--badge-cong); }
+        .btnCancelados { background: var(--badge-cancel); }
+        .btnCongelados:hover, .btnCancelados:hover { opacity: .85; }
+
+        .filtrosContainer {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .filtroSelect {
+            padding: 8px 10px;
+            border-radius: 6px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            color: var(--text);
+            min-width: 160px;
+            cursor: pointer;
+        }
+
+        .contadoresContainer {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .contador {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            padding: 8px 14px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        #scrollTopo {
+            overflow-x: auto;
+            height: 14px;
+            margin-bottom: 6px;
+        }
+
+        #scrollTopo > div {
+            width: 2200px;
+            height: 1px;
+        }
+
+        .kanbanContainer {
+            display: flex;
+            gap: 18px;
+            overflow-x: auto;
+            padding-bottom: 14px;
+        }
+
+        .colunaKanban {
+            min-width: 300px;
+            background: var(--bg-panel);
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .tituloColuna {
+            text-align: center;
+            font-weight: 700;
+            font-size: 16px;
+            color: var(--orange);
+            margin-bottom: 10px;
+        }
+
+        .slotCards {
+            min-height: 60px;
+            flex: 1;
+            border: 2px dashed transparent;
+            border-radius: 6px;
+            transition: .2s;
+        }
+
+        .slotCards.drag-over {
+            border-color: var(--green);
+            background: rgba(74, 222, 128, 0.05);
+        }
+
+        .cardProjeto {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            cursor: move;
+            transition: .2s;
+            position: relative;
+        }
+
+        .cardProjeto:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--green);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,.3);
+        }
+
+        .cardProjeto.dragging {
+            opacity: 0.4;
+        }
+
+        .cardTitulo {
+            font-size: 15px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            padding-right: 60px;
+        }
+
+        .cardInfo {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .badgeEtapa {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 10px;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .badge-Backlog { background: var(--badge-backlog); }
+        .badge-AN { background: var(--badge-an); }
+        .badge-AS { background: var(--badge-as); }
+        .badge-DEV { background: var(--badge-dev); }
+        .badge-Teste { background: var(--badge-teste); }
+        .badge-Implementação { background: var(--badge-imp); }
+        .badge-Concluído { background: var(--badge-conc); }
+        .badge-Congelado { background: var(--badge-cong); }
+        .badge-Cancelado { background: var(--badge-cancel); }
+
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,.7);
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            padding: 20px;
+        }
+
+        .modalContent {
+            background: var(--bg-panel);
+            padding: 24px;
+            border-radius: 12px;
+            width: 600px;
+            max-width: 95%;
+            max-height: 90vh;
+            overflow-y: auto;
+            border: 1px solid var(--border-light);
+            position: relative;
+        }
+
+        .modalViewContent {
+            width: 700px;
+        }
+
+        .modalTitulo {
+            color: var(--green);
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            padding-right: 30px;
+        }
+
+        .closeModal {
+            position: absolute;
+            top: 20px;
+            right: 24px;
+            font-size: 28px;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: .2s;
+        }
+
+        .closeModal:hover {
+            color: var(--red);
+        }
+
+        .formGrid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .formItem {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .formItem.full {
+            grid-column: 1 / -1;
+        }
+
+        .formItem label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .formItem input, .formItem select {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 10px 12px;
+            color: var(--text);
+            font-size: 14px;
+        }
+
+        .formItem input:focus, .formItem select:focus {
+            outline: none;
+            border-color: var(--green);
+            box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.15);
+        }
+
+        .formActions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .btnEditar, .btnSalvar, .btnDeletar {
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-weight: 700;
+            transition: .2s;
+            color: #fff;
+        }
+
+        .btnEditar { background: var(--orange); }
+        .btnSalvar { background: var(--green-strong); }
+        .btnDeletar { background: var(--red); }
+
+        .btnEditar:hover { opacity: .85; }
+        .btnSalvar:hover { background: var(--green-dark); }
+        .btnDeletar:hover { opacity: .85; }
+
+        .viewCardGrid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .viewItem {
+            background: var(--bg-card);
+            padding: 10px 12px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            font-size: 13px;
+        }
+
+        .viewItem b {
+            color: var(--text-muted);
+            font-size: 11px;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .historicoTitulo {
+            color: var(--orange);
+            font-size: 18px;
+            font-weight: 700;
+            margin: 20px 0 12px 0;
+        }
+
+        .historicoTimeline {
+            max-height: 300px;
+            overflow-y: auto;
+            margin-bottom: 20px;
+        }
+
+        .historicoTimeline .item {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+            padding: 10px;
+            background: var(--bg-card);
+            border-radius: 6px;
+            border: 1px solid var(--border);
+        }
+
+        .historicoTimeline .dot {
+            width: 12px;
+            height: 12px;
+            background: var(--green);
+            border-radius: 50%;
+            flex-shrink: 0;
+            margin-top: 4px;
+        }
+
+        .listaCardsModal {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .cardLista {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px;
+            cursor: pointer;
+            transition: .2s;
+            margin-bottom: 10px;
+        }
+
+        .cardLista:hover {
+            border-color: var(--green);
+            transform: translateY(-2px);
+        }
+
+        .badgeCongelado, .badgeCancelado {
+            color: white;
+            padding: 4px 12px;
+            font-size: 11px;
+            border-radius: 6px;
+            display: inline-block;
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+
+        .badgeCongelado { background: var(--blue); }
+        .badgeCancelado { background: var(--red); }
+
+        .emptyState {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-muted);
+            font-style: italic;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-dark);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--border-light);
+        }
+/* ============================= */
+/* BOTÃO BASE (FORMA PADRÃO)     */
+/* ============================= */
+.btnBase {
+    padding: 10px 18px;
+    border-radius: 8px;
+    border: none;
+    font-weight: 700;
+    cursor: pointer;
+    transition: .2s;
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+/* Novo Projeto */
+.btnNovoProjeto {
+    background: var(--green-strong);
+}
+.btnNovoProjeto:hover {
+    background: var(--green-dark);
+}
+
+/* Concluídos */
+.btnConcluidos {
+    background: #09712f;
+}
+.btnConcluidos:hover {
+    background: #16a34a;
+}
+
+/* Cronograma */
+.btnCronograma {
+    background: #7c3aed; /* roxo */
+}
+.btnCronograma:hover {
+    background: #6d28d9;
+}
+
+        
+    </style>
+{% endblock %}
+{% block conteudo %}
+<div id="modalConcluidos" class="modal">
+    <div class="modalContent" style="width:90%;max-width:1100px">
+        <span class="closeModal" onclick="fecharModal('modalConcluidos')">×</span>
+
+        <h2 class="modalTitulo">📊 Projetos Concluídos</h2>
+
+        <!-- FILTROS -->
+        <div class="formGrid" style="margin-bottom:20px">
+         <div class="formItem">
+             <label>Mês / Ano</label>
+             <select id="filtroMesConcluidos"></select>
+         </div>
+         
+            <div class="formItem">
+                <label>GP</label>
+                <select id="filtroGPConcluidos">
+                    <option value="">Todos</option>
+                </select>
+            </div>
+
+            <div class="formItem full">
+                <label>Buscar</label>
+                <input id="buscaConcluidos" placeholder="Projeto, módulo, responsável..." />
+            </div>
+        </div>
+
+        <!-- LISTA -->
+        <div id="listaConcluidos" class="listaCardsModal"></div>
+    </div>
+</div>
+
+    <h1 class="tituloPrincipal">📁 Planner Projetos - SM</h1>
+
+    <div class="topActions">
+        <button id="btnCongelados" class="btnCongelados">❄ Congelados</button>
+        <button id="btnCancelados" class="btnCancelados">🚫 Cancelados</button>
+<button id="btnConcluidos" class="btnBase btnConcluidos">
+    📊 Concluídos
+</button>
+
+
+        <button id="btnNovoProjeto" class="btnBase btnNovoProjeto">
+    + Novo Projeto
+</button>
+
+<button class="btnBase btnCronograma" onclick="window.location.href='/planner_portfolio/cronograma'">
+    🗓 Cronograma
+</button>
+
+
+		
+
+
+    </div>
+
+    <div class="filtrosContainer">
+        <select id="filtroResponsavel" class="filtroSelect">
+            <option value="">🔍 Recursos</option>
+        </select>
+        <select id="filtroGP" class="filtroSelect">
+            <option value="">🔍 GP</option>
+        </select>
+        <select id="filtroModulo" class="filtroSelect">
+            <option value="">🔍 Módulos</option>
+        </select>
+        <select id="filtroArea" class="filtroSelect">
+            <option value="">🔍 Áreas</option>
+        </select>
+		   <input
+    type="text"
+    id="filtroTexto"
+    class="filtroSelect"
+    placeholder="🔍 Buscar projeto, responsável, GP..."
+    style="min-width:260px"
+/>
+
+    </div>
+
+    <div class="contadoresContainer">
+        <div class="contador" id="countBacklog">📌 Backlog (0)</div>
+        <div class="contador" id="countAN">📝 AN (0)</div>
+        <div class="contador" id="countAS">📐 AS (0)</div>
+        <div class="contador" id="countDEV">💻 DEV (0)</div>
+        <div class="contador" id="countTeste">🧪 Teste (0)</div>
+        <div class="contador" id="countImp">🚀 Implementação (0)</div>
+        <div class="contador" id="countConc">✅ Concluído (0)</div>
+    </div>
+
+    <div id="scrollTopo">
+        <div></div>
+    </div>
+
+    <div id="kanbanContainer" class="kanbanContainer">
+        <div class="colunaKanban" data-etapa="Backlog">
+            <h3 class="tituloColuna">📌 Backlog</h3>
+            <div class="slotCards" id="colBacklog"></div>
+        </div>
+        <div class="colunaKanban" data-etapa="AN">
+            <h3 class="tituloColuna">📝 AN</h3>
+            <div class="slotCards" id="colAN"></div>
+        </div>
+        <div class="colunaKanban" data-etapa="AS">
+            <h3 class="tituloColuna">📐 AS</h3>
+            <div class="slotCards" id="colAS"></div>
+        </div>
+        <div class="colunaKanban" data-etapa="DEV">
+            <h3 class="tituloColuna">💻 DEV</h3>
+            <div class="slotCards" id="colDEV"></div>
+        </div>
+        <div class="colunaKanban" data-etapa="Teste">
+            <h3 class="tituloColuna">🧪 Teste</h3>
+            <div class="slotCards" id="colTeste"></div>
+        </div>
+        <div class="colunaKanban" data-etapa="Implementação">
+            <h3 class="tituloColuna">🚀 Implementação</h3>
+            <div class="slotCards" id="colImp"></div>
+        </div>
+        <div class="colunaKanban" data-etapa="Concluído">
+            <h3 class="tituloColuna">
+                ✅ Concluído
+              
+            </h3>
+            <div class="slotCards" id="colConc"></div>
+        </div>
+
+
+    <!-- Modal: Congelados -->
+    <div id="modalCongelados" class="modal">
+        <div class="modalContent">
+            <span class="closeModal" onclick="fecharModal('modalCongelados')">×</span>
+            <h2 class="modalTitulo">❄ Projetos Congelados</h2>
+            <div id="listaCongelados" class="listaCardsModal"></div>
+        </div>
+    </div>
+
+    <!-- Modal: Cancelados -->
+    <div id="modalCancelados" class="modal">
+        <div class="modalContent">
+            <span class="closeModal" onclick="fecharModal('modalCancelados')">×</span>
+            <h2 class="modalTitulo">🚫 Projetos Cancelados</h2>
+            <div id="listaCancelados" class="listaCardsModal"></div>
+        </div>
+    </div>
+
+    <!-- Modal: Novo Projeto -->
+    <div id="modalNovoProjeto" class="modal">
+        <div class="modalContent">
+            <span class="closeModal" onclick="fecharModal('modalNovoProjeto')">×</span>
+            <h2 class="modalTitulo">➕ Novo Projeto</h2>
+            <div class="formGrid">
+                <div class="formItem full">
+                    <label>Projeto / Demanda *</label>
+                    <input id="novoProjetoNome" placeholder="Ex: EHP8">
+                </div>
+                <div class="formItem">
+                    <label>Módulo</label>
+                    <input id="novoModulo" placeholder="Ex: LES">
+                </div>
+                <div class="formItem">
+                    <label>Área Solicitante</label>
+                    <input id="novoArea" placeholder="Ex: TI">
+                </div>
+                <div class="formItem">
+                    <label>Gestor de Projetos (GP)</label>
+                    <input id="novoGP" placeholder="Nome do GP">
+                </div>
+                <div class="formItem">
+                    <label>Recurso</label>
+                    <input id="novoResponsavel" placeholder="Nome do responsável">
+                </div>
+                <div class="formItem">
+                    <label>Início do Projeto</label>
+                    <input type="date" id="novoInicioProjeto">
+                </div>
+                <div class="formItem">
+                    <label>Fim do Projeto</label>
+                    <input type="date" id="novoFimProjeto">
+                </div>
+            </div>
+            <div class="formActions">
+                <button class="btnSalvar" onclick="salvarNovoProjeto()">Salvar Projeto</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Visualizar -->
+    <div id="modalView" class="modal">
+        <div class="modalContent modalViewContent">
+            <span class="closeModal" onclick="fecharModal('modalView')">×</span>
+            <h2 id="viewTitulo" class="modalTitulo"></h2>
+            <div class="viewCardGrid">
+                <div class="viewItem"><b>Módulo</b><span id="viewModulo"></span></div>
+                <div class="viewItem"><b>Área</b><span id="viewArea"></span></div>
+                <div class="viewItem"><b>Recurso</b><span id="viewResponsavel"></span></div>
+                <div class="viewItem"><b>Gestor de Projetos</b><span id="viewGP"></span></div>
+                <div class="viewItem"><b>Status Geral</b><span id="viewStatusPlanilha"></span></div>
+                <div class="viewItem"><b>Etapa Atual</b><span id="viewEtapa"></span></div>
+                <div class="viewItem"><b>Início do Projeto</b><span id="viewInicioProjeto"></span></div>
+                <div class="viewItem"><b>Fim do Projeto</b><span id="viewFimProjeto"></span></div>
+                <div class="viewItem"><b>Conclusão Etapa Atual</b><span id="viewFimEtapa"></span></div>
+            </div>
+            <h3 class="historicoTitulo">📜 Histórico de Movimentações</h3>
+            <div id="viewHistorico" class="historicoTimeline"></div>
+            <div class="formActions">
+                <button class="btnDeletar" onclick="deletarProjeto()">🗑 Excluir</button>
+                <button class="btnEditar" onclick="abrirModalEditar()">✏ Editar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Editar Projeto -->
+    <div id="modalEditarProjeto" class="modal">
+        <div class="modalContent">
+            <span class="closeModal" onclick="fecharModal('modalEditarProjeto')">×</span>
+            <h2 class="modalTitulo">✏ Editar Projeto</h2>
+            <div class="formGrid">
+
+                <div class="formItem full">
+                    <label>Projeto / Demanda</label>
+                    <input id="editProjetoNome">
+                </div>
+                <div class="formItem">
+                    <label>Recurso</label>
+                    <input id="editResponsavel">
+                </div>
+                <div class="formItem">
+                    <label>Gestor de Projetos</label>
+                    <input id="editGP">
+                </div>
+			    <div class="formItem">
+                <label>Etapa</label>
+                <select id="editEtapa">
+                    <option>Backlog</option>
+                    <option>AN</option>
+                    <option>AS</option>
+                    <option>DEV</option>
+                    <option>Teste</option>
+                    <option>Implementação</option>
+                    <option>Concluído</option>
+                </select>
+                    </div>
+                <div class="formItem">
+                    <label>Status Geral</label>
+                    <select id="editStatus">
+                        <option>Em andamento</option>
+                        <option>Concluído</option>
+                        <option>Congelado</option>
+                        <option>Cancelado</option>
+                        <option>Não planejado</option>
+                    </select>
+                </div>
+                <div class="formItem">
+                    <label>Início do Projeto</label>
+                    <input type="date" id="editInicioProjeto">
+                </div>
+                <div class="formItem">
+                    <label>Fim do Projeto</label>
+                    <input type="date" id="editFimProjeto">
+                </div>
+            </div>
+            <div class="formActions">
+                <button class="btnSalvar" onclick="salvarEdicaoProjeto()">Salvar Alterações</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Datas Etapa -->
+    <div id="modalDatasEtapa" class="modal">
+        <div class="modalContent">
+            <span class="closeModal" onclick="fecharModal('modalDatasEtapa')">×</span>
+            <h2 class="modalTitulo">📅 Período da Etapa</h2>
+            <div class="formGrid">
+                <div class="formItem">
+                    <label>Início da Etapa</label>
+                    <input type="date" id="dataInicioEtapa">
+                </div>
+                <div class="formItem">
+                    <label>Conclusão da Etapa</label>
+                    <input type="date" id="dataFimEtapa">
+                </div>
+                <div class="formItem full">
+                    <label>Recurso da Etapa</label>
+                    <select id="responsavelEtapa">
+                        <option value="">Selecione um Recurso</option>
+                    </select>
+                </div>
+            </div>
+            <div class="formActions">
+                <button class="btnSalvar" onclick="confirmarMovimentacao()">Confirmar Movimentação</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        "use strict";
+
+        let projetos = [];
+        let cardArrastado = null;
+        let projetoEditando = null;
+        let movimentoPendente = null;
+        let todosResponsaveis = [];
+
+        const $ = (id) => document.getElementById(id);
+
+        const COL_MAP = {
+            "Backlog": "colBacklog",
+            "AN": "colAN",
+            "AS": "colAS",
+            "DEV": "colDEV",
+            "Teste": "colTeste",
+            "Implementação": "colImp",
+            "Concluído": "colConc"
+        };
+
+        function abrirModal(id) { $(id).style.display = "flex"; }
+        function fecharModal(id) { $(id).style.display = "none"; }
+
+        function formatarData(data) {
+            if (!data) return "Sem data";
+        
+            const d = new Date(data);
+            if (isNaN(d.getTime())) return "Sem data";
+        
+            return d.toISOString().split("T")[0];
+        }
+
+
+        function escapeHtml(s) {
+            return String(s || "")
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;");
+        }
+        // ================================
+        // GERAR MESES PARA CONCLUÍDOS
+        // ================================
+        function gerarMesesConcluidos() {
+            const select = $("filtroMesConcluidos");
+            if (!select) return;
+        
+            const meses = {};
+        
+            projetos.forEach(p => {
+                if (p.etapa !== "Concluído" || !p.conclusao_projeto) return;
+        
+                if (!p.conclusao_projeto) return false;
+                const d = new Date(p.conclusao_projeto);
+                if (isNaN(d.getTime())) return false;
+
+                const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+                meses[key] = d;
+            });
+        
+            const ordenados = Object.keys(meses).sort((a, b) => b.localeCompare(a));
+        
+            select.innerHTML = `<option value="">Todos</option>`;
+        
+            ordenados.forEach(k => {
+                const [ano, mes] = k.split("-");
+                const nomeMes = new Date(ano, mes - 1)
+                    .toLocaleString("pt-BR", { month: "long" });
+        
+                const opt = document.createElement("option");
+                opt.value = k;
+                opt.textContent = `${nomeMes.charAt(0).toUpperCase() + nomeMes.slice(1)} / ${ano}`;
+                select.appendChild(opt);
+            });
+        }
+
+        async function carregarProjetos() {
+            const r = await fetch("/api/planner_portfolio");
+            const dados = await r.json();
+
+            projetos = dados || [];
+            
+            // Coletar todos os responsáveis únicos
+            todosResponsaveis = [...new Set(projetos.map(p => p.responsavel).filter(r => r))].sort();
+
+            renderizarKanban();
+            carregarFiltros();
+        }
+
+        function renderizarKanban() {
+            const cont = {
+                Backlog: 0,
+                AN: 0,
+                AS: 0,
+                DEV: 0,
+                Teste: 0,
+                Implementação: 0,
+                Concluído: 0
+            };
+        
+            // Limpar colunas
+            Object.values(COL_MAP).forEach(id => {
+                const c = $(id);
+                if (c) c.innerHTML = "";
+            });
+        
+            projetos.forEach(p => {
+                // ❌ Não entram no Kanban
+                if (p.status_texto === "Congelado" || p.status_texto === "Cancelado") {
+                    return;
+                }
+        
+                if (!COL_MAP[p.etapa]) return;
+        
+                const col = $(COL_MAP[p.etapa]);
+                if (!col) return;
+        
+                const card = criarCard(p);
+        
+                // 🔹 REGRA VISUAL PARA CONCLUÍDOS
+                if (p.etapa === "Concluído" && !concluidoVisivel(p)) {
+                    card.style.display = "none";     // esconde visualmente
+                    card.dataset.oculto = "true";    // marca como oculto
+                } else {
+                    cont[p.etapa]++; // conta só os visíveis
+                }
+        
+                col.appendChild(card);
+            });
+        
+            $("countBacklog").innerText = `📌 Backlog (${cont.Backlog})`;
+            $("countAN").innerText = `📝 AN (${cont.AN})`;
+            $("countAS").innerText = `📐 AS (${cont.AS})`;
+            $("countDEV").innerText = `💻 DEV (${cont.DEV})`;
+            $("countTeste").innerText = `🧪 Teste (${cont.Teste})`;
+            $("countImp").innerText = `🚀 Implementação (${cont.Implementação})`;
+            $("countConc").innerText = `✅ Concluído (${cont.Concluído})`;
+        }
+
+        function criarCard(p) {
+            const d = document.createElement("div");
+            d.className = "cardProjeto";
+            d.draggable = true;
+            d.dataset.id = p.id;
+
+            d.innerHTML = `
+                <div class="badgeEtapa badge-${p.etapa}">${p.etapa}</div>
+                <div class="cardTitulo">${escapeHtml(p.projeto)}</div>
+                <div class="cardInfo">📦 ${escapeHtml(p.modulo || "-")}</div>
+                <div class="cardInfo">👤 ${escapeHtml(p.responsavel || "-")}</div>
+                <div class="cardInfo">🧭 ${escapeHtml(p.gp || "-")}</div>
+            `;
+
+            d.onclick = () => abrirModalView(p.id);
+            d.ondragstart = (e) => {
+                cardArrastado = d;
+                d.classList.add('dragging');
+                e.dataTransfer.effectAllowed = 'move';
+            };
+            d.ondragend = () => {
+                cardArrastado = null;
+                d.classList.remove('dragging');
+            };
+
+            return d;
+        }
+
+        async function abrirModalView(id) {
+            const p = projetos.find(x => x.id == id);
+            if (!p) return;
+
+            projetoEditando = p;
+
+            $("viewTitulo").innerText = p.projeto || "";
+            $("viewModulo").innerText = p.modulo || "-";
+            $("viewArea").innerText = p.area_solicitante || "-";
+            $("viewResponsavel").innerText = p.responsavel || "-";
+            $("viewGP").innerText = p.gp || "-";
+            $("viewStatusPlanilha").innerText = p.status_texto || "-";
+            $("viewEtapa").innerText = p.etapa || "-";
+            $("viewInicioProjeto").innerText = "-";
+            $("viewFimProjeto").innerText = formatarData(p.conclusao_projeto);
+            $("viewFimEtapa").innerText = formatarData(p.data_conclusao_etapa);
+
+            abrirModal("modalView");
+
+            const r = await fetch(`/api/planner_portfolio/historico/${id}`);
+            const hist = await r.json();
+
+            $("viewHistorico").innerHTML = hist.length
+                ? hist.map(h => `
+                    <div class="item">
+                        <div class="dot"></div>
+                        <div>
+                            <b>${formatarData(h.data)}</b><br>
+                            <span style="color: var(--text-muted)">${h.etapa_antiga || "-"}</span> 
+                            → <b style="color: var(--green)">${h.etapa_nova || "-"}</b><br>
+                            <small style="color: var(--text-muted)">
+                                👤 ${escapeHtml(h.responsavel || "-")} | 
+                                ${formatarData(h.data_inicio)} → ${formatarData(h.data_fim)}
+                            </small>
+                        </div>
+                    </div>
+                `).join("")
+                : '<div class="emptyState">Sem histórico de movimentações</div>';
+        }
+
+        function abrirModalEditar() {
+            if (!projetoEditando) return;
+
+            $("editProjetoNome").value = projetoEditando.projeto || "";
+            $("editResponsavel").value = projetoEditando.responsavel || "";
+            $("editGP").value = projetoEditando.gp || "";
+            $("editStatus").value = projetoEditando.status_texto || "Em andamento";
+            $("editInicioProjeto").value = "";
+            $("editFimProjeto").value = formatarData(projetoEditando.conclusao_projeto).split(' ')[0];
+			$("editEtapa").value = projetoEditando.etapa || "Backlog";
+
+
+            fecharModal("modalView");
+            abrirModal("modalEditarProjeto");
+        }
+
+        async function salvarEdicaoProjeto() {
+            if (!projetoEditando) return;
+        
+            const novaEtapa = $("editEtapa").value;
+            const etapaAntiga = projetoEditando.etapa;
+        
+            // 🔹 Atualiza dados básicos
+            await fetch("/api/planner_portfolio/editar", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    id: projetoEditando.id,
+                    Projeto_Demanda: $("editProjetoNome").value,
+                    Recurso_Ativo: $("editResponsavel").value,
+                    Gestor_de_Projetos: $("editGP").value,
+                    Status: $("editStatus").value
+                })
+            });
+        
+            // 🔥 SE A ETAPA MUDOU → USA O MESMO FLUXO DO DRAG
+            if (novaEtapa !== etapaAntiga) {
+                movimentoPendente = {
+                    id: projetoEditando.id,
+                    etapa: novaEtapa,
+                    etapa_antiga: etapaAntiga,
+                    responsavel_atual: $("editResponsavel").value
+                };
+        
+                carregarResponsaveisNoModal(movimentoPendente.responsavel_atual);
+        
+                fecharModal("modalEditarProjeto");
+                abrirModal("modalDatasEtapa");
+                return; // ⛔ NÃO recarrega ainda
+            }
+        
+            fecharModal("modalEditarProjeto");
+            carregarProjetos();
+        }
+
+
+        async function deletarProjeto() {
+            if (!projetoEditando) return;
+            
+            if (!confirm(`Tem certeza que deseja excluir o projeto "${projetoEditando.projeto}"?`)) {
+                return;
+            }
+
+            await fetch("/api/planner_portfolio/deletar", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ id: projetoEditando.id })
+            });
+
+            fecharModal("modalView");
+            projetoEditando = null;
+            carregarProjetos();
+        }
+
+        async function salvarNovoProjeto() {
+            const dados = {
+                Projeto_Demanda: $("novoProjetoNome").value,
+                Módulo: $("novoModulo").value,
+                Área_solicitante: $("novoArea").value,
+                Gestor_de_Projetos: $("novoGP").value,
+                Recurso_Ativo: $("novoResponsavel").value
+            };
+
+            if (!dados.Projeto_Demanda) {
+                alert("O nome do projeto é obrigatório!");
+                return;
+            }
+
+            await fetch("/api/planner_portfolio/novo", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(dados)
+            });
+
+            $("novoProjetoNome").value = "";
+            $("novoModulo").value = "";
+            $("novoArea").value = "";
+            $("novoGP").value = "";
+            $("novoResponsavel").value = "";
+            $("novoInicioProjeto").value = "";
+            $("novoFimProjeto").value = "";
+
+            fecharModal("modalNovoProjeto");
+            carregarProjetos();
+        }
+
+        function carregarResponsaveisNoModal(responsavelAtual) {
+            const select = $("responsavelEtapa");
+            if (!select) return;
+
+            select.innerHTML = `<option value="">Selecione um responsável</option>`;
+            
+            todosResponsaveis.forEach(r => {
+                const option = document.createElement("option");
+                option.value = r;
+                option.textContent = r;
+                if (r === responsavelAtual) {
+                    option.selected = true;
+                }
+                select.appendChild(option);
+            });
+        }
+
+        function bindDragDrop() {
+            document.querySelectorAll(".slotCards").forEach(col => {
+                col.addEventListener("dragover", (e) => {
+                    e.preventDefault();
+                    col.classList.add('drag-over');
+                });
+
+                col.addEventListener("dragleave", () => {
+                    col.classList.remove('drag-over');
+                });
+
+                col.addEventListener("drop", (e) => {
+                    e.preventDefault();
+                    col.classList.remove('drag-over');
+                    
+                    if (!cardArrastado) return;
+
+                    const p = projetos.find(x => x.id == cardArrastado.dataset.id);
+                    const novaEtapa = col.parentElement.dataset.etapa;
+
+                    movimentoPendente = {
+                        id: cardArrastado.dataset.id,
+                        etapa: novaEtapa,
+                        etapa_antiga: p.etapa,
+                        responsavel_atual: p.responsavel
+                    };
+
+                    // Carregar responsáveis no select
+                    carregarResponsaveisNoModal(p.responsavel);
+                    
+                    abrirModal("modalDatasEtapa");
+                });
+            });
+        }
+
+        async function confirmarMovimentacao() {
+            if (!movimentoPendente) return;
+
+            const responsavel = $("responsavelEtapa").value || movimentoPendente.responsavel_atual || "";
+
+            await fetch("/api/planner_portfolio/move", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    id: movimentoPendente.id,
+                    etapa: movimentoPendente.etapa,
+                    data_inicio: $("dataInicioEtapa").value,
+                    data_fim: $("dataFimEtapa").value,
+                    responsavel: responsavel
+                })
+            });
+
+            $("dataInicioEtapa").value = "";
+            $("dataFimEtapa").value = "";
+            $("responsavelEtapa").value = "";
+
+            movimentoPendente = null;
+            fecharModal("modalDatasEtapa");
+            carregarProjetos();
+        }
+
+        function carregarFiltros() {
+            carregarFiltro("filtroResponsavel", "responsavel");
+            carregarFiltro("filtroGP", "gp");
+            carregarFiltro("filtroModulo", "modulo");
+            carregarFiltro("filtroArea", "area_solicitante");
+        }
+
+        function carregarFiltro(id, campo) {
+            const s = $(id);
+            if (!s) return;
+
+            const valores = [...new Set(
+                projetos
+                    .filter(p => p.etapa !== "Cancelado" && p.etapa !== "Congelado")
+                    .map(p => p[campo])
+                    .filter(v => v)
+            )].sort();
+            
+            const primeiraOpcao = s.options[0].text;
+            s.innerHTML = `<option value="">${primeiraOpcao}</option>`;
+            valores.forEach(v => s.innerHTML += `<option>${escapeHtml(v)}</option>`);
+            s.onchange = aplicarFiltros;
+        }
+
+        function aplicarFiltros() {
+            const texto = $("filtroTexto")?.value.toLowerCase() || "";
+            const r = $("filtroResponsavel").value;
+            const g = $("filtroGP").value;
+            const m = $("filtroModulo").value;
+            const a = $("filtroArea").value;
+        
+            const filtrados = projetos.filter(p => {
+                if (p.status_texto === "Congelado" || p.status_texto === "Cancelado") return false;
+
+        
+                const textoMatch =
+                    !texto ||
+                    (p.projeto || "").toLowerCase().includes(texto) ||
+                    (p.responsavel || "").toLowerCase().includes(texto) ||
+                    (p.gp || "").toLowerCase().includes(texto) ||
+                    (p.modulo || "").toLowerCase().includes(texto) ||
+                    (p.area_solicitante || "").toLowerCase().includes(texto);
+        
+                return (
+                    textoMatch &&
+                    (!r || p.responsavel === r) &&
+                    (!g || p.gp === g) &&
+                    (!m || p.modulo === m) &&
+                    (!a || p.area_solicitante === a)
+                );
+            });
+        
+            const temp = projetos;
+            projetos = filtrados;
+            renderizarKanban();
+            projetos = temp;
+        }
+
+
+        async function abrirModalCongelados() {
+            const r = await fetch("/api/planner_portfolio/congelados");
+            const dados = await r.json();
+
+            $("listaCongelados").innerHTML = dados.length
+                ? dados.map(p => `
+                    <div class="cardLista" onclick="abrirModalView(${p.id})">
+                        <span class="badgeCongelado">❄ Congelado</span>
+                        <div class="cardTitulo">${escapeHtml(p.projeto)}</div>
+                        <div class="cardInfo">📦 ${escapeHtml(p.modulo || "-")}</div>
+                        <div class="cardInfo">👤 ${escapeHtml(p.responsavel || "-")}</div>
+                    </div>
+                `).join("")
+                : '<div class="emptyState">Nenhum projeto congelado</div>';
+
+            abrirModal("modalCongelados");
+        }
+
+        async function abrirModalCancelados() {
+            const r = await fetch("/api/planner_portfolio/cancelados");
+            const dados = await r.json();
+
+            $("listaCancelados").innerHTML = dados.length
+                ? dados.map(p => `
+                    <div class="cardLista" onclick="abrirModalView(${p.id})">
+                        <span class="badgeCancelado">🚫 Cancelado</span>
+                        <div class="cardTitulo">${escapeHtml(p.projeto)}</div>
+                        <div class="cardInfo">📦 ${escapeHtml(p.modulo || "-")}</div>
+                        <div class="cardInfo">👤 ${escapeHtml(p.responsavel || "-")}</div>
+                    </div>
+                `).join("")
+                : '<div class="emptyState">Nenhum projeto cancelado</div>';
+
+            abrirModal("modalCancelados");
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            $("btnCongelados").onclick = abrirModalCongelados;
+            $("btnCancelados").onclick = abrirModalCancelados;
+            $("btnNovoProjeto").onclick = () => abrirModal("modalNovoProjeto");
+			$("filtroTexto").addEventListener("input", aplicarFiltros);
+			
+
+            $("filtroMesConcluidos")?.addEventListener("change", renderizarConcluidos);
+            $("filtroGPConcluidos")?.addEventListener("change", renderizarConcluidos);
+            $("buscaConcluidos")?.addEventListener("input", renderizarConcluidos);
+            
+
+			
+			$("btnConcluidos").onclick = abrirModalConcluidos;
+
+          
+           $("filtroGPConcluidos").onchange = renderizarConcluidos;
+           $("buscaConcluidos").addEventListener("input", renderizarConcluidos);
+
+
+
+
+            window.addEventListener("click", (e) => {
+                document.querySelectorAll(".modal").forEach(m => {
+                    if (e.target === m) fecharModal(m.id);
+                });
+            });
+
+            const scrollTopo = $("scrollTopo");
+            const kanban = $("kanbanContainer");
+
+            if (scrollTopo && kanban) {
+                scrollTopo.addEventListener("scroll", () => {
+                    kanban.scrollLeft = scrollTopo.scrollLeft;
+                });
+
+                kanban.addEventListener("scroll", () => {
+                    scrollTopo.scrollLeft = kanban.scrollLeft;
+                });
+            }
+
+            bindDragDrop();
+            carregarProjetos();
+        });
+
+        window.fecharModal = fecharModal;
+        window.abrirModalView = abrirModalView;
+        function irParaCronograma() {
+            window.location.href = "/planner_portfolio/cronograma";
+        }
+        // ================================
+        // REGRA VISUAL DE CONCLUÍDOS
+        // ================================
+        function concluidoVisivel(p, diasLimite = 90) {
+            if (p.etapa !== "Concluído") return true;
+        
+            const dataBase = p.data_conclusao_etapa || p.conclusao_projeto;
+            if (!dataBase) return false;
+        
+            const hoje = new Date();
+            const dataConclusao = new Date(dataBase);
+        
+            if (isNaN(dataConclusao.getTime())) return false;
+        
+            const diffDias = Math.floor(
+                (hoje.setHours(0,0,0,0) - dataConclusao.setHours(0,0,0,0)) 
+                / (1000 * 60 * 60 * 24)
+            );
+        
+            return diffDias <= diasLimite;
+        }
+
+
+        
+        // =======================================
+        // MODAL CONCLUÍDOS
+        // =======================================
+        
+
+        
+        
+        
+        function popularFiltroGPConcluidos() {
+            const select = $("filtroGPConcluidos");
+            if (!select) return;
+        
+            const gps = [...new Set(
+                projetos
+                    .filter(p => p.etapa === "Concluído")
+                    .map(p => p.gp)
+                    .filter(g => g)
+            )].sort();
+        
+            select.innerHTML = `<option value="">Todos</option>`;
+            gps.forEach(g => {
+                const opt = document.createElement("option");
+                opt.value = g;
+                opt.textContent = g;
+                select.appendChild(opt);
+            });
+        }
+        
+        function renderizarConcluidos() {
+            const mesSelecionado = $("filtroMesConcluidos").value;
+            const gp = $("filtroGPConcluidos").value;
+            const busca = $("buscaConcluidos").value.toLowerCase();
+        
+            let lista = projetos.filter(p => p.etapa === "Concluído");
+        
+            // 🔹 Filtro por MÊS/ANO
+            if (mesSelecionado) {
+                lista = lista.filter(p => {
+            const dataBase = p.data_conclusao_etapa || p.conclusao_projeto;
+            if (!dataBase) return false;
+            
+            const d = new Date(dataBase);
+            if (isNaN(d.getTime())) return false;
+            
+                    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+                    return key === mesSelecionado;
+                });
+            }
+        
+            // 🔹 Filtro GP
+            if (gp) {
+                lista = lista.filter(p => p.gp === gp);
+            }
+        
+            // 🔹 Busca texto
+            if (busca) {
+                lista = lista.filter(p =>
+                    (p.projeto || "").toLowerCase().includes(busca) ||
+                    (p.modulo || "").toLowerCase().includes(busca) ||
+                    (p.responsavel || "").toLowerCase().includes(busca)
+                );
+            }
+        
+            const container = $("listaConcluidos");
+        
+            if (!lista.length) {
+                container.innerHTML = `<div class="emptyState">Nenhum projeto encontrado</div>`;
+                return;
+            }
+        
+            container.innerHTML = lista.map(p => `
+                <div class="cardLista" onclick="abrirModalView(${p.id})">
+                    <span class="badgeCongelado" style="background:#22c55e">✅ Concluído</span>
+                    <div class="cardTitulo">${escapeHtml(p.projeto)}</div>
+                    <div class="cardInfo">📦 ${escapeHtml(p.modulo || "-")}</div>
+                    <div class="cardInfo">👤 ${escapeHtml(p.responsavel || "-")}</div>
+                    <div class="cardInfo">🧭 ${escapeHtml(p.gp || "-")}</div>
+                    <div class="cardInfo">📅 ${formatarData(p.conclusao_projeto)}</div>
+                </div>
+            `).join("");
+        }
+
+        function abrirModalConcluidos() {
+            abrirModal("modalConcluidos");
+        
+            gerarMesesConcluidos();
+            popularFiltroGPConcluidos();
+            renderizarConcluidos();
+        }
+		
+    </script>
+
+{% endblock %}

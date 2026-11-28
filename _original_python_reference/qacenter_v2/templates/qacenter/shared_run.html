@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ run.name }} - Execução compartilhada</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="{{ url_for('qacenter_v2.static', filename='qacenter/style.css') }}">
+</head>
+<body class="qa-public-body">
+  <div class="qa-public-wrap">
+    <div class="qa-header-block">
+      <div>
+        <div class="qa-breadcrumbs">Execução compartilhada</div>
+        <h1>{{ run.name }}</h1>
+        <p class="qa-subtitle">{{ run.project_name }} · {{ run.suite_name or 'Sem suíte' }} · {{ run.milestone_name or 'Sem milestone' }}</p>
+      </div>
+    </div>
+    <div class="qa-grid qa-grid-2-1">
+      <section class="qa-card qa-card-section">
+        <table class="qa-table"><thead><tr><th>Status</th><th>ID</th><th>Título</th><th>Seção</th></tr></thead><tbody>{% for item in items %}<tr><td><span class="qa-status-pill status-{{ item.status }}">{{ item.status|pretty_status }}</span></td><td>{{ item.case_code }}</td><td>{{ item.title }}</td><td>{{ item.section_name or '—' }}</td></tr>{% endfor %}</tbody></table>
+      </section>
+      <aside class="qa-right-column">
+        <div class="qa-card qa-card-section"><div class="qa-card-title-row"><h2>Status</h2></div><canvas id="publicRunDonut" height="220"></canvas><div class="qa-status-legend">{% for seg in progress.segments %}<div><span class="qa-dot" style="background:{{ seg.color }}"></span>{{ seg.label }}: {{ seg.value }}</div>{% endfor %}</div></div>
+      </aside>
+    </div>
+  </div>
+<script>
+new Chart(document.getElementById('publicRunDonut'), {type:'doughnut', data:{labels:{{ progress.segments|map(attribute='label')|list|tojson }}, datasets:[{data:{{ progress.segments|map(attribute='value')|list|tojson }}, backgroundColor:{{ progress.segments|map(attribute='color')|list|tojson }} }]}, options:{plugins:{legend:{display:false}}}});
+</script>
+</body>
+</html>

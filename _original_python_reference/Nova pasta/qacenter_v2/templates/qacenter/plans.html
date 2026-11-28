@@ -1,0 +1,56 @@
+{% extends 'qacenter/layout.html' %}
+{% block qa_content %}
+<div class="qa-header-block">
+  <div>
+    <div class="qa-breadcrumbs"><a href="{{ url_for('qacenter_v2.projects') }}">Dashboard</a> &gt; <a href="{{ url_for('qacenter_v2.project_overview', project_id=project.id) }}">{{ project.name }}</a> &gt; Test Plans</div>
+    <h1>Test Plans</h1>
+    <p class="qa-subtitle">Agrupe runs por configuração e milestone.</p>
+  </div>
+</div>
+
+<div class="qa-grid qa-grid-2-1">
+  <section>
+    <div class="qa-card qa-card-section">
+      <table class="qa-table">
+        <thead><tr><th>Plan</th><th>Milestone</th><th>Runs</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for plan in plans %}
+            <tr onclick="window.location='{{ url_for('qacenter_v2.plan_detail', plan_id=plan.id) }}'">
+              <td><a href="{{ url_for('qacenter_v2.plan_detail', plan_id=plan.id) }}">{{ plan.name }}</a><div class="qa-muted-small">{{ plan.entries_total }} entries</div></td>
+              <td>{{ plan.milestone_name or '—' }}</td>
+              <td>{{ plan.runs_total }}</td>
+              <td><span class="qa-status-pill status-{{ 'completed' if plan.is_closed else 'active' }}">{{ 'Closed' if plan.is_closed else 'Open' }}</span></td>
+            </tr>
+          {% else %}
+            <tr><td colspan="4"><div class="qa-empty-inline">Nenhum plan criado.</div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <aside class="qa-right-column">
+    <div class="qa-card qa-card-section">
+      <div class="qa-card-title-row"><h2>Create Test Plan</h2></div>
+      <form method="post" action="{{ url_for('qacenter_v2.create_plan', project_id=project.id) }}" class="qa-form qa-form-stack">
+        <label>Name *</label><input name="name" required>
+        <label>Description</label><textarea name="description" rows="3"></textarea>
+        <label>Milestone</label>
+        <select name="milestone_id"><option value="">— None —</option>{% for row in milestones %}<option value="{{ row.id }}">{{ row.name }}</option>{% endfor %}</select>
+        <label>Suite</label>
+        <select name="suite_id">{% for row in suites %}<option value="{{ row.id }}">{{ row.name }}</option>{% endfor %}</select>
+        <label>Configuration(s)</label>
+        <div class="qa-checkbox-group">
+          {% for cfg in configurations %}
+            <label class="qa-check"><input type="checkbox" name="configuration_ids" value="{{ cfg.id }}"> {{ cfg.group_name }} / {{ cfg.name }}</label>
+          {% endfor %}
+        </div>
+        <label>Start Date</label><input type="date" name="start_date">
+        <label>End Date</label><input type="date" name="end_date">
+        <label>References</label><input name="refs">
+        <button class="qa-btn qa-btn-primary">Add Test Plan</button>
+      </form>
+    </div>
+  </aside>
+</div>
+{% endblock %}

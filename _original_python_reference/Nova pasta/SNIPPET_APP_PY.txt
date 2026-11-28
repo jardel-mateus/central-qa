@@ -1,0 +1,9 @@
+from qacenter_v2 import init_app as init_qacenter_v2
+
+app.config["QA_CENTER_DB"] = os.path.join(DATA_DIR, "qa_center_v2.sqlite3")
+init_qacenter_v2(app)
+
+@app.route("/qa_center")
+@permission_required('logs')
+def qa_center():
+    return redirect(url_for("qacenter_v2.projects"))

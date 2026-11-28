@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Logs | Central QA{% endblock %}
+{% block page_title %}Logs e Suporte{% endblock %}
+{% block conteudo %}
+<div class="v8-page v9-page v8-logs" data-module="Suporte">
+  <section class="v8-hero v9-hero">
+    <div><div class="v8-eyebrow">Suporte • operação • rastreabilidade</div><h1>Logs do sistema</h1><p>Central para enxergar erros, eventos, falhas de IA, atividades do QA Center e rastrear suporte sem abrir banco manualmente.</p></div>
+    <div class="v8-hero-actions"><button class="v8-btn ghost" id="btnLogsRefresh">🔄 Atualizar</button><a class="v8-btn" href="/api/v9/support/export">📦 Exportar pacote suporte</a><button class="v8-btn danger" id="btnLogsClear">🗑 Limpar logs</button></div>
+  </section>
+
+  <section id="v10SupportReadiness"></section>
+
+  <section class="v9-support-strip" id="v9SupportStrip"><div class="v8-empty">Carregando saúde de suporte...</div></section>
+
+  <section class="v8-filter-card">
+    <label><span>Tipo</span><select id="logTipo" class="v8-input"><option value="">Todos</option><option>INFO</option><option>QA</option><option>AI</option><option>ERRO</option><option>QA CENTER</option></select></label>
+    <label><span>Módulo</span><input id="logModulo" class="v8-input" placeholder="qa_center, relatorios, ia_center..."></label>
+    <label><span>Busca</span><input id="logBusca" class="v8-input" placeholder="erro, usuário, mensagem..."></label>
+    <div class="v8-filter-actions"><button class="v8-btn primary" id="btnLogsFilter">Filtrar</button></div>
+  </section>
+
+  <section class="v8-grid-3"><article class="v8-card"><div class="v8-card-head"><h2>Por tipo</h2></div><div id="logsByType" class="v8-stack-list"></div></article><article class="v8-card"><div class="v8-card-head"><h2>Por módulo</h2></div><div id="logsByModule" class="v8-stack-list"></div></article><article class="v8-card danger-soft"><div class="v8-card-head"><h2>Erros recentes</h2></div><div id="logsErrors" class="v8-critical-list"></div></article></section>
+
+  <article class="v8-card"><div class="v8-card-head"><h2>Eventos</h2><span id="logsCount">0 registros</span></div><div class="v8-table-wrap"><table class="v8-table"><thead><tr><th>ID</th><th>Tipo</th><th>Módulo</th><th>Usuário</th><th>Mensagem</th><th>Data</th></tr></thead><tbody id="logsRows"><tr><td colspan="6">Carregando...</td></tr></tbody></table></div></article>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/v8-logs.js" defer></script><script src="/static/js/v9-support.js" defer></script><script src="/static/js/v10-support.js" defer></script>{% endblock %}

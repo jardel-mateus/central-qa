@@ -1,0 +1,10 @@
+{
+  "glpi_url": "https://chamados.stara.com.br/front/login.php",
+  "source_query_url": "https://chamados.stara.com.br/front/report.dynamic.php?item_type=Ticket&sort%5B0%5D=15&order%5B0%5D=DESC&start=0&criteria%5B0%5D%5Blink%5D=AND&criteria%5B0%5D%5Bfield%5D=65&criteria%5B0%5D%5Bsearchtype%5D=equals&criteria%5B0%5D%5Bvalue%5D=2&criteria%5B1%5D%5Blink%5D=AND&criteria%5B1%5D%5Bfield%5D=15&criteria%5B1%5D%5Bsearchtype%5D=morethan&criteria%5B1%5D%5Bvalue%5D=-1YEAR&display_type=-3",
+  "username": "jardel.oliveira",
+  "password": "",
+  "updated_at": "2026-05-08T11:58:47",
+  "last_sync_at": "2026-05-08T11:59:27",
+  "last_sync_status": "ok",
+  "last_sync_message": "4756 chamado(s) importado(s) do GLPI."
+}

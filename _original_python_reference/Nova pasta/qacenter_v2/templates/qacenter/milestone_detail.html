@@ -1,0 +1,39 @@
+{% extends 'qacenter/layout.html' %}
+{% block qa_content %}
+<div class="qa-header-block">
+  <div>
+    <div class="qa-breadcrumbs"><a href="{{ url_for('qacenter_v2.project_milestones', project_id=milestone.project_id) }}">Milestones</a> &gt; {{ milestone.name }}</div>
+    <h1>{{ milestone.name }}</h1>
+    <p class="qa-subtitle">{{ milestone.start_date or '—' }} → {{ milestone.due_date or '—' }}</p>
+  </div>
+  <div class="qa-header-actions"><form method="post" action="{{ url_for('qacenter_v2.toggle_milestone', milestone_id=milestone.id) }}"><button class="qa-btn qa-btn-secondary">{% if milestone.status == 'completed' %}Reopen{% else %}Complete Milestone{% endif %}</button></form></div>
+</div>
+<div class="qa-grid qa-grid-2-1">
+  <section>
+    <div class="qa-card qa-card-section">
+      <div class="qa-card-title-row"><h2>Runs</h2></div>
+      <table class="qa-table"><thead><tr><th>Run</th><th>Progress</th><th>Status</th></tr></thead><tbody>
+      {% for run in runs %}
+        <tr onclick="window.location='{{ url_for('qacenter_v2.run_detail', run_id=run.id) }}'">
+          <td><a href="{{ url_for('qacenter_v2.run_detail', run_id=run.id) }}">{{ run.name }}</a></td>
+          <td><div class="qa-progress">{% for seg in run.segments %}<span style="width:{{ seg.pct or 0 }}%;background:{{ seg.color }}"></span>{% endfor %}</div></td>
+          <td>{{ run.completion_pct }}%</td>
+        </tr>
+      {% else %}<tr><td colspan="3"><div class="qa-empty-inline">Nenhum run vinculado.</div></td></tr>{% endfor %}
+      </tbody></table>
+    </div>
+    <div class="qa-card qa-card-section">
+      <div class="qa-card-title-row"><h2>Plans</h2></div>
+      <div class="qa-list-stack">{% for row in plans %}<a class="qa-list-line" href="{{ url_for('qacenter_v2.plan_detail', plan_id=row.id) }}">{{ row.name }}</a>{% else %}<div class="qa-empty-inline">Nenhum plan vinculado.</div>{% endfor %}</div>
+    </div>
+  </section>
+  <aside class="qa-right-column">
+    <div class="qa-card qa-card-section"><div class="qa-card-title-row"><h2>Status</h2></div><canvas id="mileDonut" height="220"></canvas><div class="qa-status-legend">{% for seg in progress.segments %}<div><span class="qa-dot" style="background:{{ seg.color }}"></span>{{ seg.label }}: {{ seg.value }}</div>{% endfor %}</div></div>
+    <div class="qa-card qa-card-section"><div class="qa-card-title-row"><h2>Activity</h2></div><div class="qa-activity-list">{% for row in activity %}<div class="qa-activity-item"><div class="qa-activity-text"><strong>{{ row.by_user or 'Sistema' }}</strong> {{ row.summary }}</div><div class="qa-activity-date">{{ row.created_at }}</div></div>{% else %}<div class="qa-empty-inline">Sem atividade.</div>{% endfor %}</div></div>
+  </aside>
+</div>
+<script>
+window.qaCharts = window.qaCharts || [];
+window.qaCharts.push(function(){ const ctx=document.getElementById('mileDonut'); if(!ctx) return; new Chart(ctx,{type:'doughnut',data:{labels:{{ progress.segments|map(attribute='label')|list|tojson }},datasets:[{data:{{ progress.segments|map(attribute='value')|list|tojson }},backgroundColor:{{ progress.segments|map(attribute='color')|list|tojson }} }]},options:{plugins:{legend:{display:false}}}});});
+</script>
+{% endblock %}

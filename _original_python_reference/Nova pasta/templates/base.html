@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="bg-slate-950 text-slate-100">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#020617" />
+  <title>{% block title %}Central QA{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/app-polish.css">
+  <link rel="stylesheet" href="/static/css/v7-platform-polish.css">
+  <link rel="stylesheet" href="/static/css/v8-production.css">
+  <link rel="stylesheet" href="/static/css/v9-premium.css">
+  <link rel="stylesheet" href="/static/css/v10-final.css">
+  <link rel="stylesheet" href="/static/css/v11-ready.css">
+  <link rel="stylesheet" href="/static/css/v12-access.css?v=41">
+  <link rel="stylesheet" href="/static/css/v13-issues.css">
+  <link rel="stylesheet" href="/static/css/v16-final.css">
+  <link rel="stylesheet" href="/static/css/v17-ready.css">
+  <link rel="stylesheet" href="/static/css/v19-dashboard-tabs.css">
+  <link rel="stylesheet" href="/static/css/v41-production.css?v=41">
+  <link rel="stylesheet" href="/static/css/v42-production.css?v=42">
+  {% if role_has_permission(current_user.role, 'ia_center') %}<link rel="stylesheet" href="/static/css/module_ai.css">{% endif %}
+  {% block head_extra %}{% endblock %}
+</head>
+<body class="cq-shell" data-route="{{ request.endpoint or '' }}">
+  <div id="mobileBackdrop" class="cq-backdrop" aria-hidden="true"></div>
+
+  <aside id="sidebar" class="cq-sidebar" aria-label="Menu principal">
+    <div class="cq-brand">
+      <a href="/home" class="cq-logo" aria-label="Central QA">
+        <span class="cq-logo-mark">QA</span>
+        <span class="sidebar-text">
+          <strong>Central QA</strong>
+          <small>Gestão de Qualidade</small>
+        </span>
+      </a>
+      <button id="btnToggleMenu" class="cq-icon-btn cq-desktop-only" type="button" title="Recolher menu">☰</button>
+      <button id="btnCloseMobile" class="cq-icon-btn cq-mobile-only" type="button" title="Fechar menu">×</button>
+    </div>
+
+    <div class="cq-user-card">
+      <div class="cq-avatar">{{ (current_user.name or current_user.username or 'U')[:1]|upper }}</div>
+      <div class="sidebar-text min-w-0">
+        <div class="cq-user-name">{{ current_user.name or 'Usuário' }}</div>
+        <div class="cq-user-role">{{ (current_user.role or 'viewer')|upper }} · {{ current_user.username or '' }}</div>
+      </div>
+    </div>
+
+    <nav class="cq-nav">
+      <a href="/home" class="cq-nav-link {% if request.endpoint == 'home' %}is-active{% endif %}">
+        <span class="cq-nav-icon">🏠</span><span class="sidebar-text">Início</span>
+      </a>
+      {% set planner_items = menu_items | selectattr('group', 'equalto', 'planner') | list %}
+      {% set dashboard_items = menu_items | selectattr('group', 'equalto', 'dashboard') | list %}
+
+      {% if dashboard_items %}
+        <button id="dashboardToggle" type="button" class="cq-nav-link cq-nav-toggle {% if request.endpoint == 'dashboard' %}is-open is-active{% endif %}">
+          <span class="cq-nav-icon">📊</span><span class="sidebar-text">Dashboard</span><span class="cq-chevron sidebar-text">▸</span>
+        </button>
+        <div id="submenu-dashboard" class="cq-submenu {% if request.endpoint != 'dashboard' %}hidden{% endif %}">
+          {% for item in dashboard_items if item.permission != 'glpi_config' %}
+            {% set tab = 'qa' if item.permission == 'dashboard_qa' else ('projetos' if item.permission == 'dashboard_projetos' else 'glpi') %}
+            <a href="/dashboard#{{ tab }}" data-dashboard-tab="{{ tab }}" class="cq-sub-link {% if request.endpoint == 'dashboard' and tab == 'qa' %}is-active{% endif %}">{{ item.icon }} {{ item.label }}</a>
+          {% endfor %}
+        </div>
+      {% else %}
+        {% for item in menu_items if item.group is not defined and item.endpoint == 'dashboard' %}
+          <a href="/dashboard" class="cq-nav-link {% if request.endpoint == item.endpoint %}is-active{% endif %}">
+            <span class="cq-nav-icon">{{ item.icon }}</span><span class="sidebar-text">{{ item.label }}</span>
+          </a>
+        {% endfor %}
+      {% endif %}
+
+      {% if planner_items %}
+        <button id="plannerToggle" type="button" class="cq-nav-link cq-nav-toggle {% if request.endpoint in ['planner','planner_projetos'] %}is-open is-active{% endif %}">
+          <span class="cq-nav-icon">🗂️</span><span class="sidebar-text">Planner</span><span class="cq-chevron sidebar-text">▸</span>
+        </button>
+        <div id="submenu-planner" class="cq-submenu {% if request.endpoint not in ['planner','planner_projetos'] %}hidden{% endif %}">
+          {% for item in planner_items %}
+            <a href="/{{ item.endpoint }}" class="cq-sub-link {% if request.endpoint == item.endpoint %}is-active{% endif %}">{{ item.label }}</a>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {% for item in menu_items if item.group is not defined and item.endpoint != 'dashboard' %}
+        <a href="/{{ item.endpoint }}" class="cq-nav-link {% if request.endpoint == item.endpoint %}is-active{% endif %}">
+          <span class="cq-nav-icon">{{ item.icon }}</span><span class="sidebar-text">{{ item.label }}</span>
+        </a>
+      {% endfor %}
+    </nav>
+
+    {% if role_has_permission(current_user.role, 'planner') %}
+    <form action="/importar_planilha" method="post" enctype="multipart/form-data" class="cq-import sidebar-text">
+      <label>📎 Importar planejamento</label>
+      <input type="file" name="arquivo">
+      <button type="submit">Importar planilha</button>
+    </form>
+    {% endif %}
+
+    <div class="cq-sidebar-footer">
+      <a href="/perfil" class="cq-logout">Meu perfil</a>
+      <a href="/logout" class="cq-logout">Sair</a>
+    </div>
+  </aside>
+
+  <main class="cq-main">
+    <header class="cq-topbar">
+      <button id="btnMobileMenu" class="cq-icon-btn cq-mobile-only" type="button" aria-label="Abrir menu">☰</button>
+      <div class="min-w-0">
+        <div class="cq-page-kicker">Central QA</div>
+        <div class="cq-page-title">{% block page_title %}Painel de Qualidade{% endblock %}</div>
+      </div>
+      <div class="cq-top-actions">
+        <button id="v41CommandBtn" class="v41-top-btn" type="button" title="Pesquisar módulo (Ctrl+K)">⌘K</button>
+        <a href="/perfil" class="v42-profile-pill" title="Meu perfil">{{ (current_user.name or current_user.username or 'U')[:1]|upper }}</a>
+        {% if role_has_permission(current_user.role, 'ia_center') %}
+        <span class="cq-ai-badge">IA ativa</span>
+        {% endif %}
+        <span class="cq-user-mini cq-desktop-only">{{ current_user.username or '' }}</span>
+      </div>
+    </header>
+
+    {% if session.get('security_notice') %}
+    <div class="cq-alert-warning">
+      {{ session.get('security_notice') }}
+    </div>
+    {% endif %}
+
+    <section class="cq-content">
+      {% block conteudo %}{% endblock %}
+    </section>
+  </main>
+
+<script>
+(function () {
+  const btn = document.getElementById('btnToggleMenu');
+  const sidebar = document.getElementById('sidebar');
+  const key = 'centralqa_sidebar_collapsed';
+  if (localStorage.getItem(key) === '1') sidebar?.classList.add('sidebar-collapsed');
+  btn?.addEventListener('click', () => {
+    sidebar?.classList.toggle('sidebar-collapsed');
+    localStorage.setItem(key, sidebar?.classList.contains('sidebar-collapsed') ? '1' : '0');
+  });
+})();
+(function(){
+  const openBtn = document.getElementById('btnMobileMenu');
+  const closeBtn = document.getElementById('btnCloseMobile');
+  const sidebar = document.getElementById('sidebar');
+  const backdrop = document.getElementById('mobileBackdrop');
+  function open(){ sidebar?.classList.add('mobile-open'); backdrop?.classList.add('show'); }
+  function close(){ sidebar?.classList.remove('mobile-open'); backdrop?.classList.remove('show'); }
+  openBtn?.addEventListener('click', open);
+  closeBtn?.addEventListener('click', close);
+  backdrop?.addEventListener('click', close);
+  window.addEventListener('resize', () => { if (window.innerWidth > 1024) close(); });
+})();
+(function(){
+  function bindTree(toggleId, submenuId){
+    const toggle = document.getElementById(toggleId);
+    const submenu = document.getElementById(submenuId);
+    toggle?.addEventListener('click', () => {
+      submenu?.classList.toggle('hidden');
+      toggle.classList.toggle('is-open');
+    });
+  }
+  bindTree('plannerToggle', 'submenu-planner');
+  bindTree('dashboardToggle', 'submenu-dashboard');
+
+  function markDashboardHash(){
+    const hash = (location.hash || '#qa').replace('#','') || 'qa';
+    document.querySelectorAll('[data-dashboard-tab]').forEach(a => {
+      a.classList.toggle('is-active', a.dataset.dashboardTab === hash);
+    });
+  }
+  window.addEventListener('hashchange', markDashboardHash);
+  markDashboardHash();
+})();
+</script>
+<script src="/static/js/v7_platform.js" defer></script>
+<script src="/static/js/v8-production.js" defer></script>
+<script src="/static/js/v9-premium.js" defer></script>
+<script src="/static/js/v10-final.js" defer></script>
+<script src="/static/js/v11-platform.js" defer></script>
+<script src="/static/js/v16-platform.js" defer></script>
+<script src="/static/js/v41-production.js?v=41" defer></script>
+<script src="/static/js/v42-production.js?v=42" defer></script>
+{% if role_has_permission(current_user.role, 'ia_center') %}<script src="/static/js/module_ai.js" defer></script>{% endif %}
+{% block scripts %}{% endblock %}
+</body>
+</html>

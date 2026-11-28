@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Início | Central QA{% endblock %}
+{% block page_title %}Início{% endblock %}
+{% block conteudo %}
+<div class="v42-home" data-module="Home Executiva">
+  <section class="v42-home-hero">
+    <div>
+      <span>Central QA</span>
+      <h1>Qualidade, testes e operação em um só lugar.</h1>
+      <p>Visão executiva para acompanhar demandas, testes, GLPI, riscos e prontidão da plataforma.</p>
+    </div>
+    <div class="v42-hero-actions">
+      <a class="v42-btn primary" href="/dashboard#qa">Abrir dashboards</a>
+      <button class="v42-btn" id="v42RefreshHome" type="button">Atualizar</button>
+    </div>
+  </section>
+
+  <section class="v42-quick" id="v42QuickLinks"></section>
+  <section class="v42-kpis" id="v42HomeCards"></section>
+
+  <section class="v42-grid-main">
+    <article class="v42-card v42-span-2">
+      <div class="v42-card-head"><div><span>Projetos</span><h2>Últimas movimentações</h2></div><a href="/planner_projetos">ver planner</a></div>
+      <div id="v42LatestProjects" class="v42-list"></div>
+    </article>
+    <article class="v42-card">
+      <div class="v42-card-head"><div><span>Alertas</span><h2>Pontos de atenção</h2></div><button id="v42OpenOpsFromHome" type="button">operação</button></div>
+      <div id="v42Alerts" class="v42-list"></div>
+    </article>
+  </section>
+
+  <section class="v42-grid-3">
+    <article class="v42-card">
+      <div class="v42-card-head"><div><span>QA Center</span><h2>Últimos testes</h2></div><a href="/qa_center">abrir</a></div>
+      <div id="v42LatestTests" class="v42-list compact"></div>
+    </article>
+    <article class="v42-card">
+      <div class="v42-card-head"><div><span>GLPI</span><h2>Chamados importados</h2></div><a href="/dashboard#glpi">abrir</a></div>
+      <div id="v42LatestGlpi" class="v42-list compact"></div>
+    </article>
+    <article class="v42-card">
+      <div class="v42-card-head"><div><span>Produção</span><h2>Checklist rápido</h2></div><button id="v42BackupHome" type="button">backup</button></div>
+      <div id="v42Checklist" class="v42-list compact"></div>
+    </article>
+  </section>
+</div>
+{% endblock %}

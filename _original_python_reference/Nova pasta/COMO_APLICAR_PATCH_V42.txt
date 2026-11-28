@@ -1,0 +1,11 @@
+1) Pare o servidor do Central QA.
+2) Extraia o conteúdo do ZIP dentro da pasta principal do projeto.
+3) Confirme a substituição dos arquivos.
+4) Inicie novamente:
+   python -m waitress --host=0.0.0.0 --port=5080 app:app
+5) Atualize o navegador com Ctrl + F5.
+
+Depois de aplicar, acesse:
+- /home para a nova Home Executiva
+- /perfil para Meu Perfil
+- /dashboard para os dashboards com Cockpit Executivo

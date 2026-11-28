@@ -1,0 +1,7 @@
+{
+  "glpi_url": "https://chamados.seu-dominio.com.br",
+  "username": "",
+  "password": "",
+  "source_query_url": "",
+  "rolling_days": 30
+}

@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | Central QA{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block head_extra %}
+<link rel="stylesheet" href="/static/css/v21-dashboard.css?v=39">
+{% endblock %}
+{% block conteudo %}
+<div class="v21-dashboard" data-module="Dashboard">
+  <section class="v21-hero">
+    <div class="v21-hero-main">
+      <div id="dashEyebrow" class="v21-eyebrow">Central QA • Dashboard executivo</div>
+      <h1 id="dashHeroTitle">Dashboard QA</h1>
+      <p id="dashHeroDesc"></p>
+    </div>
+
+  </section>
+
+  <section id="tab-qa" class="v21-tab active" data-title="Dashboard QA">
+    <div class="v21-section-head">
+      <div>
+        <span>Dashboard QA</span>
+        <h2>Saúde da qualidade, execução e riscos de validação</h2>
+        <p></p>
+      </div>
+    </div>
+
+    <div class="v21-kpis" id="qaKpis"></div>
+
+    <div class="v21-grid v21-grid-health">
+      <article class="v21-card v21-health-card">
+        <div class="v21-card-head">
+          <div><span>Saúde QA</span><h3>Indicador geral</h3></div>
+        </div>
+        <div class="v21-health-wrap">
+          <div id="qaHealthGauge" class="v21-gauge" style="--score:0"><strong>--</strong><small>carregando</small></div>
+          <div id="qaHealthText" class="v21-health-text"></div>
+        </div>
+      </article>
+
+      <article class="v21-card">
+        <div class="v21-card-head"><div><span>Execução</span><h3>Status dos testes</h3></div></div>
+        <div class="v21-chart-wrap"><canvas id="qaStatusChart"></canvas></div>
+        <div id="qaStatus" class="v21-list compact"></div>
+      </article>
+
+      <article class="v21-card">
+        <div class="v21-card-head"><div><span>Ação</span><h3>Prioridades para o QA</h3></div></div>
+        <div id="qaPlan" class="v21-list"></div>
+      </article>
+    </div>
+
+    <div class="v21-grid v21-grid-3">
+      <article class="v21-card">
+        <div class="v21-card-head"><div><span>Módulos</span><h3>Foco informado</h3></div></div>
+        <div id="qaModules" class="v21-list"></div>
+      </article>
+      <article class="v21-card">
+        <div class="v21-card-head"><div><span>Risco</span><h3>Itens críticos</h3></div></div>
+        <div id="qaCritical" class="v21-list"></div>
+      </article>
+      <article class="v21-card">
+        <div class="v21-card-head"><div><span>QA Center</span><h3>Base de testes</h3></div></div>
+        <div id="qaCenterSummary" class="v21-list"></div>
+      </article>
+    </div>
+  </section>
+
+  <section id="tab-projetos" class="v21-tab" data-title="Dashboard Projetos">
+    <div class="v21-section-head">
+      <div>
+        <span>Dashboard Projetos</span>
+        <h2>Portfólio, prazo e distribuição de demandas</h2>
+        <p></p>
+      </div>
+    </div>
+
+    <div class="v21-kpis" id="projetosKpis"></div>
+
+    <div class="v21-grid v21-grid-2">
+      <article class="v21-card">
+        <div class="v21-card-head"><div><span>Status</span><h3>Distribuição do portfólio</h3></div></div>
+        <div class="v21-chart-wrap"><canvas id="projectStatusChart"></canvas></div>
+        <div id="projectStatus" class="v21-list compact"></div>
+      </article>
+      <article class="v21-card">
+        <div class="v21-card-head"><div><span>Responsáveis</span><h3>Carga por pessoa</h3></div></div>
+        <div class="v21-chart-wrap small"><canvas id="projectOwnersChart"></canvas></div>
+        <div id="projectOwners" class="v21-list compact"></div>
+      </article>
+    </div>
+
+    <div class="v21-grid v21-grid-2">
+      <article class="v21-card">
+        <div class="v21-card-head"><div><span>Atenção</span><h3>Pontos para corrigir</h3></div></div>
+        <div id="projectAlerts" class="v21-list"></div>
+      </article>
+      <article class="v21-card">
+        <div class="v21-card-head split">
+          <div><span>Demandas</span><h3>Lista executiva</h3></div>
+          <input id="projectSearch" class="v21-input" placeholder="Buscar projeto, responsável ou status...">
+        </div>
+        <div class="v21-table-wrap">
+          <table class="v21-table">
+            <thead><tr><th>Projeto</th><th>Status</th><th>Responsável</th><th>Prazo</th></tr></thead>
+            <tbody id="projectRows"></tbody>
+          </table>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section id="tab-glpi" class="v21-tab" data-title="Dashboard Suporte GLPI">
+    <div class="v21-section-head v21-support-hero v21-support-head">
+      <div class="v21-support-copy">
+        <span>Dashboard Suporte GLPI</span>
+        <h2>Chamados e produtividade do suporte</h2>
+      </div>
+      <div class="v21-support-actions" data-glpi-admin-actions>
+        <button id="toggleGlpiConfig" class="v21-btn ghost" type="button">⚙️ Integração GLPI</button>
+        <button id="openGlpiImport" class="v21-btn" type="button">📁 Importar CSV</button>
+      </div>
+    </div>
+
+    <article id="glpiConfigPanel" class="v21-card v21-glpi-config hidden">
+      <div class="v21-card-head split">
+        <div>
+          <span>Integração GLPI</span>
+          <h3>Integração GLPI</h3>
+          <p>Configure o acesso e atualize a base quando necessário.</p>
+        </div>
+        <button id="closeGlpiConfig" class="v21-btn ghost" type="button">Fechar</button>
+      </div>
+      <div id="glpiConfigBody" class="v21-glpi-config-body">
+        <div class="v21-glpi-grid">
+          <label>URL base do GLPI<input id="glpiUrl" class="v21-input" placeholder="https://seu-glpi/front/login.php ou https://seu-glpi"></label>
+          <label>Usuário<input id="glpiUsername" class="v21-input" placeholder="usuário do GLPI"></label>
+          <label>Senha<input id="glpiPassword" class="v21-input" type="password" placeholder="deixe vazio para manter"></label>
+          <label class="wide">URL da consulta no GLPI<input id="glpiSourceUrl" class="v21-input" placeholder="cole aqui a URL da busca/listagem de chamados do GLPI"></label>
+        </div>
+        <div class="v21-glpi-actions">
+          <button id="saveGlpiConfig" class="v21-btn" type="button">💾 Salvar acesso</button>
+          <button id="syncGlpi" class="v21-btn primary" type="button">🔄 Buscar chamados no GLPI</button>
+          <span id="glpiConfigStatus" class="v21-glpi-status">Carregando configuração...</span>
+        </div>
+        <div id="glpiConfigAlert" class="v21-glpi-alert hidden"></div>
+      </div>
+    </article>
+
+    <div class="v21-filters v21-glpi-filterbar">
+      <select id="glpiDays" class="v21-input">
+        <option value="today" selected>Hoje / última atualização</option>
+        <option value="7">Últimos 7 dias</option>
+        <option value="30">Últimos 30 dias</option>
+        <option value="90">Últimos 90 dias</option>
+        <option value="365">Últimos 365 dias</option>
+      </select>
+    </div>
+    <div class="v21-kpis v21-glpi-kpis" id="glpiKpis"></div>
+
+    <div class="v21-grid v21-grid-3 v21-glpi-main-grid">
+      <article class="v21-card">
+        <div class="v21-card-head"><div><span>Status</span><h3>Status dos chamados abertos</h3></div></div>
+        <div class="v21-chart-wrap small"><canvas id="glpiStatusChart"></canvas></div>
+      </article>
+      <article class="v21-card">
+        <div class="v21-card-head"><div><span>Categorias</span><h3>Categorias impactadas</h3></div></div>
+        <div class="v21-chart-wrap small"><canvas id="glpiModulesChart"></canvas></div>
+      </article>
+      <article class="v21-card">
+        <div class="v21-card-head"><div><span>Técnicos</span><h3>Atribuídos por técnico</h3></div></div>
+        <div class="v21-chart-wrap small"><canvas id="glpiTechsChart"></canvas></div>
+      </article>
+    </div>
+
+    <div class="v21-grid v21-grid-3 v21-glpi-secondary-grid">
+      <article class="v21-card">
+        <div class="v21-card-head"><div><span>Conclusão</span><h3>Fechados/solucionados por técnico</h3></div></div>
+        <div class="v21-chart-wrap small"><canvas id="glpiPriorityChart"></canvas></div>
+      </article>
+      <article class="v21-card">
+        <div class="v21-card-head"><div><span>Requerentes</span><h3>Top 10 chamados por requerente</h3></div></div>
+        <div class="v21-chart-wrap small"><canvas id="glpiRequestersChart"></canvas></div>
+      </article>
+      <article class="v21-card">
+        <div class="v21-card-head"><div><span>Evolução</span><h3>Abertos x finalizados</h3></div></div>
+        <div id="glpiMonthly" class="v21-list v21-list-report"></div>
+      </article>
+    </div>
+
+    <div class="v21-grid v21-grid-2">
+      <article class="v21-card">
+        <div class="v21-card-head"><div><span>Atenção</span><h3>Fila crítica</h3></div></div>
+        <div id="glpiRiskList" class="v21-list"></div>
+      </article>
+      <article class="v21-card">
+        <div class="v21-card-head"><div><span>Resumo</span><h3>Leitura executiva</h3></div></div>
+        <div id="glpiExecutiveSummary" class="v21-list"></div>
+      </article>
+    </div>
+
+    <article class="v21-card">
+      <div class="v21-card-head"><div><span>Chamados</span><h3>Lista filtrada</h3></div></div>
+      <div class="v21-table-wrap">
+        <table class="v21-table">
+          <thead><tr><th>ID</th><th>Título</th><th>Status</th><th>Categoria</th><th>Técnico</th><th>SLA</th><th>Abertura</th></tr></thead>
+          <tbody id="glpiRows"></tbody>
+        </table>
+      </div>
+    </article>
+
+    <div id="glpiImportModal" class="v21-modal hidden" role="dialog" aria-modal="true" aria-labelledby="glpiImportTitle">
+      <div class="v21-modal-card">
+        <div class="v21-modal-head">
+          <div>
+            <span>Importação manual</span>
+            <h3 id="glpiImportTitle">Importar chamados</h3>
+            <p>Importe um arquivo exportado do GLPI.</p>
+          </div>
+          <button id="closeGlpiImport" class="v21-btn ghost" type="button">Fechar</button>
+        </div>
+        <form id="glpiImportForm" class="v21-import v21-import-modal" enctype="multipart/form-data">
+          <div><strong>Arquivo do GLPI</strong><small>CSV ou XLSX exportado do GLPI.</small></div>
+          <input type="file" name="arquivo" accept=".csv,.xlsx,.xls">
+          <label class="v21-check small"><input type="checkbox" name="replace_snapshot" value="1"> limpar base antes de importar</label>
+          <button class="v21-btn primary" type="submit">Importar arquivo</button>
+        </form>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/v21-dashboard.js?v=43" defer></script>{% endblock %}

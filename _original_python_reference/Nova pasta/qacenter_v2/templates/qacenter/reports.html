@@ -1,0 +1,55 @@
+{% extends 'qacenter/layout.html' %}
+{% block qa_content %}
+<div class="qa-header-block">
+  <div>
+    <div class="qa-breadcrumbs"><a href="{{ url_for('qacenter_v2.project_overview', project_id=project.id) }}">{{ project.name }}</a> &gt; Reports</div>
+    <h1>Reports</h1>
+    <p class="qa-subtitle">Resumo do projeto, progresso e últimos resultados.</p>
+  </div>
+</div>
+
+<div class="qa-grid qa-grid-2-1">
+  <section>
+    <div class="qa-card qa-card-section">
+      <div class="qa-card-title-row"><h2>Project Summary</h2></div>
+      <canvas id="reportStatus" height="220"></canvas>
+    </div>
+    <div class="qa-card qa-card-section">
+      <div class="qa-card-title-row"><h2>Activity Timeline</h2></div>
+      <canvas id="reportTimeline" height="140"></canvas>
+    </div>
+    <div class="qa-card qa-card-section">
+      <div class="qa-card-title-row"><h2>Cases Overview</h2></div>
+      <table class="qa-table"><thead><tr><th>Section</th><th>Priority</th><th>Type</th><th>Total</th></tr></thead><tbody>
+      {% for row in cases_overview %}<tr><td>{{ row.section_name }}</td><td>{{ row.priority|title }}</td><td>{{ row.test_type|title }}</td><td>{{ row.total }}</td></tr>{% else %}<tr><td colspan="4"><div class="qa-empty-inline">Sem dados.</div></td></tr>{% endfor %}
+      </tbody></table>
+    </div>
+  </section>
+  <aside class="qa-right-column">
+    <div class="qa-card qa-card-section">
+      <div class="qa-card-title-row"><h2>Latest Results</h2></div>
+      <div class="qa-activity-list">
+        {% for row in results_detail %}
+          <div class="qa-activity-item">
+            <div class="qa-activity-text"><span class="qa-status-pill status-{{ row.status }}">{{ row.status|pretty_status }}</span> <strong>{{ row.case_code }}</strong> — {{ row.title }}</div>
+            <div class="qa-activity-date">{{ row.run_name }} · {{ row.created_by or '—' }} · {{ row.created_at }}</div>
+          </div>
+        {% else %}
+          <div class="qa-empty-inline">Sem resultados.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </aside>
+</div>
+<script>
+window.qaCharts = window.qaCharts || [];
+window.qaCharts.push(function(){
+  const statusMap = {{ reports.status_map|tojson }};
+  const labels = Object.keys(statusMap).map(v => v.replace('_',' ').replace(/\b\w/g, c=>c.toUpperCase()));
+  const values = Object.values(statusMap);
+  const colors = Object.keys(statusMap).map(k => ({passed:'#34A853',failed:'#D93025',blocked:'#757575',retest:'#F57C00',untested:'#BDBDBD',in_progress:'#1F73B7'}[k] || '#1F73B7'));
+  new Chart(document.getElementById('reportStatus'), {type:'doughnut', data:{labels, datasets:[{data:values, backgroundColor:colors}]}, options:{plugins:{legend:{position:'bottom'}}}});
+  new Chart(document.getElementById('reportTimeline'), {type:'line', data:{labels:{{ reports.timeline|map(attribute='day')|list|tojson }}, datasets:[{label:'Results', data:{{ reports.timeline|map(attribute='total')|list|tojson }}, borderColor:'#1F73B7', tension:.25}]}, options:{plugins:{legend:{display:false}}}});
+});
+</script>
+{% endblock %}

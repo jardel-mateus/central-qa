@@ -1,0 +1,164 @@
+{% extends 'base.html' %}
+{% block conteudo %}
+<link rel="stylesheet" href="{{ url_for('qacenter_v2.static', filename='qacenter/style.css') }}">
+<link rel="stylesheet" href="{{ url_for('qacenter_v2.static', filename='qacenter/v9-qacenter-premium.css') }}">
+<style>
+  .qc-module {
+    --bg: #ffffff;
+    --bg-soft: #f7f8fa;
+    --panel: #ffffff;
+    --sidebar: #f5f6f8;
+    --border: #e4e7eb;
+    --text: #27313d;
+    --muted: #667085;
+    --blue: #1f73b7;
+    --blue-hover: #155a94;
+    --green: #2e7d32;
+    --red: #c62828;
+    --orange: #e65100;
+    --gray: #616161;
+    --gray-light: #9e9e9e;
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    color: var(--text);
+  }
+  .qc-module * { box-sizing: border-box; }
+  .qc-module a { color: var(--blue); text-decoration: none; }
+  .qc-module a:hover { color: var(--blue-hover); text-decoration: underline; }
+  .qc-shell { display:grid; grid-template-columns: 240px minmax(0, 1fr); gap: 20px; align-items:start; }
+  .qc-topbar { display:flex; gap:14px; align-items:center; background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:14px 18px; margin-bottom:20px; }
+  .qc-brand { display:flex; flex-direction:column; gap:2px; }
+  .qc-brand small { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); font-weight:700; }
+  .qc-brand strong { font-size:20px; font-weight:700; color:var(--text); }
+  .qc-project-chip { background:#eef6fd; color:var(--blue); border:1px solid #cfe4f7; padding:6px 10px; border-radius:999px; font-size:12px; font-weight:700; }
+  .qc-topbar-actions { margin-left:auto; display:flex; gap:8px; flex-wrap:wrap; }
+  .qc-sidebar { background:var(--sidebar); border:1px solid var(--border); border-radius:10px; padding:16px 0; position:sticky; top:16px; }
+  .qc-side-group + .qc-side-group { margin-top:14px; padding-top:14px; border-top:1px solid var(--border); }
+  .qc-side-label { padding:0 16px 8px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:#8a93a0; }
+  .qc-side-link { display:flex; align-items:center; gap:10px; padding:10px 16px; color:#344054; font-size:13px; font-weight:500; }
+  .qc-side-link:hover { background:#eceff3; text-decoration:none; color:var(--text); }
+  .qc-side-link.is-active { background:#e8f2fb; border-left:3px solid var(--blue); padding-left:13px; color:var(--blue); font-weight:700; }
+  .qc-main { min-width:0; }
+  .page-inner { background:transparent; }
+  .flash-list { list-style:none; margin:0 0 16px; padding:0; display:grid; gap:8px; }
+  .flash-item { padding:10px 12px; border-radius:8px; border:1px solid var(--border); font-size:13px; }
+  .flash-success { background:#edf7ed; color:#1b5e20; border-color:#cde8cf; }
+  .flash-error { background:#fff1f0; color:#b42318; border-color:#f3c3be; }
+  .flash-info { background:#eef6fd; color:#1f73b7; border-color:#cfe4f7; }
+  .breadcrumb { font-size:12px; color:var(--muted); display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:12px; }
+  .page-header { display:flex; gap:12px; align-items:flex-start; justify-content:space-between; margin-bottom:18px; flex-wrap:wrap; }
+  .page-title-wrap { display:grid; gap:4px; }
+  .page-title { font-size:24px; line-height:1.1; font-weight:700; color:var(--text); }
+  .page-subtitle { color:var(--muted); font-size:13px; max-width:850px; }
+  .page-header-actions { display:flex; gap:8px; flex-wrap:wrap; }
+  .nav-tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px; }
+  .nav-tab { padding:8px 12px; border-radius:8px; border:1px solid var(--border); color:#475467; background:#fff; font-size:13px; }
+  .nav-tab:hover { text-decoration:none; background:#f8fbff; }
+  .nav-tab.active { background:#eef6fd; color:var(--blue); border-color:#cfe4f7; font-weight:700; }
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:8px 14px; border-radius:8px; font-size:13px; font-weight:700; border:1px solid transparent; cursor:pointer; text-decoration:none; line-height:1.2; }
+  .btn:hover { text-decoration:none; }
+  .btn-primary { background:var(--blue); border-color:var(--blue); color:#fff; }
+  .btn-primary:hover { background:var(--blue-hover); border-color:var(--blue-hover); color:#fff; }
+  .btn-secondary { background:#fff; color:var(--text); border-color:#d0d5dd; }
+  .btn-secondary:hover { background:#f9fafb; color:var(--text); }
+  .btn-danger { background:#d93025; border-color:#d93025; color:#fff; }
+  .btn-sm { padding:7px 12px; font-size:12px; }
+  .btn-icon { width:32px; height:32px; padding:0; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+  .card-header { padding:14px 16px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:8px; font-size:14px; font-weight:700; }
+  .card-body { padding:16px; }
+  .form-group { margin-bottom:16px; }
+  .form-row { display:grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr)); gap:12px; }
+  .form-label { display:block; margin-bottom:5px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:#667085; }
+  .form-label .req { color:#d93025; }
+  .form-control { width:100%; padding:9px 10px; border:1px solid #d0d5dd; border-radius:8px; background:#fff; font-size:13px; color:var(--text); }
+  .form-control:focus { outline:none; border-color:var(--blue); box-shadow:0 0 0 3px rgba(31,115,183,.12); }
+  textarea.form-control { min-height:88px; resize:vertical; }
+  .form-hint { margin-top:4px; font-size:11px; color:var(--muted); }
+  .table-wrap { overflow:auto; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th { padding:10px 12px; text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:#667085; background:#f9fafb; border-bottom:1px solid var(--border); }
+  td { padding:11px 12px; border-bottom:1px solid #eef0f2; vertical-align:top; }
+  tr:hover td { background:#fafcff; }
+  .tag { display:inline-flex; align-items:center; gap:5px; padding:3px 8px; border-radius:999px; background:#f2f4f7; color:#475467; font-size:11px; font-weight:700; }
+  .priority { display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:700; }
+  .priority-critical { color:#b42318; }
+  .priority-high { color:#b54708; }
+  .priority-medium { color:#7a5d00; }
+  .priority-low { color:#667085; }
+  .badge-status { display:inline-flex; align-items:center; gap:6px; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700; }
+  .badge-passed, .badge-status.badge-passed { background:#edf7ed; color:#1b5e20; }
+  .badge-failed, .badge-status.badge-failed { background:#fff1f0; color:#b42318; }
+  .badge-blocked, .badge-status.badge-blocked { background:#f2f4f7; color:#344054; }
+  .badge-retest, .badge-status.badge-retest { background:#fff6ed; color:#c4320a; }
+  .badge-untested, .badge-status.badge-untested { background:#fafafa; color:#667085; }
+  .badge-in_progress, .badge-status.badge-in_progress { background:#eef6fd; color:#1f73b7; }
+  .dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
+  .dot-passed { background:#34a853; } .dot-failed { background:#d93025; } .dot-blocked { background:#757575; } .dot-retest { background:#f57c00; } .dot-untested { background:#bdbdbd; } .dot-in_progress { background:#1f73b7; }
+  .progress-bar { height:8px; border-radius:999px; overflow:hidden; background:#f2f4f7; display:flex; }
+  .progress-seg { height:100%; }
+  .modal-overlay { position:fixed; inset:0; background:rgba(16,24,40,.45); display:none; align-items:center; justify-content:center; padding:24px; z-index:1200; }
+  .modal-overlay.open { display:flex; }
+  .modal { width:min(920px, 100%); max-height:90vh; background:#fff; border-radius:14px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 20px 60px rgba(16,24,40,.24); }
+  .modal-header { padding:16px 18px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+  .modal-title { font-size:16px; font-weight:700; }
+  .modal-close { background:none; border:none; font-size:24px; color:#667085; cursor:pointer; }
+  .modal-body { padding:18px; overflow:auto; }
+  .modal-footer { padding:14px 18px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:8px; }
+  .empty-state { text-align:center; border:1px dashed var(--border); border-radius:10px; background:#fff; padding:48px 24px; color:var(--muted); }
+  .empty-state h3 { margin:0 0 6px; font-size:18px; color:#344054; }
+  .empty-state p { margin:0 0 14px; }
+  .text-muted { color:var(--muted); } .text-sm { font-size:12px; } .ml-auto { margin-left:auto; } .mb-16 { margin-bottom:16px; } .mt-16 { margin-top:16px; }
+  @media (max-width: 1180px) { .qc-shell { grid-template-columns: 1fr; } .qc-sidebar { position:static; } }
+</style>
+{% block extra_head %}{% endblock %}
+<div class="qc-module">
+  <div class="qc-topbar">
+    <div class="qc-brand">
+      <small>Qualidade</small>
+      <strong>Central de Testes</strong>
+    </div>
+    {% if project is defined and project %}
+      <div class="qc-project-chip">{{ project.name }}</div>
+    {% endif %}
+    <div class="qc-topbar-actions">
+      <a href="{{ url_for('qacenter_v2.projects') }}" class="btn btn-secondary btn-sm">Projetos</a>
+      {% if project is defined and project %}
+        <a href="{{ url_for('qacenter_v2.repository', project_id=project.id) }}" class="btn btn-secondary btn-sm">Repositório</a>
+        <a href="{{ url_for('qacenter_v2.project_runs', project_id=project.id) }}" class="btn btn-primary btn-sm">Execuções</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="qc-shell">
+    <aside class="qc-sidebar">
+      <div class="qc-side-group">
+        <div class="qc-side-label">Geral</div>
+        <a href="{{ url_for('qacenter_v2.projects') }}" class="qc-side-link {% if active_tab == 'dashboard' or project is not defined %}{% endif %}">Painel de projetos</a>
+      </div>
+      {% if project is defined and project %}
+      <div class="qc-side-group">
+        <div class="qc-side-label">Projeto atual</div>
+        {% for tab_key, tab_label, tab_url in tabs %}
+          <a href="{{ tab_url }}" class="qc-side-link {% if active_tab == tab_key %}is-active{% endif %}">{{ tab_label }}</a>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </aside>
+
+    <main class="qc-main">
+      {% with messages = get_flashed_messages(with_categories=True) %}
+        {% if messages %}
+          <ul class="flash-list">
+            {% for cat, msg in messages %}
+              <li class="flash-item flash-{{ cat if cat in ['success','error','info'] else 'info' }}">{{ msg }}</li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+<script src="{{ url_for('qacenter_v2.static', filename='qacenter/app.js') }}"></script>
+{% block extra_js %}{% endblock %}
+{% endblock %}

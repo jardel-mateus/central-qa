@@ -1,0 +1,3 @@
+(function(){
+  document.addEventListener('click',e=>{ const btn=e.target.closest('[data-report-template]'); if(!btn) return; const mode=btn.dataset.reportTemplate; const out=document.getElementById('reportMemorial'); if(!out) return; const titles={status:'Status report GP',memorial:'Memorial de aceite',pendencias:'Pendências e riscos',teams:'Mensagem Teams'}; const atual=out.textContent||''; out.textContent=`# ${titles[mode]||'Relatório'}\n\nUse os filtros acima e clique em Gerar relatório.\n\nEstrutura sugerida:\n- Objetivo\n- Escopo\n- Status atual\n- Indicadores\n- Riscos / pendências\n- Próximos passos\n- Conclusão\n\n`+(atual.includes('Selecione um projeto')?'':atual); window.CentralQAV9?.toast?.('Modelo de relatório aplicado.'); });
+})();

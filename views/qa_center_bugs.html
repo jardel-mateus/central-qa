@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block conteudo %}
+{% include "qa_center_nav.html" %}
+
+<div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+  <div>
+    <h1 class="text-3xl font-bold text-green-400">Defeitos</h1>
+    <p class="text-slate-400 mt-1">Falhas abertas a partir dos ciclos ou cadastradas manualmente para acompanhamento.</p>
+  </div>
+  <div class="flex gap-3 flex-wrap">
+    <div class="min-w-72"><label class="qa-label">Projeto</label><select id="filterProject" class="qa-select"></select></div>
+    <div class="min-w-48"><label class="qa-label">Status</label><select id="filterStatus" class="qa-select"><option value="">Todos</option><option>Aberto</option><option>Em analise</option><option>Corrigido</option><option>Fechado</option><option>Reaberto</option></select></div>
+    <div class="min-w-56"><label class="qa-label">Busca</label><input id="filterSearch" class="qa-input" placeholder="Titulo, caso, responsavel"></div>
+    <button class="qa-btn" onclick="openBugModal()">+ Defeito</button>
+  </div>
+</div>
+
+<div class="qa-grid cols-4 mb-6">
+  <div class="qa-card"><div class="text-slate-400 text-xs uppercase">Total</div><div id="sumTotal" class="text-3xl font-bold text-white mt-2">0</div></div>
+  <div class="qa-card"><div class="text-slate-400 text-xs uppercase">Abertos</div><div id="sumOpen" class="text-3xl font-bold text-yellow-400 mt-2">0</div></div>
+  <div class="qa-card"><div class="text-slate-400 text-xs uppercase">Criticos</div><div id="sumCritical" class="text-3xl font-bold text-red-400 mt-2">0</div></div>
+  <div class="qa-card"><div class="text-slate-400 text-xs uppercase">Fechados</div><div id="sumClosed" class="text-3xl font-bold text-green-400 mt-2">0</div></div>
+</div>
+
+<div class="qa-card">
+  <div class="overflow-x-auto">
+    <table class="qa-table">
+      <thead><tr><th>Defeito</th><th>Projeto</th><th>Caso / ciclo</th><th>Status</th><th>Severidade</th><th>Responsavel</th><th>Referencia</th></tr></thead>
+      <tbody id="bugRows"></tbody>
+    </table>
+  </div>
+</div>
+
+<div id="bugModal" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50 p-6 overflow-y-auto">
+  <div class="qa-card w-full max-w-4xl">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-2xl font-bold text-white">Novo defeito</h2>
+      <button class="qa-btn secondary" onclick="closeBugModal()">Fechar</button>
+    </div>
+    <div class="qa-grid cols-3">
+      <div><label class="qa-label">Projeto</label><select id="bugProject" class="qa-select"></select></div>
+      <div><label class="qa-label">Status</label><select id="bugStatus" class="qa-select"><option>Aberto</option><option>Em analise</option><option>Corrigido</option><option>Fechado</option><option>Reaberto</option></select></div>
+      <div><label class="qa-label">Severidade</label><select id="bugSeverity" class="qa-select"><option>Baixa</option><option>Media</option><option>Alta</option><option>Critica</option></select></div>
+      <div><label class="qa-label">Prioridade</label><select id="bugPriority" class="qa-select"><option>Baixa</option><option>Media</option><option>Alta</option><option>Critica</option></select></div>
+      <div><label class="qa-label">Responsavel</label><input id="bugAssigned" class="qa-input"></div>
+      <div><label class="qa-label">Referencia externa</label><input id="bugExternalRef" class="qa-input" placeholder="BUG-123"></div>
+    </div>
+    <div class="mt-4"><label class="qa-label">Titulo</label><input id="bugTitle" class="qa-input" placeholder="Falha ao validar login com usuario ativo"></div>
+    <div class="mt-4"><label class="qa-label">URL externa</label><input id="bugExternalUrl" class="qa-input" placeholder="https://..."></div>
+    <div class="mt-4"><label class="qa-label">Descricao</label><textarea id="bugDescription" class="qa-textarea" placeholder="Contexto, passos para reproduzir, resultado atual e resultado esperado."></textarea></div>
+    <div class="mt-5 flex justify-end"><button class="qa-btn" onclick="saveBug()">Salvar defeito</button></div>
+  </div>
+</div>
+
+<script>
+let projects=[], bugs=[];
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function fetchJSON(url, opts={}){
+  const res = await fetch(url, opts);
+  const data = await res.json().catch(()=>({}));
+  if(!res.ok) throw new Error(data.error || 'Falha na requisicao');
+  return data;
+}
+async function loadProjects(){
+  const data = await fetchJSON('/api/qa_center/projects');
+  projects = data.items || [];
+  const initialProject = new URLSearchParams(location.search).get('projeto') || '';
+  const opts = '<option value="">Todos os projetos</option>' + projects.map(p=>`<option value="${esc(p.nome)}">${esc(p.nome)}</option>`).join('');
+  document.getElementById('filterProject').innerHTML = opts;
+  document.getElementById('filterProject').value = initialProject;
+  document.getElementById('bugProject').innerHTML = opts.replace('Todos os projetos','Selecione o projeto');
+  ['filterProject','filterStatus'].forEach(id=>document.getElementById(id).addEventListener('change', loadBugs));
+  document.getElementById('filterSearch').addEventListener('input', loadBugs);
+}
+function refHtml(b){
+  if(b.external_url) return `<a class="text-sky-400 font-semibold" target="_blank" href="${esc(b.external_url)}">${esc(b.external_ref || 'Abrir link')}</a>`;
+  return esc(b.external_ref || '-');
+}
+async function loadBugs(){
+  const params = new URLSearchParams({projeto:document.getElementById('filterProject').value,status:document.getElementById('filterStatus').value,q:document.getElementById('filterSearch').value});
+  const data = await fetchJSON('/api/qa_center/bugs?' + params);
+  bugs = data.items || [];
+  document.getElementById('sumTotal').textContent = bugs.length;
+  document.getElementById('sumOpen').textContent = bugs.filter(b=>!['Fechado','Corrigido'].includes(b.status || '')).length;
+  document.getElementById('sumCritical').textContent = bugs.filter(b=>['Alta','Critica'].includes(b.severity || '')).length;
+  document.getElementById('sumClosed').textContent = bugs.filter(b=>['Fechado','Corrigido'].includes(b.status || '')).length;
+  document.getElementById('bugRows').innerHTML = bugs.map(b=>`<tr>
+    <td><div class="font-semibold text-white">${esc(b.title)}</div><div class="text-xs text-slate-500">${esc(b.description || '')}</div></td>
+    <td>${esc(b.projeto_nome || '-')}</td>
+    <td>${esc(b.case_code || '-')}<div class="text-xs text-slate-500">${esc(b.run_nome || '')}</div></td>
+    <td><span class="qa-pill">${esc(b.status || 'Aberto')}</span></td>
+    <td>${esc(b.severity || '-')}</td>
+    <td>${esc(b.assigned_to || '-')}</td>
+    <td>${refHtml(b)}</td>
+  </tr>`).join('') || '<tr><td colspan="7" class="text-slate-500">Nenhum defeito encontrado.</td></tr>';
+}
+function openBugModal(){
+  document.getElementById('bugModal').classList.remove('hidden');
+  document.getElementById('bugModal').classList.add('flex');
+  document.getElementById('bugProject').value = document.getElementById('filterProject').value || '';
+  ['bugTitle','bugAssigned','bugExternalRef','bugExternalUrl','bugDescription'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('bugStatus').value='Aberto';
+  document.getElementById('bugSeverity').value='Media';
+  document.getElementById('bugPriority').value='Media';
+}
+function closeBugModal(){ document.getElementById('bugModal').classList.add('hidden'); document.getElementById('bugModal').classList.remove('flex'); }
+async function saveBug(){
+  const projeto_nome = document.getElementById('bugProject').value;
+  const ref = (projects.find(p=>p.nome===projeto_nome)||{}).ref || '';
+  await fetchJSON('/api/qa_center/bugs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    projeto_nome, projeto_ref:ref, title:document.getElementById('bugTitle').value, status:document.getElementById('bugStatus').value,
+    severity:document.getElementById('bugSeverity').value, priority:document.getElementById('bugPriority').value,
+    assigned_to:document.getElementById('bugAssigned').value, external_ref:document.getElementById('bugExternalRef').value,
+    external_url:document.getElementById('bugExternalUrl').value, description:document.getElementById('bugDescription').value
+  })});
+  closeBugModal();
+  await loadBugs();
+}
+(async()=>{ await loadProjects(); await loadBugs(); })().catch(e=>alert(e.message));
+</script>
+<script src="/static/js/v10-qacenter.js" defer></script>
+{% endblock %}

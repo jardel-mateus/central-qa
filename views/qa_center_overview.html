@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block conteudo %}
+{% include "qa_center_nav.html" %}
+
+<div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+  <div>
+    <h1 class="text-3xl font-bold text-green-400">QA Center</h1>
+    <p class="text-slate-400 mt-1">Gestao completa de projetos, planos, casos, ciclos, defeitos e evidencias de teste.</p>
+  </div>
+  <div class="flex gap-3 flex-wrap">
+    <div class="min-w-72"><label class="qa-label">Produto / Projeto</label><select id="projectFilter" class="qa-select"></select></div>
+    <a class="qa-btn" href="/qa_center/catalog">Abrir cadastros</a>
+  </div>
+</div>
+
+<section id="qaHealthPanel" class="mb-6"><div class="qa-card">Carregando indicadores do QA Center...</div></section>
+
+<div class="qa-grid cols-4 mb-6">
+  <div class="qa-card"><div class="text-slate-400 text-xs uppercase">Produtos</div><div id="cardProducts" class="text-3xl font-bold text-white mt-2">0</div></div>
+  <div class="qa-card"><div class="text-slate-400 text-xs uppercase">Planos</div><div id="cardPlans" class="text-3xl font-bold text-sky-400 mt-2">0</div></div>
+  <div class="qa-card"><div class="text-slate-400 text-xs uppercase">Casos</div><div id="cardCases" class="text-3xl font-bold text-green-400 mt-2">0</div></div>
+  <div class="qa-card"><div class="text-slate-400 text-xs uppercase">Ciclos</div><div id="cardRuns" class="text-3xl font-bold text-purple-300 mt-2">0</div></div>
+</div>
+
+<div class="qa-grid cols-3 mb-6">
+  <section class="qa-card">
+    <h2 class="text-xl font-bold text-white mb-4">Fluxo QA Center</h2>
+    <div class="space-y-3">
+      <a class="qa-flow-step" href="/qa_center/catalog"><b>1</b><div><div class="font-bold text-white">Cadastros</div><div class="text-sm text-slate-400">Projetos, versoes, builds, componentes, categorias, prioridades e tags.</div></div></a>
+      <a class="qa-flow-step" href="/qa_center/plans"><b>2</b><div><div class="font-bold text-white">Planos de teste</div><div class="text-sm text-slate-400">Arvore de planos, versao, projeto, casos ligados, clonagem e criacao de ciclos.</div></div></a>
+      <a class="qa-flow-step" href="/qa_center/cases"><b>3</b><div><div class="font-bold text-white">Casos de teste</div><div class="text-sm text-slate-400">Resumo, status, categoria, prioridade, passos, scripts, componentes e tags.</div></div></a>
+      <a class="qa-flow-step" href="/qa_center/runs"><b>4</b><div><div class="font-bold text-white">Ciclos de execucao</div><div class="text-sm text-slate-400">Build, responsavel, testador padrao, resultados e exportacao de evidencias.</div></div></a>
+      <a class="qa-flow-step" href="/qa_center/bugs"><b>5</b><div><div class="font-bold text-white">Defeitos</div><div class="text-sm text-slate-400">Registro de falhas, severidade, responsavel, referencia externa e status.</div></div></a>
+    </div>
+  </section>
+
+  <section class="qa-card">
+    <h2 class="text-xl font-bold text-white mb-4">Status de execucao</h2>
+    <div id="statusRows" class="space-y-2"></div>
+  </section>
+
+  <section class="qa-card">
+    <h2 class="text-xl font-bold text-white mb-4">Atividade recente</h2>
+    <div id="activityRows" class="space-y-3"></div>
+  </section>
+</div>
+
+<div class="qa-grid cols-2">
+  <section class="qa-card">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-xl font-bold text-white">Ciclos recentes</h2>
+      <a class="qa-btn secondary" href="/qa_center/runs">Abrir</a>
+    </div>
+    <div class="overflow-x-auto"><table class="qa-table"><thead><tr><th>Ciclo</th><th>Status</th><th>Build</th><th>Progresso</th></tr></thead><tbody id="runRows"></tbody></table></div>
+  </section>
+  <section class="qa-card">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-xl font-bold text-white">Planos recentes</h2>
+      <a class="qa-btn secondary" href="/qa_center/plans">Abrir</a>
+    </div>
+    <div class="overflow-x-auto"><table class="qa-table"><thead><tr><th>Plano</th><th>Versao</th><th>Casos</th><th>Ciclos</th></tr></thead><tbody id="planRows"></tbody></table></div>
+  </section>
+</div>
+
+<script>
+let projects=[];
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function fetchJSON(url){
+  const res = await fetch(url);
+  const data = await res.json().catch(()=>({}));
+  if(!res.ok) throw new Error(data.error || 'Falha na requisicao');
+  return data;
+}
+async function loadProjects(){
+  const data = await fetchJSON('/api/qa_center/projects?mode=all&limit=250');
+  projects = data.items || [];
+  const initialProject = new URLSearchParams(location.search).get('projeto') || '';
+  document.getElementById('projectFilter').innerHTML = '<option value="">Todos os produtos</option>' + projects.map(p=>`<option value="${esc(p.nome)}">${esc(p.nome)}</option>`).join('');
+  document.getElementById('projectFilter').value = initialProject;
+  document.getElementById('projectFilter').addEventListener('change', loadDashboard);
+}
+function metricRows(items){
+  const max = Math.max(1, ...items.map(i=>Number(i.total || 0)));
+  return items.map(i=>`<div><div class="flex justify-between text-sm"><span class="text-slate-200">${esc(i.name)}</span><span class="text-slate-400">${i.total}</span></div><div class="h-2 bg-slate-800 rounded mt-1"><div class="h-2 bg-green-500 rounded" style="width:${Math.max(6, Number(i.total || 0) / max * 100)}%"></div></div></div>`).join('') || '<div class="text-slate-500">Sem execucoes ainda.</div>';
+}
+async function loadDashboard(){
+  const projeto = document.getElementById('projectFilter').value;
+  const params = new URLSearchParams({projeto});
+  const [summary, activity] = await Promise.all([
+    fetchJSON('/api/qa_center/reports/summary?' + params),
+    fetchJSON('/api/qa_center/activity?' + params)
+  ]);
+  document.getElementById('cardProducts').textContent = summary.cards?.products || 0;
+  document.getElementById('cardPlans').textContent = summary.cards?.plans || 0;
+  document.getElementById('cardCases').textContent = summary.cards?.cases || 0;
+  document.getElementById('cardRuns').textContent = summary.cards?.runs || 0;
+  document.getElementById('statusRows').innerHTML = metricRows(summary.status || []);
+  document.getElementById('activityRows').innerHTML = (activity.items || []).slice(0,8).map(a=>`<div class="rounded-lg border border-slate-700 bg-slate-950 p-3"><div class="text-white font-semibold">${esc(a.summary || a.action || '-')}</div><div class="text-xs text-slate-500">${esc(a.entity_type || '-')} / ${esc(a.by_user || '-')} / ${esc(a.created_at || '')}</div></div>`).join('') || '<div class="text-slate-500">Sem atividade recente.</div>';
+  document.getElementById('runRows').innerHTML = (summary.runs || []).map(r=>`<tr><td><a class="text-sky-400 font-semibold" href="/qa_center/runs/${r.id}">${esc(r.nome)}</a><div class="text-xs text-slate-500">${esc(r.projeto_nome || '')}</div></td><td><span class="qa-pill">${esc(r.status || '-')}</span></td><td>${esc(r.build || '-')}</td><td>${r.passed || 0}/${r.total_cases || 0}</td></tr>`).join('') || '<tr><td colspan="4" class="text-slate-500">Sem ciclos.</td></tr>';
+  document.getElementById('planRows').innerHTML = (summary.plans || []).map(p=>`<tr><td class="font-semibold text-white">${esc(p.nome)}</td><td>${esc(p.product_version || '-')} / ${esc(p.build || '-')}</td><td>${p.total_cases || 0}</td><td>${p.total_runs || 0}</td></tr>`).join('') || '<tr><td colspan="4" class="text-slate-500">Sem planos.</td></tr>';
+}
+(async()=>{await loadProjects(); await loadDashboard();})().catch(e=>alert(e.message));
+</script>
+<script src="/static/js/v10-qacenter.js" defer></script>
+{% endblock %}

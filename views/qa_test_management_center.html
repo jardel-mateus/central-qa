@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}QA Rail Center{% endblock %}
+{% block page_title %}QA Rail Center{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="/static/css/qa-test-management-center.css?v=1">
+{% endblock %}
+
+{% block conteudo %}
+<div id="qtmcApp" class="qtmc" data-user="{{ current_user.username or '' }}">
+  <div class="qtmc-page">
+    <section class="qtmc-hero">
+      <div class="qtmc-title-row">
+        <div class="qtmc-mark">QA</div>
+        <div class="min-w-0">
+          <h1>QA Rail Center</h1>
+          <p class="qtmc-subtitle">Gestao profissional de projetos, suites, secoes, casos, runs, resultados, defeitos e relatorios de QA.</p>
+        </div>
+      </div>
+      <div class="qtmc-hero-actions">
+        <button class="qtmc-btn primary" type="button" data-action="new-plan">Novo plano</button>
+        <button class="qtmc-btn" type="button" data-action="new-case">Novo caso</button>
+        <button class="qtmc-btn" type="button" data-action="new-run">Nova execucao</button>
+      </div>
+    </section>
+
+    <section class="qtmc-toolbar" aria-label="Filtros do QA Center">
+      <div>
+        <label class="qtmc-label" for="qtmcProject">Produto / projeto</label>
+        <select id="qtmcProject" class="qtmc-select"></select>
+      </div>
+      <div>
+        <label class="qtmc-label" for="qtmcSearch">Busca global</label>
+        <input id="qtmcSearch" class="qtmc-input" type="search" placeholder="Buscar por plano, caso, run, bug, build, responsavel ou tag">
+      </div>
+      <div class="qtmc-tabs" aria-label="Acoes rapidas">
+        <button class="qtmc-btn ghost" type="button" data-action="refresh">Atualizar</button>
+        <button class="qtmc-btn ghost" type="button" data-action="export-json">JSON</button>
+        <button class="qtmc-btn ghost" type="button" data-action="print">PDF</button>
+      </div>
+    </section>
+
+    <div class="qtmc-shell">
+      <aside id="qtmcNav" class="qtmc-side" aria-label="Menu QA Center"></aside>
+      <main id="qtmcContent" class="qtmc-main">
+        <div class="qtmc-loading">Carregando QA Test Management Center...</div>
+      </main>
+    </div>
+  </div>
+
+  <div id="qtmcModalBackdrop" class="qtmc-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="qtmcModalTitle">
+    <div class="qtmc-modal">
+      <div class="qtmc-modal-head">
+        <h2 id="qtmcModalTitle">QA Center</h2>
+        <button id="qtmcModalClose" class="qtmc-icon-btn" type="button" aria-label="Fechar">X</button>
+      </div>
+      <div id="qtmcModalBody" class="qtmc-modal-body"></div>
+      <div id="qtmcModalFoot" class="qtmc-modal-foot"></div>
+    </div>
+  </div>
+
+  <div id="qtmcToast" class="qtmc-toast" role="status"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/qa-test-management-center.js?v=1" defer></script>
+{% endblock %}

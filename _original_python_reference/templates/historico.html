@@ -1,0 +1,13 @@
+﻿{% extends 'base.html' %}
+{% block conteudo %}
+<h2 class="text-xl font-bold text-green-400 mb-4">🕓 Histórico de Alterações</h2>
+<table class="w-full text-sm bg-slate-800 rounded">
+  <thead><tr class="bg-slate-700"><th>Ação</th><th>Data</th></tr></thead>
+  <tbody>
+  {% for r in registros %}
+  <tr><td class="p-2">{{r['acao']}}</td><td class="p-2">{{r['data']}}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
+}

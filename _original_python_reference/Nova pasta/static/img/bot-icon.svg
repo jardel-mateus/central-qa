@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Fundo transparente -->
+  <rect width="512" height="512" fill="none"/>
+
+  <!-- Sombra no chão -->
+  <ellipse cx="256" cy="440" rx="120" ry="26" fill="#000000" fill-opacity="0.22"/>
+
+  <!-- Corpo/ cabeça (esfera laranja) -->
+  <circle cx="256" cy="210" r="150" fill="#FF7A00"/>
+  <!-- Brilho -->
+  <radialGradient id="bodyGlow" cx="0" cy="0" r="1"
+    gradientUnits="userSpaceOnUse"
+    gradientTransform="translate(200 130) rotate(45) scale(200)">
+    <stop stop-color="#FFB457"/>
+    <stop offset="1" stop-color="#FF7A00" stop-opacity="0.1"/>
+  </radialGradient>
+  <circle cx="256" cy="210" r="150" fill="url(#bodyGlow)" fill-opacity="0.9"/>
+
+  <!-- Visor azul -->
+  <defs>
+    <linearGradient id="glassGrad" x1="180" y1="80" x2="330" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4EFFFF"/>
+      <stop offset="1" stop-color="#006C8F"/>
+    </linearGradient>
+  </defs>
+  <circle cx="256" cy="210" r="115" fill="url(#glassGrad)"/>
+  <circle cx="256" cy="210" r="110" fill="none" stroke="#00C5FF" stroke-width="8" stroke-opacity="0.7"/>
+
+  <!-- Olhos -->
+  <circle cx="214" cy="188" r="24" fill="#7FFFFF"/>
+  <circle cx="298" cy="188" r="24" fill="#7FFFFF"/>
+  <circle cx="214" cy="188" r="11" fill="#004057"/>
+  <circle cx="298" cy="188" r="11" fill="#004057"/>
+  <!-- Brilho dos olhos -->
+  <circle cx="207" cy="180" r="4" fill="#CFFFFF"/>
+  <circle cx="291" cy="180" r="4" fill="#CFFFFF"/>
+
+  <!-- Boca sorrindo -->
+  <path d="M214 228C226 248 239 262 256 262C273 262 286 248 298 228"
+        stroke="#AFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Detalhes laterais (tipo “orelhas” tecnológicas) -->
+  <circle cx="118" cy="210" r="34" fill="#FF7A00" stroke="#FF9D3B" stroke-width="6"/>
+  <circle cx="118" cy="210" r="20" fill="#00D27F"/>
+  <circle cx="118" cy="210" r="10" fill="#003326"/>
+
+  <circle cx="394" cy="210" r="34" fill="#FF7A00" stroke="#FF9D3B" stroke-width="6"/>
+  <circle cx="394" cy="210" r="20" fill="#00D27F"/>
+  <circle cx="394" cy="210" r="10" fill="#003326"/>
+
+  <!-- Junções dos braços -->
+  <circle cx="142" cy="252" r="18" fill="#CCCCCC" stroke="#8A8A8A" stroke-width="4"/>
+  <circle cx="370" cy="252" r="18" fill="#CCCCCC" stroke="#8A8A8A" stroke-width="4"/>
+
+  <!-- Braço esquerdo -->
+  <path d="M142 252 C120 280 110 310 110 340" stroke="#D3D3D3" stroke-width="16" stroke-linecap="round"/>
+  <!-- Punho esquerdo -->
+  <circle cx="110" cy="340" r="18" fill="#FF7A00" stroke="#FF9A3F" stroke-width="4"/>
+  <!-- Mão esquerda (joinha) -->
+  <path d="M102 340 C92 330 94 306 104 304 C112 304 116 309 118 316
+           C120 304 128 298 137 303 C145 307 146 318 140 328
+           C136 334 129 340 120 344 Z"
+        fill="#FF7A00" stroke="#E66800" stroke-width="3"/>
+
+  <!-- Braço direito -->
+  <path d="M370 252 C392 280 402 310 402 340" stroke="#D3D3D3" stroke-width="16" stroke-linecap="round"/>
+  <!-- Punho direito -->
+  <circle cx="402" cy="340" r="18" fill="#FF7A00" stroke="#FF9A3F" stroke-width="4"/>
+  <!-- Mão direita (joinha) -->
+  <path d="M410 340 C420 330 418 306 408 304 C400 304 396 309 394 316
+           C392 304 384 298 375 303 C367 307 366 318 372 328
+           C376 334 383 340 392 344 Z"
+        fill="#FF7A00" stroke="#E66800" stroke-width="3"/>
+
+  <!-- Pernas (tubos metálicos) -->
+  <rect x="210" y="290" width="22" height="70" rx="10" fill="#CFCFCF" stroke="#8A8A8A" stroke-width="4"/>
+  <rect x="280" y="290" width="22" height="70" rx="10" fill="#CFCFCF" stroke="#8A8A8A" stroke-width="4"/>
+
+  <!-- Articulações joelho -->
+  <circle cx="221" cy="360" r="14" fill="#FF7A00" stroke="#FF9D3B" stroke-width="4"/>
+  <circle cx="291" cy="360" r="14" fill="#FF7A00" stroke="#FF9D3B" stroke-width="4"/>
+
+  <!-- Botas -->
+  <path d="M182 360 H248
+           C264 360 276 372 276 388
+           V404 C276 418 266 430 252 432
+           L190 440 C176 442 164 432 162 418
+           L158 392 C156 378 166 360 182 360Z"
+        fill="#FF7A00" stroke="#E66800" stroke-width="4"/>
+
+  <path d="M264 360 H330
+           C346 360 358 372 360 388
+           L364 418 C366 432 356 442 342 440
+           L280 432 C266 430 256 418 256 404
+           V388 C256 372 268 360 284 360Z"
+        fill="#FF7A00" stroke="#E66800" stroke-width="4"/>
+
+  <!-- Solado das botas -->
+  <path d="M170 430 H252 C260 430 266 436 266 444V448H174C166 448 160 442 160 434V430Z"
+        fill="#005C66"/>
+  <path d="M260 430 H342 C350 430 356 436 356 444V448H264C256 448 250 442 250 434V430Z"
+        fill="#005C66"/>
+
+  <!-- Detalhes verdes nas botas -->
+  <circle cx="196" cy="390" r="14" fill="#00D27F" stroke="#008F4F" stroke-width="4"/>
+  <circle cx="316" cy="390" r="14" fill="#00D27F" stroke="#008F4F" stroke-width="4"/>
+</svg>
