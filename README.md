@@ -6,9 +6,11 @@ Apresentei para o meu líder como proposta. O projeto não foi adotado, mas segu
 
 ## Demo online
 
-**https://central-qa.onrender.com** · usuário `demo` · senha `demo1234`
+**https://central-qa.onrender.com** · abre direto como visitante, sem login
 
 Roda no plano gratuito do Render: a primeira abertura pode levar uns 50 segundos enquanto o servidor acorda. O banco volta ao estado original a cada reinício.
+
+O acesso sem login vem da variável `DEMO_AUTOLOGIN=demo` (no `render.yaml`). Sem ela, a plataforma pede login normalmente.
 
 ## Por que eu fiz
 
