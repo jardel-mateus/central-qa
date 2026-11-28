@@ -23,10 +23,10 @@ const sources = [
     ]
   },
   { label: 'PC dosador', root: 'P:\\COMPARTILHAMENTOS\\Jardel Mateus\\dosador' },
-  ...folderSources('S:\\SETOR\\Felipe Guindani', 'Felipe Guindani', [
+  ...folderSources('S:\\SETOR\\Paula Neves', 'Paula Neves', [
     'CAMINHOS', 'EQW', 'intervencoes', 'Manuais', 'rae', 'sajkl', 'TABLEAU', 'xml'
   ]),
-  ...fileSources('S:\\SETOR\\Felipe Guindani', 'Felipe Guindani', [
+  ...fileSources('S:\\SETOR\\Paula Neves', 'Paula Neves', [
     '0000000003_2026-04-15_AI1627PPInterfaceClientProcessDataWindowsService.txt',
     '0000000953_2026-05-20_PPDadosOrdemProdInterfaceServerProcessData.txt',
     'Caminho para o coleta.txt'
@@ -35,15 +35,15 @@ const sources = [
     'ANDON', 'APS', 'Backpuaines', 'manuais', 'mile 500', 'OpcUaConfigurationTool',
     'Skills APIs alexa', 'suporte', 'testes'
   ]),
-  { label: 'Karoline Soares - Treinamentos', root: 'S:\\SETOR\\Karoline Soares\\Treinamentos' },
-  ...fileSources('S:\\SETOR\\Karoline Soares', 'Karoline Soares', [
+  { label: 'Kátia Esteves - Treinamentos', root: 'S:\\SETOR\\Kátia Esteves\\Treinamentos' },
+  ...fileSources('S:\\SETOR\\Kátia Esteves', 'Kátia Esteves', [
     'ByVision Cutting OPC UA Interface V8.1.0 (1) 1.pdf',
     'certificado_GP_com_Elas.pdf',
     'Configurações em código de barra 2.pdf',
     'Curiosidades.txt',
     'factorybox.txt',
     'INSPEÇÃO_AUT.ods',
-    'Karoline Zantedeschi Soares.pdf',
+    'Kátia Rocha Esteves.pdf',
     'keypass.kdbx',
     'lantek_acesso.docx',
     'Manual - LES - Kanban.docx',
@@ -61,7 +61,7 @@ const sources = [
     'SAP_ERD_DEV.png',
     'SAP_ERP_PD.png'
   ]),
-  ...folderSources('S:\\SETOR\\Karoline Soares', 'Karoline Soares', [
+  ...folderSources('S:\\SETOR\\Kátia Esteves', 'Kátia Esteves', [
     'DASCBOARD_CADASTROS', 'EHP8 - VALIDAÇÕES', 'GIT', 'PLANILHAS_IMPORTAÇÕES',
     'PROJETOS', 'SCRIPT', 'SQL', 'TESTES'
   ]),

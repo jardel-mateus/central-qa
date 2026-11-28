@@ -8,7 +8,7 @@
     "falhas":1,
     "reteste":0,
     "nao_testados":0,
-    "responsavel":"Karoline Soares"
+    "responsavel":"Kátia Esteves"
   },
   {
     "id":2,
@@ -41,7 +41,7 @@
     "falhas":0,
     "reteste":0,
     "nao_testados":10,
-    "responsavel":"Daniel Missio"
+    "responsavel":"Viviane Siqueira"
   },
   {
     "id":5,

@@ -43,7 +43,7 @@ function hasAny(value, words) {
 
 function publicLabel(value) {
   return String(value || '')
-    .replace(/\b(?:Jardel Mateus|Karoline Soares|Felipe Guindani)\s*-\s*/gi, '')
+    .replace(/\b(?:Jardel Mateus|Kátia Esteves|Paula Neves)\s*-\s*/gi, '')
     .replace(/\bPC arquivos dosador\b/gi, 'Dosador')
     .replace(/\bPC dosador\b/gi, 'Dosador')
     .replace(/\bSUSTENTACAO\s*-\s*/gi, 'Sustentação / ')
