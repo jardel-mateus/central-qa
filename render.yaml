@@ -16,3 +16,5 @@ services:
         generateValue: true
       - key: ALLOW_PASSWORD_BYPASS
         value: "false"
+      - key: DEMO_AUTOLOGIN
+        value: demo

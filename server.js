@@ -130,6 +130,17 @@ const FEATURE_FLAGS = [
   { key:'advanced_reports', label:'Relatórios avançados', group:'Relatórios' }
 ];
 
+// Modo demonstração: quem chega sem sessão entra direto com a conta indicada em DEMO_AUTOLOGIN.
+const DEMO_AUTOLOGIN = String(process.env.DEMO_AUTOLOGIN || '').trim();
+if (DEMO_AUTOLOGIN) {
+  app.use(async (req, res, next) => {
+    if (req.session.userId || req.path === '/login' || req.path === '/logout' || req.path.startsWith('/static/')) return next();
+    const demo = await getUserByUsername(DEMO_AUTOLOGIN).catch(() => null);
+    if (demo && Number(demo.is_active) === 1) req.session.userId = demo.id;
+    next();
+  });
+}
+
 app.use(attachUser);
 app.get('/uploads/centralqa/*', requirePermission('qa_center'), (req, res) => {
   const target = safeUploadPath(path.join(__dirname, 'uploads', 'centralqa'), req.params[0]);
