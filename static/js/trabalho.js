@@ -5,7 +5,7 @@
   const initialProjectId = Number(initialQuery.get('project_id') || localStorage.getItem('centralqa_active_project') || 0);
   const initialMilestoneId = Number(initialQuery.get('milestone_id') || 0);
   const initialItemId = Number(initialQuery.get('item_id') || 0);
-  const state = { bootstrap:null, items:[], view:'board', selected:null, page:1, pagination:null, projectId:initialProjectId, initialItemId };
+  const state = { bootstrap:null, items:[], view:'list', selected:null, page:1, pagination:null, summary:null, projectId:initialProjectId, initialItemId };
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
 
   function icons() {
@@ -31,8 +31,16 @@
     window.setTimeout(() => box.classList.remove('show'), 2200);
   }
 
+  function priorityKey(priority) {
+    const value = String(priority || 'medium').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    if (value === 'critica' || value === 'critical') return 'critical';
+    if (value === 'alta' || value === 'high') return 'high';
+    if (value === 'baixa' || value === 'low') return 'low';
+    return 'medium';
+  }
+
   function priorityDot(priority) {
-    return `<span class="work-priority ${String(priority || 'medium').toLowerCase()}"></span>`;
+    return `<span class="work-priority ${priorityKey(priority)}"></span>`;
   }
 
   function statusClass(status) {
@@ -44,7 +52,8 @@
     return {
       project_id:state.projectId || '',
       q:$('workSearch').value.trim(),
-      status:$('workStatusFilter').value,
+      status:$('workStatusFilter').value === '__open' ? '' : $('workStatusFilter').value,
+      open:$('workStatusFilter').value === '__open' ? '1' : '',
       assignee:$('workAssigneeFilter').value,
       priority:$('workPriorityFilter').value,
       sprint_id:$('workSprintFilter').value === 'backlog' ? '' : $('workSprintFilter').value,
@@ -61,18 +70,20 @@
     const data = await api(`/items?${query}`);
     state.items = data.rows || [];
     state.pagination = data.pagination || null;
+    state.summary = data.summary || null;
     renderKpis();
     renderContent();
   }
 
   function renderKpis() {
     const items = state.items;
+    const total = Number(state.summary && state.summary.total || items.length);
     const blocked = items.filter(item => String(item.status).toLowerCase().includes('bloq')).length;
     const done = items.filter(item => String(item.status).toLowerCase().includes('concl')).length;
-    const critical = items.filter(item => ['critical','high'].includes(String(item.priority).toLowerCase())).length;
+    const critical = items.filter(item => ['critical','high'].includes(priorityKey(item.priority))).length;
     const points = items.reduce((sum, item) => sum + Number(item.story_points || 0), 0);
     $('workKpis').innerHTML = [
-      ['Itens no filtro', items.length, 'demandas visíveis'],
+      ['Itens no filtro', total, 'demandas encontradas'],
       ['Risco alto', critical, 'critical ou high'],
       ['Bloqueados', blocked, 'precisam de ação'],
       ['Concluídos', done, 'no filtro atual'],
@@ -336,8 +347,10 @@
       localStorage.setItem('centralqa_active_project', String(state.projectId));
     }
     const project = (state.bootstrap.projects || []).find(item => Number(item.id) === Number(state.projectId));
-    if ($('workProjectPill')) $('workProjectPill').textContent = project ? project.name : 'Todos os projetos';
-    $('workStatusFilter').innerHTML = `<option value="">Todos os status</option>${state.bootstrap.statuses.map(status => `<option>${escapeHtml(status)}</option>`).join('')}`;
+    if ($('workProjectPill')) $('workProjectPill').textContent = project ? `Base: ${project.name}` : 'Todas as bases';
+    const currentStatus = $('workStatusFilter').value || '__open';
+    $('workStatusFilter').innerHTML = `<option value="__open">Somente em aberto</option><option value="">Todos os status</option>${state.bootstrap.statuses.map(status => `<option>${escapeHtml(status)}</option>`).join('')}`;
+    $('workStatusFilter').value = currentStatus;
     $('workAssigneeFilter').innerHTML = `<option value="">Todos os responsáveis</option>${state.bootstrap.assignees.map(value => `<option>${escapeHtml(value)}</option>`).join('')}`;
     $('workSprintFilter').innerHTML = `<option value="">Todas as sprints</option><option value="backlog">Backlog sem sprint</option>${state.bootstrap.sprints.map(sprint => `<option value="${sprint.id}">${escapeHtml(sprint.name)}</option>`).join('')}`;
     $('workMilestoneFilter').innerHTML = `<option value="">Todas as entregas</option>${(state.bootstrap.milestones || []).map(milestone => `<option value="${milestone.id}">${escapeHtml(milestone.name)}</option>`).join('')}`;

@@ -4,6 +4,12 @@ Plataforma que eu montei quando trabalhava como QA, para tirar a gestão de test
 
 Apresentei para o meu líder como proposta. O projeto não foi adotado, mas segui evoluindo por conta própria e uso como laboratório.
 
+## Demo online
+
+**https://central-qa.onrender.com** · usuário `demo` · senha `demo1234`
+
+Roda no plano gratuito do Render: a primeira abertura pode levar uns 50 segundos enquanto o servidor acorda. O banco volta ao estado original a cada reinício.
+
 ## Por que eu fiz
 
 No dia a dia a gente controlava demanda em planilha, teste no TestRail e chamado no GLPI. Para saber "como está a entrega" era preciso abrir três lugares. Eu queria uma tela que respondesse isso direto.

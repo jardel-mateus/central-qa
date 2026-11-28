@@ -1402,8 +1402,7 @@ html[data-theme="corporate"] .pcmd-panel,
 html[data-theme="corporate"] .pcmd-search,
 html[data-theme="corporate"] .pcmd-result,
 html[data-theme="corporate"] .pcmd-health-card,
-html[data-theme="corporate"] .pcmd-next-card,
-html[data-theme="corporate"] .pcmd-count-grid,
+html[data-theme="corporate"] .pcmd-calc-card,
 html[data-theme="corporate"] .pcmd-warnings,
 html[data-theme="corporate"] .pcmd-empty {
   border-color: var(--ui-border) !important;
@@ -1463,7 +1462,7 @@ html[data-theme="corporate"] .ia2-pill {
 html[data-theme="corporate"] .pcmd-head span,
 html[data-theme="corporate"] .pcmd-section-title span,
 html[data-theme="corporate"] .pcmd-health-card span,
-html[data-theme="corporate"] .pcmd-next-card span,
+html[data-theme="corporate"] .pcmd-calc-card span,
 html[data-theme="corporate"] .pcmd-warnings span {
   color: var(--corporate-orange) !important;
 }

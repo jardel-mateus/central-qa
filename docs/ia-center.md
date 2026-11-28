@@ -2,8 +2,8 @@
 
 O modulo de IA agora usa um roteador automatico de providers. Por padrao, voce nao precisa configurar nada: a plataforma tenta as IAs disponiveis, troca sozinha se uma falhar e cai no fallback local quando necessario.
 
-- `auto`: prioriza a rota online, usa provedores configurados, testa serviços locais e mantém a proteção interna.
-- `pollinations`: opcao online sem chave.
+- `auto`: tenta Pollinations público sem chave, provedores com chave se existirem, serviços locais e mantém a proteção interna.
+- `pollinations`: opcao online pública sem chave, sujeita a limite/instabilidade do serviço.
 - `ollama`: IA local em `http://127.0.0.1:11434`.
 - `lmstudio`: IA local/OpenAI-compatible em `http://127.0.0.1:1234/v1`.
 - `openai_compatible`: qualquer endpoint compativel com `/v1/chat/completions`.
@@ -17,7 +17,7 @@ O padrao recomendado e `auto`. Nesse modo:
 - a plataforma testa as rotas disponíveis quando abre o status da IA;
 - providers que falham entram em cooldown temporario;
 - providers com chave sao usados somente se a chave existir;
-- a rota online é tentada antes de Ollama e LM Studio;
+- a rota pública sem chave é tentada antes de Ollama e LM Studio;
 - o assistente interno sempre fica disponível como última proteção.
 
 ## Onde configurar manualmente
@@ -29,7 +29,7 @@ Campos principais:
 - Provider: escolha a IA.
 - Modelo: nome do modelo.
 - Endpoint: obrigatorio para endpoint customizado/local quando necessario.
-- API Key: somente para provedores externos que exigem chave.
+- API Key: opcional; deixe vazio para usar o modo grátis automático sem token.
 
 ## IA em toda a plataforma
 
@@ -63,9 +63,10 @@ A validacao cobre catalogo de providers, teste local, IA por modulo, IA Center e
 
 ## Quando cair no fallback local
 
-Se aparecer "proteção interna", significa que nenhuma rota externa respondeu naquele momento. Causas comuns:
+Se aparecer "proteção interna", significa que nenhuma rota pública/local respondeu naquele momento. Causas comuns:
 
 - sem acesso de rede para `text.pollinations.ai`;
+- limite temporario do endpoint público gratuito;
 - Ollama nao esta aberto em `127.0.0.1:11434`;
 - LM Studio nao esta servindo em `127.0.0.1:1234`;
 - providers com chave nao possuem API key configurada.

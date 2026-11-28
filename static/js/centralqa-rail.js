@@ -68,7 +68,8 @@
   const statusLabels = {
     Passed:'Aprovado', Failed:'Falhou', Blocked:'Bloqueado', Skipped:'Ignorado',
     Untested:'Não testado', Retest:'Retestar', Open:'Aberto', Closed:'Fechado',
-    Draft:'Rascunho', Review:'Em revisão', Approved:'Aprovado'
+    Draft:'Rascunho', Review:'Em revisão', Approved:'Aprovado', Canceled:'Cancelado',
+    Cancelled:'Cancelado', Waiting:'Aguardando'
   };
   const activeProjects = () => state.projects.filter(p => Number(p.is_active) === 1);
   const activeProject = () => activeProjects().find(p => Number(p.id) === Number(state.activeProjectId)) || activeProjects()[0] || null;
@@ -418,6 +419,19 @@
     return `<button class="${className}" type="button" ${actionAttrs(item)}>${escape(item.primary || 'Abrir')}</button>`;
   }
 
+  function compactMetric(label, value, tone = '') {
+    return `<article class="cqa-card cqa-kpi ${tone}"><strong>${escape(value)}</strong><span>${escape(label)}</span></article>`;
+  }
+
+  function milestoneRiskItems(risk) {
+    const items = Array.isArray(risk.items) ? risk.items : [];
+    if (!items.length) return '';
+    return `<div class="cqa-risk-detail-list">${items.map(item => `<div>
+      <strong>${escape(item.name || 'Milestone')}</strong>
+      <span>${escape(moneyDate(item.start_on))} ate ${escape(moneyDate(item.due_on))} | ${Number(item.execution || 0)}% executado</span>
+    </div>`).join('')}</div>`;
+  }
+
   function dashboardAiPrompt(intelligence = {}) {
     const metrics = intelligence.metrics || {};
     const risks = (intelligence.risks || []).map(r => `- ${r.title}: ${r.detail}`).join('\n') || '- Sem riscos criticos calculados.';
@@ -435,7 +449,7 @@
       'Recomendacoes atuais:',
       recs,
       '',
-      'Quero uma resposta objetiva com: decisao, risco principal, 3 proximas acoes e mensagem curta para lideranca.'
+      'Quero uma resposta objetiva com: decisão, risco principal, 3 próximas ações e mensagem curta para liderança.'
     ].join('\n');
   }
 
@@ -444,14 +458,12 @@
     const recommendations = intelligence.recommendations || [];
     const risks = intelligence.risks || [];
     const focus = intelligence.focus || recommendations[0] || {};
-    const model = intelligence.operatingModel || [];
     const score = Number(intelligence.score || 0);
     const scoreTone = score >= 85 ? 'good' : score >= 70 ? 'ok' : score >= 50 ? 'warn' : 'bad';
     const topRuns = intelligence.focusRuns || [];
-    const prompt = escape(dashboardAiPrompt(intelligence));
     return `<section class="cqa-command-center">
       <article class="cqa-command-score ${scoreTone}">
-        <span class="cqa-kicker">Saude do projeto</span>
+        <span class="cqa-kicker">Saude QA</span>
         <strong>${score}</strong>
         <small>${escape(intelligence.level || 'Em analise')}</small>
         ${progressBar(score)}
@@ -459,18 +471,16 @@
       <article class="cqa-command-main">
         <div class="cqa-command-title">
           <div>
-            <span class="cqa-kicker">${escape(intelligence.stage || 'Diagnostico')}</span>
-            <h2>${escape(intelligence.executiveSummary || 'Central QA pronto para diagnosticar o projeto.')}</h2>
+            <span class="cqa-kicker">Painel geral</span>
+            <h2>Indicadores consolidados de qualidade</h2>
           </div>
-          <button class="cqa-ghost" type="button" data-action="ask-ai-dashboard" data-prompt="${prompt}">Pedir analise IA</button>
         </div>
         <div class="cqa-command-focus">
           <div>
-            <span class="cqa-kicker">Decisao recomendada</span>
+            <span class="cqa-kicker">Próxima ação</span>
             <strong>${escape(focus.title || 'Abrir cockpit')}</strong>
             <p>${escape(focus.detail || 'Use os dados do projeto para decidir a proxima acao.')}</p>
           </div>
-          ${recommendationButton(focus)}
         </div>
         <div class="cqa-command-metrics">
           <span><b>${metrics.executionProgress || 0}%</b> executado</span>
@@ -478,15 +488,17 @@
           <span><b>${metrics.automationRate || 0}%</b> automatizado</span>
           <span><b>${metrics.failed || 0}/${metrics.blocked || 0}</b> failed/blocked</span>
         </div>
-        <div class="cqa-operating-model">
-          ${model.map((item, index) => `<div><span>${index + 1}</span><strong>${escape(item.label)}</strong><small>${escape(item.detail)}</small></div>`).join('')}
+        <div class="cqa-command-cards">
+          <span><b>${Number(cards.totalCases || 0)}</b> total de casos</span>
+          <span><b>${Number(cards.activeRuns || 0)}</b> execucoes ativas</span>
+          <span><b>${Number(cards.approvalRate || 0)}%</b> taxa de aprovacao</span>
+          <span><b>${Number(cards.bugsOpen || 0)}</b> bugs abertos</span>
         </div>
       </article>
       <aside class="cqa-command-side">
         <div>
-          <span class="cqa-kicker">Riscos que importam</span>
           <ul class="cqa-risk-list">
-            ${risks.length ? risks.map(r => `<li class="tone-${escape(r.tone || 'neutral')}"><strong>${escape(r.title)}</strong><small>${escape(r.detail)}</small></li>`).join('') : '<li class="tone-good"><strong>Sem risco critico</strong><small>Continue executando e registrando evidencias.</small></li>'}
+            ${risks.length ? risks.map(r => `<li class="tone-${escape(r.tone || 'neutral')}"><strong>${escape(r.title)}</strong><small>${escape(r.detail)}</small>${milestoneRiskItems(r)}</li>`).join('') : '<li class="tone-good"><strong>Sem risco critico</strong><small>Continue executando e registrando evidencias.</small></li>'}
           </ul>
         </div>
         ${topRuns.length ? `<div>
@@ -502,7 +514,7 @@
   }
 
   async function renderDashboard() {
-    setTitle('Visão do projeto');
+    setTitle('Visão geral');
     const project = activeProject();
     if (!project) {
       content.innerHTML = `
@@ -510,7 +522,6 @@
         <div class="cqa-toolbar">
           <div><h2>Comece por um projeto</h2><p>Projetos isolam casos, entregas, planos, execucoes, defeitos e relatorios.</p></div>
         </div>
-        ${conceptGuide('projects')}
         ${emptyState(
           'Nenhum projeto ativo.',
           'Crie um projeto novo ou restaure um projeto arquivado. Nada existente foi apagado.',
@@ -518,48 +529,37 @@
         )}`;
       return;
     }
-    const [data, milestones, plans, runs] = await Promise.all([
+    const [data, globalData, milestones, plans, runs] = await Promise.all([
       api(`/dashboard?project_id=${state.activeProjectId}`),
+      api('/dashboard'),
       state.activeProjectId ? api(`/milestones?project_id=${state.activeProjectId}`) : Promise.resolve({ rows:[] }),
       state.activeProjectId ? api(`/plans?project_id=${state.activeProjectId}`) : Promise.resolve({ rows:[] }),
       state.activeProjectId ? api(`/projects/${state.activeProjectId}/runs`) : Promise.resolve({ rows:[] })
     ]);
+    const mainData = globalData || data;
+    const mainMetrics = (mainData.intelligence && mainData.intelligence.metrics) || {};
     const dashboardContext = { milestones:milestones.rows || [], plans:plans.rows || [], runs:runs.rows || [], intelligence:data.intelligence || {} };
     content.innerHTML = `
-      ${breadcrumb(['Visão do projeto'])}
+      ${breadcrumb(['Visão geral'])}
       <div class="cqa-toolbar">
         <div>
-          <h2>${escape(project ? project.name : 'Todos os projetos')}</h2>
-          <p>${escape(project ? project.announcement || project.description || 'Projeto ativo' : 'Visao geral')}</p>
+          <h2>Visão geral de qualidade</h2>
+          <p>Leitura consolidada do QA. Detalhes e cadastros ficam nas abas específicas.</p>
         </div>
         <div class="cqa-split-actions">
           <button class="cqa-primary" data-action="guided-mode">Modo guiado</button>
-          ${buttonIf('create', '<button class="cqa-ghost" data-action="new-flow">Criar fluxo completo</button>')}
-          ${buttonIf('create', '<button class="cqa-primary" data-action="new-project">Novo projeto</button>')}
         </div>
       </div>
-      ${commandCenter(data.intelligence || {}, data.cards || {}, dashboardContext)}
+      ${commandCenter(mainData.intelligence || {}, mainData.cards || {}, dashboardContext)}
       <section class="cqa-grid cols-4">
-        <article class="cqa-card cqa-kpi"><strong>${data.cards.totalCases}</strong><span>Total de casos</span></article>
-        <article class="cqa-card cqa-kpi"><strong>${data.cards.activeRuns}</strong><span>Execucoes ativas</span></article>
-        <article class="cqa-card cqa-kpi"><strong>${data.cards.approvalRate}%</strong><span>Taxa de aprovacao</span></article>
-        <article class="cqa-card cqa-kpi"><strong>${data.cards.bugsOpen}</strong><span>Bugs abertos</span></article>
-      </section>
-      ${conceptGuide('dashboard')}
-      ${projectWorkspace(data.cards, dashboardContext)}
-      <section class="cqa-grid cols-2" style="margin-top:14px">
-        <article class="cqa-card">
-          <div class="cqa-card-header"><h2>Status dos testes</h2><button class="cqa-small" data-view-to="runs">Abrir execucoes</button></div>
-          <div class="cqa-card pad">${chartBars(data.status)}</div>
-        </article>
-        <article class="cqa-card">
-          <div class="cqa-card-header"><h2>Progresso ao longo do tempo</h2><button class="cqa-small" data-view-to="reports">Relatorios</button></div>
-          <div class="cqa-card pad">${lineChart(data.trend)}</div>
-        </article>
+        ${compactMetric('Execucao geral', `${mainMetrics.executionProgress || 0}%`, 'tone-blue')}
+        ${compactMetric('Aprovados', `${mainMetrics.approvalRate || mainData.cards.approvalRate || 0}%`, 'tone-green')}
+        ${compactMetric('Falhos / bloqueados', `${mainMetrics.failed || 0}/${mainMetrics.blocked || 0}`, 'tone-red')}
+        ${compactMetric('Automatizados', `${mainMetrics.automationRate || 0}%`, 'tone-purple')}
       </section>
       <section class="cqa-card" style="margin-top:14px">
         <div class="cqa-card-header"><h2>Atividades recentes</h2></div>
-        ${activityTable(data.activity)}
+        ${activityTable(mainData.activity)}
       </section>`;
   }
 
@@ -802,7 +802,7 @@
       api(`/cases?${allQuery}`),
       projectSettings()
     ]);
-    const caseStatuses = configuredList(settingsData, 'case_statuses', ['Draft','Review','Approved','Needs Update','Obsolete']);
+    const caseStatuses = configuredList(settingsData, 'case_statuses', ['Passed','Canceled','Blocked','Retest','Waiting','Failed','Untested']);
     state.caseRows = allCases.rows || [];
     const visibleRows = state.selectedSectionId
       ? state.caseRows.filter(row => Number(row.section_id) === Number(state.selectedSectionId))
@@ -820,10 +820,6 @@
           ${buttonIf('create', '<button class="cqa-primary" data-action="new-case">Novo caso</button>')}
         </div>
       </div>
-      <div class="cqa-hint">
-        <strong>Esta tela e a biblioteca, nao a execucao</strong>
-        <p>Use aqui para organizar, importar, criar e manter casos reutilizaveis. Para testar de verdade, crie uma execucao e execute os casos dentro dela.</p>
-      </div>
       <section class="cqa-case-layout">
         <aside class="cqa-card cqa-tree">
           <label class="cqa-field"><span>Suite</span><select class="cqa-select" id="cqaSuiteSelect">${state.suites.map(s => `<option value="${s.id}" ${Number(s.id) === Number(state.selectedSuiteId) ? 'selected' : ''}>${escape(s.name)}</option>`).join('')}</select></label>
@@ -833,7 +829,6 @@
           </div>
           <button class="cqa-tree-node cqa-tree-all ${state.selectedSectionId ? '' : 'is-active'}" type="button" data-action="select-section" data-id="" style="margin-top:12px"><strong>Todos os casos</strong><span class="cqa-tree-count">${state.caseRows.length}</span></button>
           <div id="cqaSectionTree" style="margin-top:8px">${renderSectionTree() || '<div class="cqa-empty">Nenhuma secao.</div>'}</div>
-          <div class="cqa-tree-footer">${buttonIf('create', '<button class="cqa-primary cqa-small" type="button" data-action="new-section">Nova secao</button>')}</div>
         </aside>
         <article class="cqa-card">
           <div class="cqa-card-header">
@@ -852,7 +847,7 @@
   }
 
   function caseTable(rows) {
-    if (!rows || !rows.length) return emptyState('Nenhum caso nesta secao.', 'Crie um caso ou importe um CSV para montar a biblioteca deste projeto.', `${buttonIf('create', '<button class="cqa-ghost" data-action="import-cases">Importar CSV</button>')}${buttonIf('create', '<button class="cqa-primary" data-action="new-case">Novo caso</button>')}`);
+    if (!rows || !rows.length) return emptyState('Nenhum caso nesta secao.', 'Crie um caso ou importe um CSV para montar a biblioteca deste projeto.', `${buttonIf('create', '<button class="cqa-ghost" data-action="import-cases">Importar CSV</button>')}${buttonIf('create', '<button class="cqa-ghost" data-action="new-section">Nova seção</button>')}${buttonIf('create', '<button class="cqa-primary" data-action="new-case">Novo caso</button>')}`);
     return `<div id="cqaBulkBar" class="cqa-bulk-bar" hidden><strong><span id="cqaBulkCount">0</span> caso(s) selecionado(s)</strong><button class="cqa-danger cqa-small" type="button" data-action="delete-selected-cases">Excluir selecionados</button></div>
     <table class="cqa-table"><thead><tr><th><input type="checkbox" id="cqaSelectAllCases"></th><th></th><th>ID</th><th>Titulo</th><th>Secao</th><th>Tipo</th><th>Prioridade</th><th>Status</th><th>Estimativa</th><th>Resp.</th><th></th></tr></thead><tbody id="cqaCaseRows">
       ${rows.map(c => `<tr data-case-id="${c.id}">
@@ -989,14 +984,8 @@
         <div><h2>Execuções e resultados</h2><p>Abra uma execução para registrar resultado, comentário, tempo, evidência e defeito.</p></div>
         <div class="cqa-split-actions">
           <select id="cqaRunMilestoneFilter" class="cqa-select"><option value="">Todas as entregas</option>${(milestones.rows || []).map(m => `<option value="${m.id}" ${Number(state.runMilestoneFilter) === Number(m.id) ? 'selected' : ''}>${escape(m.name)}</option>`).join('')}</select>
-          ${buttonIf('create', '<button class="cqa-primary" data-action="new-flow">Criar fluxo completo</button>')}
-          ${buttonIf('create', '<button class="cqa-ghost" data-action="new-run">Nova execução</button>')}
+          ${buttonIf('create', '<button class="cqa-primary" data-action="new-run">Nova execução</button>')}
         </div>
-      </div>
-      ${conceptGuide('runs')}
-      <div class="cqa-hint">
-        <strong>Como usar esta tela</strong>
-        <p>A execução é a validação real. Ela pertence a uma entrega e pode seguir um plano. A entrega define o objetivo, o plano define a estratégia e a execução registra o que aconteceu.</p>
       </div>
       <section class="cqa-card">${runTable(rows)}</section>`;
   }
@@ -1019,13 +1008,11 @@
     const r = runData.row;
     syncProjectFromEntity(r);
     state.runTests = testsData.rows || [];
-    const nextTest = state.runTests.find(test => ['Untested','Retest','Failed'].includes(String(test.status)));
     content.innerHTML = `
       ${breadcrumb(['Execucoes', r.name])}
       <div class="cqa-toolbar">
         <div><h2>${escape(r.name)}</h2><p>${escape(r.plan_name || 'Execucao avulsa')} - ${escape(r.config || 'Sem configuracao')}</p></div>
         <div class="cqa-split-actions">
-          ${nextTest && can('execute') ? `<button class="cqa-primary" data-action="execute-test" data-id="${nextTest.id}">Executar proximo</button>` : ''}
           ${buttonIf('edit', `<button class="cqa-ghost" data-action="edit-run" data-id="${r.id}">Editar run</button>`)}
           ${buttonIf('execute', '<button class="cqa-ghost" data-action="import-automation">Importar automacao</button>')}
           <button class="cqa-ghost" data-action="show-audit" data-type="run" data-id="${r.id}">Historico</button>
@@ -1035,10 +1022,9 @@
         </div>
       </div>
       <section class="cqa-run-context">
-        <article><span>Projeto</span><strong>${escape(activeProject() ? activeProject().name : '-')}</strong></article>
         <article><span>Milestone / entrega</span><strong>${escape(r.milestone_name || 'Sem entrega vinculada')}</strong></article>
         <article><span>Plano</span><strong>${escape(r.plan_name || 'Execucao avulsa')}</strong></article>
-        <article><span>Proximo passo</span><strong>${nextTest ? `Executar C-${String(nextTest.case_id).padStart(3, '0')}` : 'Revisar e fechar run'}</strong></article>
+        <article><span>Configuracao</span><strong>${escape(r.config || 'Sem configuracao')}</strong></article>
       </section>
       <section class="cqa-grid cols-4">
         <article class="cqa-card cqa-kpi"><strong>${r.total}</strong><span>Total</span></article>
@@ -1046,10 +1032,6 @@
         <article class="cqa-card cqa-kpi"><strong>${r.approvalRate}%</strong><span>Aprovacao</span></article>
         <article class="cqa-card cqa-kpi"><strong>${r.counts.Failed + r.counts.Blocked}</strong><span>Riscos</span></article>
       </section>
-      <div class="cqa-hint" style="margin-top:14px">
-        <strong>Onde executa o caso?</strong>
-        <p>A execucao acontece nesta tela. Cada linha abaixo e um caso desta validacao; clique em "Executar agora", escolha o status, comente e anexe a evidencia. Quando todos estiverem executados, feche a run.</p>
-      </div>
       <div class="cqa-status-filter">${runStatusFilterChips()}</div>
       <section class="cqa-card" style="margin-top:14px">${runCasesTable(filteredRunTests())}</section>`;
   }
@@ -1264,7 +1246,23 @@
           <strong>${escape(releaseGateLabel(data.gate.status))}</strong>
           <p>${data.gate.passed} de ${data.gate.total} critérios atendidos. Período: ${moneyDate(m.start_on)} a ${moneyDate(m.due_on)}.</p>
         </div>
-        <div class="cqa-release-score"><strong>${data.gate.score}%</strong><span>prontidão</span></div>
+        <div class="cqa-release-score">
+          <strong>${data.gate.score}%</strong>
+          <div class="cqa-release-score-label">
+            <span>prontidão</span>
+            <details class="cqa-release-info">
+              <summary aria-label="Entenda o cálculo da prontidão" title="Entenda o cálculo da prontidão">i</summary>
+              <div class="cqa-release-info-panel">
+                <div class="cqa-release-info-title">Como a prontidão é calculada</div>
+                <p>Cada critério atendido vale 1 de 6. Fórmula: critérios atendidos ÷ 6 × 100.</p>
+                <ul>
+                  ${data.gate.checks.map(check => `<li class="${check.passed ? 'is-passed' : 'is-pending'}"><span>${check.passed ? '✓' : '!'}</span><div>${escape(check.label)}<small>${escape(check.detail)}</small></div></li>`).join('')}
+                </ul>
+                <small>Execução = testes executados ÷ total. Aprovação = testes aprovados ÷ executados.</small>
+              </div>
+            </details>
+          </div>
+        </div>
         <div class="cqa-release-current-decision">
           <span>Decisão atual</span>
           <strong>${escape(releaseDecisionLabel(latest && latest.decision))}</strong>
@@ -1458,8 +1456,8 @@
   function stepsEditor(steps) {
     const rows = steps && steps.length ? steps : [{ action:'', expected_result:'' }];
     return `<div id="cqaSteps">${rows.map((s, i) => `<div class="cqa-step-row">
-      <input class="cqa-input" name="step_action" placeholder="Acao do passo ${i + 1}" value="${escape(s.action || '')}">
-      <input class="cqa-input" name="step_expected" placeholder="Resultado esperado" value="${escape(s.expected_result || '')}">
+      <textarea class="cqa-input cqa-step-textarea" name="step_action" placeholder="Acao do passo ${i + 1}">${escape(s.action || '')}</textarea>
+      <textarea class="cqa-input cqa-step-textarea" name="step_expected" placeholder="Resultado esperado">${escape(s.expected_result || '')}</textarea>
       <button class="cqa-icon" type="button" data-action="remove-step">x</button>
     </div>`).join('')}</div><button class="cqa-ghost" type="button" data-action="add-step">Adicionar passo</button>`;
   }
@@ -1467,17 +1465,18 @@
   async function showCaseForm(id) {
     if (!state.sections.length) await loadSuitesAndSections();
     const settingsData = await projectSettings();
-    const caseStatuses = configuredList(settingsData, 'case_statuses', ['Draft','Review','Approved','Needs Update','Obsolete']);
-    let c = { title:'', type:'Functional', priority:'Medium', status:'Draft', section_id:state.selectedSectionId, preconditions:'', estimate:'', refs:'', is_automated:0, steps:[] };
+    const caseStatuses = configuredList(settingsData, 'case_statuses', ['Passed','Canceled','Blocked','Retest','Waiting','Failed','Untested']);
+    let c = { title:'', type:'Functional', priority:'Medium', status:'Untested', section_id:state.selectedSectionId, preconditions:'', estimate:'', refs:'', is_automated:0, steps:[] };
     if (id) c = (await api(`/cases/${id}`)).row;
+    const statusField = id ? `<label class="cqa-field"><span>Status</span><select class="cqa-select" name="status">${caseStatuses.map(x => `<option ${c.status === x ? 'selected' : ''}>${escape(x)}</option>`).join('')}</select></label>` : '<input type="hidden" name="status" value="Untested">';
     openModal(`<h2>${id ? 'Editar caso' : 'Novo caso'}</h2>
       <form id="cqaCaseForm" class="cqa-form-grid" data-id="${id || ''}" data-custom-fields="${escape(encodeURIComponent(JSON.stringify(c.custom_fields || {})))}">
         <label class="cqa-field full"><span>Titulo</span><input class="cqa-input" name="title" value="${escape(c.title)}" required></label>
         <label class="cqa-field"><span>Secao</span><select class="cqa-select" name="section_id">${state.sections.map(s => `<option value="${s.id}" ${Number(c.section_id) === Number(s.id) ? 'selected' : ''}>${escape(s.name)}</option>`).join('')}</select></label>
         <label class="cqa-field"><span>Tipo</span><select class="cqa-select" name="type">${['Functional','Regression','Smoke','Acceptance','API','Exploratory','Automation'].map(x => `<option ${c.type === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
         <label class="cqa-field"><span>Prioridade</span><select class="cqa-select" name="priority">${['Critical','High','Medium','Low'].map(x => `<option ${c.priority === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
-        <label class="cqa-field"><span>Status</span><select class="cqa-select" name="status">${caseStatuses.map(x => `<option ${c.status === x ? 'selected' : ''}>${escape(x)}</option>`).join('')}</select></label>
-        <label class="cqa-field"><span>Estimativa</span><input class="cqa-input" name="estimate" value="${escape(c.estimate || '')}"></label>
+        ${statusField}
+        <label class="cqa-field"><span>Estimativa</span><input class="cqa-input" name="estimate" type="number" min="0" step="0.25" inputmode="decimal" value="${escape(String(c.estimate || '').replace(/[^0-9.,-]+/g, '').replace(',', '.'))}"><small>Valor em horas.</small></label>
         <label class="cqa-field"><span>Refs</span><input class="cqa-input" name="refs" value="${escape(c.refs || '')}"></label>
         <label class="cqa-field"><span>Responsavel</span><select class="cqa-select" name="assigned_to">${optionUsers(c.assigned_to)}</select></label>
         <label class="cqa-field full"><span>Pre-condicoes</span><textarea class="cqa-textarea" name="preconditions">${escape(c.preconditions || '')}</textarea></label>
@@ -1490,16 +1489,11 @@
 
   async function showImportCasesForm() {
     if (!state.sections.length) await loadSuitesAndSections();
-    const sample = 'Section;Title;Template;Type;Priority;Estimate;References;Automation ID;Preconditions;Steps;Expected Result;Status\\nLogin;Validar login valido;Test Case (Steps);Functional;High;5m;REQ-1;;Usuario ativo;Informar usuario e senha validos;Dashboard deve abrir;Approved';
     openModal(`<h2>Importar casos por CSV</h2>
-      <div class="cqa-hint">
-        <strong>Formato compativel com fluxo TestRail</strong>
-        <p>Use ponto e virgula ou virgula. A coluna Section pode criar secoes automaticamente dentro da suite selecionada.</p>
-      </div>
       <form id="cqaImportForm" class="cqa-form-grid">
         <label class="cqa-field"><span>Suite destino</span><select class="cqa-select" name="suite_id">${state.suites.map(s => `<option value="${s.id}" ${Number(s.id) === Number(state.selectedSuiteId) ? 'selected' : ''}>${escape(s.name)}</option>`).join('')}</select></label>
         <label class="cqa-field"><span>Secao padrao</span><select class="cqa-select" name="section_id">${state.sections.map(s => `<option value="${s.id}" ${Number(s.id) === Number(state.selectedSectionId) ? 'selected' : ''}>${escape(s.name)}</option>`).join('')}</select></label>
-        <label class="cqa-field full"><span>CSV</span><textarea class="cqa-textarea" name="csv" style="min-height:220px" placeholder="${escape(sample)}"></textarea></label>
+        <label class="cqa-field full"><span>Arquivo CSV</span><input class="cqa-input" type="file" name="csv_file" accept=".csv,text/csv" required><small>Selecione o arquivo CSV para importar. A coluna Section pode criar secoes automaticamente dentro da suite selecionada.</small></label>
         <div class="full cqa-hint">
           <strong>Colunas aceitas</strong>
           <code>Section;Title;Template;Type;Priority;Estimate;References;Automation ID;Preconditions;Steps;Expected Result;Status</code>
@@ -1620,7 +1614,7 @@ Mobile / QA</textarea></label>
         <label class="cqa-field full"><span>Comentario</span><textarea class="cqa-textarea" name="comment" placeholder="Obrigatorio para Failed, Blocked ou Retest"></textarea></label>
         <label class="cqa-field"><span>Defeito / link externo</span><input class="cqa-input" name="defects" placeholder="JIRA-123 ou URL"></label>
         <label class="cqa-field"><span>Titulo do defeito</span><input class="cqa-input" name="defect_title" placeholder="Criar bug interno se falhar"></label>
-        <label class="cqa-field full"><span>Upload de evidencia</span><input class="cqa-input" type="file" name="evidence_file" accept=".jpg,.jpeg,.png,.gif,.pdf,.zip"></label>
+        <label class="cqa-field full"><span>Upload de evidências</span><input class="cqa-input" type="file" name="evidence_file" accept=".jpg,.jpeg,.png,.gif,.webp,.bmp,.pdf,.zip,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.eml,.msg,.mp4" multiple><small>Você pode anexar imagens, GIFs, vídeos MP4 e documentos. É possível selecionar mais de um arquivo.</small></label>
         <div class="full" id="cqaEvidencePreview"></div>
         <label class="cqa-field full"><span>Link externo de evidencia (opcional)</span><input class="cqa-input" name="evidence_link" placeholder="https://..."></label>
         ${customFieldsSection(settingsData, 'result', {})}
@@ -1638,7 +1632,6 @@ Mobile / QA</textarea></label>
     const data = await api(`/cases/${caseId}/detail`);
     const c = data.row;
     syncProjectFromEntity(c);
-    const settingsData = await projectSettings();
     content.innerHTML = `
       ${breadcrumb(['Repositorio de Casos', c.section_name || 'Secao', `C${c.id}`])}
       <div class="cqa-toolbar">
@@ -1651,22 +1644,16 @@ Mobile / QA</textarea></label>
         </div>
       </div>
       <section class="cqa-grid cols-4">
-        <article class="cqa-card cqa-kpi"><strong>${statusBadge(c.status)}</strong><span>Status</span></article>
+        <article class="cqa-card cqa-kpi"><strong>${escape(c.estimate || '-')}</strong><span>Estimativa</span></article>
         <article class="cqa-card cqa-kpi"><strong>${escape(c.priority)}</strong><span>Prioridade</span></article>
         <article class="cqa-card cqa-kpi"><strong>${escape(c.type)}</strong><span>Tipo</span></article>
         <article class="cqa-card cqa-kpi"><strong>${c.is_automated ? 'Sim' : 'Nao'}</strong><span>Automatizado</span></article>
       </section>
-      <section class="cqa-grid cols-2" style="margin-top:14px">
-        <article class="cqa-card pad"><h2>Informacoes</h2>
-          <dl class="cqa-dl"><dt>Secao</dt><dd>${escape(c.section_name || '-')}</dd><dt>Responsavel</dt><dd>${escape(userName(c.assigned_to))}</dd><dt>Estimativa</dt><dd>${escape(c.estimate || '-')}</dd><dt>Refs</dt><dd>${escape(c.refs || '-')}</dd>${customValuesDetails(settingsData, 'case', c.custom_fields || {})}</dl>
-          <h3>Pre-condicoes</h3><p>${escape(c.preconditions || 'Nao informado.')}</p>
-        </article>
-        <article class="cqa-card pad"><h2>Passos</h2>${stepsTable(c.steps || [])}</article>
+      <section class="cqa-card pad" style="margin-top:14px">
+        <h2>Passos</h2>
+        ${stepsTable(c.steps || [], c.preconditions || '')}
       </section>
-      <section class="cqa-grid cols-2" style="margin-top:14px">
-        <article class="cqa-card pad"><h2>Historico de resultados</h2>${caseResultsTable(c.results || [])}</article>
-        <article class="cqa-card pad"><h2>Defeitos vinculados</h2>${caseDefectsTable(c.defects || [])}</article>
-      </section>`;
+      `;
   }
 
   function reviewButtons(c) {
@@ -1677,9 +1664,12 @@ Mobile / QA</textarea></label>
     return '';
   }
 
-  function stepsTable(rows) {
-    if (!rows.length) return emptyState('Sem passos.', 'Edite o caso para adicionar passos estruturados.');
-    return `<table class="cqa-table"><thead><tr><th>#</th><th>Acao</th><th>Resultado esperado</th></tr></thead><tbody>${rows.map((s, i) => `<tr><td>${i + 1}</td><td>${escape(s.action || '')}</td><td>${escape(s.expected_result || '')}</td></tr>`).join('')}</tbody></table>`;
+  function stepsTable(rows, preconditions = '') {
+    const pre = preconditions || 'Nao informado.';
+    if (!rows.length) {
+      return `<table class="cqa-table"><thead><tr><th>#</th><th>Pre-condições</th><th>Ação</th><th>Resultado esperado</th></tr></thead><tbody><tr><td>-</td><td>${escape(pre)}</td><td colspan="2">Sem passos cadastrados.</td></tr></tbody></table>`;
+    }
+    return `<table class="cqa-table"><thead><tr><th>#</th><th>Pre-condições</th><th>Ação</th><th>Resultado esperado</th></tr></thead><tbody>${rows.map((s, i) => `<tr><td>${i + 1}</td>${i === 0 ? `<td rowspan="${rows.length}">${escape(pre)}</td>` : ''}<td>${escape(s.action || '')}</td><td>${escape(s.expected_result || '')}</td></tr>`).join('')}</tbody></table>`;
   }
 
   function caseResultsTable(rows) {
@@ -1962,6 +1952,9 @@ Mobile / QA</textarea></label>
       if (form.id === 'cqaCaseForm') {
         const id = form.dataset.id;
         const body = Object.fromEntries(new FormData(form).entries());
+        const estimate = String(body.estimate || '').trim();
+        if (estimate && !/^\d+([.,]\d+)?$/.test(estimate)) throw new Error('Estimativa deve ser numerica e informada em horas.');
+        body.estimate = estimate.replace(',', '.');
         body.is_automated = body.is_automated === '1';
         body.steps = collectSteps(form);
         body.custom_fields = collectCustomFields(form);
@@ -1969,7 +1962,13 @@ Mobile / QA</textarea></label>
         closeModal(); notify('Caso salvo.'); return route('cases');
       }
       if (form.id === 'cqaImportForm') {
-        const body = Object.fromEntries(new FormData(form).entries());
+        const data = new FormData(form);
+        const file = data.get('csv_file');
+        if (!file || !file.name) throw new Error('Selecione um arquivo CSV para importar.');
+        if (!/\.csv$/i.test(file.name)) throw new Error('O arquivo precisa estar no formato .csv.');
+        const body = Object.fromEntries(data.entries());
+        delete body.csv_file;
+        body.csv = await file.text();
         body.project_id = state.activeProjectId;
         const result = await api('/cases/import', { method:'POST', body });
         closeModal(); notify(`${result.imported || 0} caso(s) importado(s).`); return route('cases');
@@ -2037,7 +2036,7 @@ Mobile / QA</textarea></label>
       }
       if (form.id === 'cqaResultForm') {
         const data = new FormData(form);
-        const file = data.get('evidence_file');
+        const files = data.getAll('evidence_file').filter(file => file && file.name);
         const body = Object.fromEntries(data.entries());
         delete body.evidence_file;
         const attachment = body.evidence_link ? [{ name:body.evidence_link, type:'link', url:body.evidence_link }] : [];
@@ -2046,9 +2045,9 @@ Mobile / QA</textarea></label>
         body.custom_fields = collectCustomFields(form);
         if (!body.status) throw new Error('Selecione um status para salvar o resultado.');
         const result = await api(`/tests/${form.dataset.id}/results`, { method:'POST', body });
-        if (file && file.name) {
+        if (files.length) {
           const upload = new FormData();
-          upload.append('file', file);
+          files.forEach(file => upload.append('files', file));
           await api(`/results/${result.id}/evidence/upload`, { method:'POST', body:upload });
         }
         notify('Resultado registrado.');
@@ -2239,7 +2238,7 @@ Mobile / QA</textarea></label>
       }
       if (action === 'review-case') return reviewCase(target.dataset.id, target.dataset.review);
       if (action === 'add-step') {
-        document.getElementById('cqaSteps').insertAdjacentHTML('beforeend', `<div class="cqa-step-row"><input class="cqa-input" name="step_action" placeholder="Acao"><input class="cqa-input" name="step_expected" placeholder="Resultado esperado"><button class="cqa-icon" type="button" data-action="remove-step">x</button></div>`);
+        document.getElementById('cqaSteps').insertAdjacentHTML('beforeend', `<div class="cqa-step-row"><textarea class="cqa-input cqa-step-textarea" name="step_action" placeholder="Acao"></textarea><textarea class="cqa-input cqa-step-textarea" name="step_expected" placeholder="Resultado esperado"></textarea><button class="cqa-icon" type="button" data-action="remove-step">x</button></div>`);
       }
       if (action === 'remove-step') target.closest('.cqa-step-row')?.remove();
       if (action === 'new-plan') return showPlanForm();
@@ -2380,12 +2379,12 @@ Mobile / QA</textarea></label>
   document.getElementById('cqaMenuToggle')?.addEventListener('click', () => {
     root.classList.toggle('cqa-menu-open');
   });
-  document.getElementById('cqaQuickCase').addEventListener('click', () => {
+  document.getElementById('cqaQuickCase')?.addEventListener('click', () => {
     if (!activeProject()) return route('projects');
     if (!can('create')) return notify('Seu perfil nao pode criar casos.');
     showCaseForm().catch(failOrNotify);
   });
-  document.getElementById('cqaQuickRun').addEventListener('click', () => {
+  document.getElementById('cqaQuickRun')?.addEventListener('click', () => {
     if (!activeProject()) return route('projects');
     if (!can('create')) return notify('Seu perfil nao pode criar execucoes.');
     showRunForm().catch(failOrNotify);
@@ -2401,15 +2400,20 @@ Mobile / QA</textarea></label>
       route('runs');
     }
     if (event.target && event.target.name === 'evidence_file') {
-      const file = event.target.files && event.target.files[0];
+      const files = Array.from(event.target.files || []);
       const preview = document.getElementById('cqaEvidencePreview');
       if (!preview) return;
-      if (!file) { preview.innerHTML = ''; return; }
-      const isImage = /^image\//.test(file.type);
-      const url = isImage ? URL.createObjectURL(file) : '';
-      preview.innerHTML = `<div class="cqa-evidence-preview">
-        ${isImage ? `<img src="${url}" alt="Preview da evidencia">` : `<div class="cqa-doc-preview">${escape(file.name.split('.').pop().toUpperCase())}</div>`}
-        <span>${escape(file.name)} (${Math.round(file.size / 1024)} KB)</span>
+      if (!files.length) { preview.innerHTML = ''; return; }
+      preview.innerHTML = `<div class="cqa-evidence-preview-list">
+        ${files.map(file => {
+          const isImage = /^image\//.test(file.type);
+          const url = isImage ? URL.createObjectURL(file) : '';
+          const ext = (file.name.split('.').pop() || 'ARQ').toUpperCase();
+          return `<div class="cqa-evidence-preview">
+            ${isImage ? `<img src="${url}" alt="Preview da evidencia">` : `<div class="cqa-doc-preview">${escape(ext)}</div>`}
+            <span>${escape(file.name)} (${Math.round(file.size / 1024)} KB)</span>
+          </div>`;
+        }).join('')}
         <button type="button" class="cqa-small" data-action="remove-evidence">Remover</button>
       </div>`;
     }

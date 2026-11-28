@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: central-qa
+    runtime: node
+    plan: free
+    region: oregon
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /login
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "true"
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: ALLOW_PASSWORD_BYPASS
+        value: "false"

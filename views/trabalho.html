@@ -1,6 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Gestão do Trabalho | Central QA{% endblock %}
-{% block page_title %}Gestão do Trabalho{% endblock %}
+{% block title %}Demandas e atividades | Central QA{% endblock %}
+{% block page_title %}Demandas e atividades{% endblock %}
 {% block head_extra %}
 <link rel="stylesheet" href="/static/css/trabalho.css?v=3">
 {% endblock %}
@@ -8,9 +8,9 @@
 <div class="work-app" id="workApp">
   <header class="work-header">
     <div>
-      <span class="work-eyebrow">Demandas, projetos e rastreabilidade</span>
-      <h1>Gestão do Trabalho</h1>
-      <p>Backlog, sprints, responsáveis e rastreabilidade entre demanda, teste e defeito.</p>
+      <span class="work-eyebrow">Execução e acompanhamento</span>
+      <h1>Demandas e atividades</h1>
+      <p>Visão acionável do backlog. A tela começa pelos itens abertos; concluídos continuam disponíveis no filtro.</p>
     </div>
     <div class="work-actions">
       <span class="work-project-pill" id="workProjectPill">Projeto ativo</span>
@@ -24,14 +24,14 @@
 
   <section class="work-toolbar">
     <div class="work-search-wrap"><span data-lucide="search"></span><input id="workSearch" type="search" placeholder="Buscar chave, título, épico ou descrição"></div>
-    <select id="workStatusFilter"><option value="">Todos os status</option></select>
+    <select id="workStatusFilter"><option value="__open">Somente em aberto</option><option value="">Todos os status</option></select>
     <select id="workAssigneeFilter"><option value="">Todos os responsáveis</option></select>
     <select id="workPriorityFilter"><option value="">Todas as prioridades</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select>
     <select id="workSprintFilter"><option value="">Todas as sprints</option><option value="backlog">Backlog sem sprint</option></select>
     <select id="workMilestoneFilter"><option value="">Todas as entregas</option></select>
     <div class="work-view-switch" role="group" aria-label="Visualização">
-      <button class="active" type="button" data-work-view="board" title="Quadro"><span data-lucide="columns-3"></span></button>
-      <button type="button" data-work-view="list" title="Lista"><span data-lucide="list"></span></button>
+      <button type="button" data-work-view="board" title="Quadro"><span data-lucide="columns-3"></span></button>
+      <button class="active" type="button" data-work-view="list" title="Lista"><span data-lucide="list"></span></button>
       <button type="button" data-work-view="backlog" title="Backlog"><span data-lucide="list-todo"></span></button>
     </div>
   </section>
@@ -46,5 +46,5 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script src="/static/js/trabalho.js?v=5" defer></script>
+<script src="/static/js/trabalho.js?v=7" defer></script>
 {% endblock %}

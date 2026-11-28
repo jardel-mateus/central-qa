@@ -221,8 +221,7 @@ body.cq-shell {
 .pcmd-search,
 .pcmd-result,
 .pcmd-health-card,
-.pcmd-next-card,
-.pcmd-count-grid,
+.pcmd-calc-card,
 .pcmd-warnings,
 .pcmd-empty {
   background: var(--ui-surface-2) !important;
@@ -231,14 +230,14 @@ body.cq-shell {
 }
 
 .pcmd-result strong,
-.pcmd-next-card a,
 .pcmd-head h2 {
   color: var(--ui-text-strong) !important;
 }
 
 .pcmd-result small,
 .pcmd-health-card small,
-.pcmd-next-card p,
+.pcmd-calc-card p,
+.pcmd-basis-list small,
 .pcmd-warnings p {
   color: var(--ui-muted) !important;
 }

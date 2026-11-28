@@ -9,8 +9,8 @@ const evidenceUpload = multer({
   limits: { fileSize: 20 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
     const ext = path.extname(file.originalname || '').toLowerCase();
-    const allowed = new Set(['.jpg', '.jpeg', '.png', '.gif', '.pdf', '.zip']);
-    if (!allowed.has(ext)) return cb(new Error('Formato de evidencia nao permitido. Use imagem, PDF ou ZIP.'));
+    const allowed = new Set(['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.pdf', '.zip', '.txt', '.csv', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.eml', '.msg', '.mp4']);
+    if (!allowed.has(ext)) return cb(new Error('Formato de evidencia nao permitido. Use imagem, PDF, ZIP, documento, planilha, e-mail, texto, CSV ou video MP4.'));
     cb(null, true);
   }
 });
@@ -19,6 +19,9 @@ const automationUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 20 * 1024 * 1024 }
 });
+
+const CASE_STATUS_DEFAULTS = ['Passed','Canceled','Blocked','Retest','Waiting','Failed','Untested'];
+const RESULT_STATUS_DEFAULTS = ['Passed','Failed','Blocked','Skipped','Untested','Retest'];
 
 function jsonParse(value, fallback) {
   if (value === undefined || value === null || value === '') return fallback;
@@ -49,6 +52,14 @@ function pick(body, fields) {
   const out = {};
   for (const field of fields) if (body[field] !== undefined) out[field] = body[field];
   return out;
+}
+
+function normalizeEstimateHours(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return { ok:true, value:'' };
+  const normalized = raw.replace(',', '.');
+  if (!/^\d+(\.\d+)?$/.test(normalized)) return { ok:false, value:raw };
+  return { ok:true, value:normalized };
 }
 
 function publicUser(user) {
@@ -350,7 +361,10 @@ function statusMeta(status) {
     Blocked: { label:'Blocked', tone:'blocked', weight:-1 },
     Skipped: { label:'Skipped', tone:'skipped', weight:0 },
     Untested: { label:'Untested', tone:'untested', weight:0 },
-    Retest: { label:'Retest', tone:'retest', weight:0 }
+    Retest: { label:'Retest', tone:'retest', weight:0 },
+    Waiting: { label:'Waiting', tone:'waiting', weight:0 },
+    Canceled: { label:'Canceled', tone:'canceled', weight:0 },
+    Cancelled: { label:'Cancelled', tone:'canceled', weight:0 }
   };
   return map[status] || map.Untested;
 }
@@ -422,6 +436,14 @@ async function configuredValues(db, key, fallback) {
   const row = await db.get('main', 'SELECT value FROM cqa_settings WHERE key=?', [key]).catch(() => null);
   const values = row ? jsonParse(row.value, fallback) : fallback;
   return Array.isArray(values) && values.length ? values.map(String) : fallback;
+}
+
+async function ensureCentralQaQualitySettings(db) {
+  const marker = await db.get('main', "SELECT value FROM cqa_settings WHERE key='case_statuses_quality_v2'").catch(() => null);
+  if (marker && String(marker.value) === '1') return;
+  const now = nowIso();
+  await db.run('main', 'INSERT OR REPLACE INTO cqa_settings(key,value,updated_at) VALUES(?,?,?)', ['case_statuses', jsonText(CASE_STATUS_DEFAULTS), now]).catch(() => {});
+  await db.run('main', "INSERT OR REPLACE INTO cqa_settings(key,value,updated_at) VALUES('case_statuses_quality_v2','1',?)", [now]).catch(() => {});
 }
 
 function auditComparable(value) {
@@ -1497,23 +1519,45 @@ async function projectIntelligence(db, projectId) {
     return Object.assign({}, row, { progress:total ? Math.round((done / total) * 100) : 0 });
   });
 
+  const overdueMilestoneRows = overdueMilestones ? await db.all('main', `
+    SELECT m.id,m.name,m.start_on,m.due_on,
+      COUNT(rc.id) AS total_tests,
+      SUM(CASE WHEN rc.status<>'Untested' THEN 1 ELSE 0 END) AS executed_tests
+    FROM cqa_milestones m
+    LEFT JOIN cqa_runs r ON r.milestone_id=m.id
+    LEFT JOIN cqa_run_cases rc ON rc.run_id=r.id
+    WHERE ${scoped ? 'm.project_id=? AND ' : ''}m.is_completed=0
+      AND trim(coalesce(m.due_on,''))<>'' AND date(m.due_on) < date('now')
+    GROUP BY m.id,m.name,m.start_on,m.due_on
+    ORDER BY date(m.due_on),m.name
+    LIMIT 5`, params).catch(() => []) : [];
+
   const risks = [];
   if (failed) risks.push({ tone:'danger', title:'Falhas abertas em execucao', detail:`${failed} caso(s) Failed precisam de triagem, evidencia e decisao.` });
   if (blocked) risks.push({ tone:'warning', title:'Bloqueios impedem aceite', detail:`${blocked} caso(s) Blocked exigem responsavel e remocao do impedimento.` });
   if (bugsOpen) risks.push({ tone:'danger', title:'Defeitos abertos', detail:`${bugsOpen} defeito(s) ainda nao encerrados antes da entrega.` });
   if (failedNoDefect) risks.push({ tone:'warning', title:'Falha sem defeito vinculado', detail:`${failedNoDefect} falha(s) sem ID/link de bug. Perde rastreabilidade.` });
-  if (overdueMilestones) risks.push({ tone:'warning', title:'Milestone atrasada', detail:`${overdueMilestones} entrega(s) com data final vencida.` });
-  if (casesWithoutSteps) risks.push({ tone:'neutral', title:'Casos pouco executaveis', detail:`${casesWithoutSteps} caso(s) sem passos objetivos.` });
+  if (overdueMilestones) risks.push({
+    tone:'warning',
+    title:'Milestone atrasada',
+    detail:`${overdueMilestones} entrega(s) com data final vencida.`,
+    items:overdueMilestoneRows.map(row => ({
+      id:row.id,
+      name:row.name,
+      start_on:row.start_on,
+      due_on:row.due_on,
+      execution:row.total_tests ? Math.round((Number(row.executed_tests || 0) / Number(row.total_tests || 0)) * 100) : 0
+    }))
+  });
 
   const recommendations = [];
   if (!totalCases) recommendations.push(Object.assign({ priority:'P0', title:'Montar biblioteca de casos', detail:'Crie ou importe casos antes de abrir execucoes. Sem caso, a ferramenta vira apenas cadastro.', primary:'Abrir casos' }, recommendationAttrs('cases', 'new-case')));
   if (totalCases && !milestones) recommendations.push(Object.assign({ priority:'P1', title:'Criar entrega/milestone', detail:'Agrupe o trabalho por sprint, release ou pacote para nao misturar runs soltas.', primary:'Criar fluxo completo' }, recommendationAttrs('', 'new-flow')));
   if (totalCases && !activeRuns) recommendations.push(Object.assign({ priority:'P1', title:'Abrir uma run executavel', detail:'Escolha os casos da validacao atual e transforme a biblioteca em execucao real.', primary:'Criar run' }, recommendationAttrs('', 'new-run')));
-  if (untested) recommendations.push(Object.assign({ priority:'P1', title:'Reduzir nao executados', detail:`Ainda existem ${untested} caso(s) Untested. Priorize smoke e cenarios criticos primeiro.`, primary:'Abrir runs' }, recommendationAttrs('runs', '')));
+  if (untested) recommendations.push(Object.assign({ priority:'P1', title:'Concluir casos pendentes', detail:`Ainda existem ${untested} teste(s) sem execução. Priorize smoke e cenários críticos primeiro.`, primary:'Abrir execuções' }, recommendationAttrs('runs', '')));
   if (failedNoDefect) recommendations.push(Object.assign({ priority:'P1', title:'Vincular falhas a defeitos', detail:'Toda falha relevante precisa ter bug, evidencia, severidade e proximo responsavel.', primary:'Ver defeitos' }, recommendationAttrs('defects', '')));
-  if (blocked) recommendations.push(Object.assign({ priority:'P1', title:'Desbloquear validacao', detail:'Casos bloqueados precisam de owner, causa e prazo; sem isso a entrega fica sem decisao.', primary:'Abrir runs' }, recommendationAttrs('runs', '')));
+  if (blocked) recommendations.push(Object.assign({ priority:'P1', title:'Desbloquear validação', detail:'Casos bloqueados precisam de owner, causa e prazo; sem isso a entrega fica sem decisão.', primary:'Abrir execuções' }, recommendationAttrs('runs', '')));
   if (bugsOpen) recommendations.push(Object.assign({ priority:'P2', title:'Fechar ciclo de defeitos', detail:'Revise severidade, prioridade e status dos bugs abertos antes do aceite.', primary:'Ver defeitos' }, recommendationAttrs('defects', '')));
-  if (casesWithoutSteps) recommendations.push(Object.assign({ priority:'P2', title:'Melhorar qualidade dos casos', detail:'Casos com passos claros reduzem interpretacao, retrabalho e falhas de evidencia.', primary:'Revisar casos' }, recommendationAttrs('cases', '')));
   if (!plans && totalCases) recommendations.push(Object.assign({ priority:'P2', title:'Criar plano por estrategia', detail:'Use planos para combinar milestone, ambiente, browser, build e suites de regressao.', primary:'Criar plano' }, recommendationAttrs('', 'new-plan')));
   if (!recommendations.length) recommendations.push(Object.assign({ priority:'P3', title:'Gerar relatorio de aceite', detail:'Base consistente. Use os relatorios para comunicar status, riscos e recomendacao final.', primary:'Abrir relatorios' }, recommendationAttrs('reports', '')));
 
@@ -1567,6 +1611,7 @@ function installCentralQa(app, deps) {
         if (typeof ensureWorkSchema === 'function') await ensureWorkSchema(db);
         await ensureCentralQaStarter(db);
       await ensureCentralQaProductionDefaults(db);
+      await ensureCentralQaQualitySettings(db);
       if (String(process.env.CQA_LOAD_SAMPLE_DATA || '').toLowerCase() === 'true') {
         await ensureCentralQaSampleData(db);
       }
@@ -1584,6 +1629,7 @@ function installCentralQa(app, deps) {
         if (typeof ensureWorkSchema === 'function') await ensureWorkSchema(db);
         await ensureCentralQaStarter(db);
       await ensureCentralQaProductionDefaults(db);
+      await ensureCentralQaQualitySettings(db);
       if (String(process.env.CQA_LOAD_SAMPLE_DATA || '').toLowerCase() === 'true') {
         await ensureCentralQaSampleData(db);
       }
@@ -1619,7 +1665,7 @@ function installCentralQa(app, deps) {
     const activeRuns = await db.scalar('main', `SELECT COUNT(*) FROM cqa_runs ${where ? `${where} AND` : 'WHERE'} status<>'Closed'`, params);
     const bugsOpen = await db.scalar('main', `SELECT COUNT(*) FROM cqa_defects ${where ? `${where} AND` : 'WHERE'} status NOT IN ('Closed','Cancelled')`, params);
     const statusRows = await db.all('main', `SELECT status, COUNT(*) AS total FROM cqa_run_cases ${where} GROUP BY status`, params);
-    const status = ['Passed','Failed','Blocked','Skipped','Untested','Retest'].map(name => {
+    const status = RESULT_STATUS_DEFAULTS.map(name => {
       const found = statusRows.find(row => row.status === name);
       return Object.assign({ name, total:found ? found.total : 0 }, statusMeta(name));
     });
@@ -1947,8 +1993,10 @@ function installCentralQa(app, deps) {
     if (!section) return res.status(404).json({ ok:false, error:'Secao nao encontrada.' });
     const customValidation = await validateCustomFieldValues(db, 'case', section.project_id, b.custom_fields);
     if (!customValidation.ok) return res.status(400).json({ ok:false, error:customValidation.error });
-    const caseStatuses = await configuredValues(db, 'case_statuses', ['Draft','Review','Approved','Needs Update','Obsolete']);
+    const caseStatuses = await configuredValues(db, 'case_statuses', CASE_STATUS_DEFAULTS);
     if (b.status && !caseStatuses.includes(String(b.status))) return res.status(400).json({ ok:false, error:'Status de caso invalido.' });
+    const estimate = normalizeEstimateHours(b.estimate);
+    if (!estimate.ok) return res.status(400).json({ ok:false, error:'Estimativa deve ser numerica e informada em horas.' });
     const now = nowIso();
     const sortOrder = await db.scalar('main', 'SELECT coalesce(MAX(sort_order),0) + 1 FROM cqa_test_cases WHERE section_id=? AND is_deleted=0', [section.id]).catch(() => 999);
     const steps = Array.isArray(b.steps) && b.steps.length ? b.steps : [{ action:b.action || '', expected_result:b.expected_result || '' }];
@@ -1960,9 +2008,9 @@ function installCentralQa(app, deps) {
         title:b.title,
         type:b.type || 'Functional',
         priority:b.priority || 'Medium',
-        status:b.status || 'Draft',
+        status:b.status || 'Untested',
         preconditions:b.preconditions || '',
-        estimate:b.estimate || '',
+        estimate:estimate.value,
         refs:b.refs || '',
         is_automated:b.is_automated ? 1 : 0,
         assigned_to:b.assigned_to || null,
@@ -2022,10 +2070,15 @@ function installCentralQa(app, deps) {
       b.custom_fields = customValidation.values;
     }
     if (b.status !== undefined) {
-      const caseStatuses = await configuredValues(db, 'case_statuses', ['Draft','Review','Approved','Needs Update','Obsolete']);
+      const caseStatuses = await configuredValues(db, 'case_statuses', CASE_STATUS_DEFAULTS);
       if (!caseStatuses.includes(String(b.status))) return res.status(400).json({ ok:false, error:'Status de caso invalido.' });
     }
     const data = pick(b, ['title','type','priority','status','preconditions','estimate','refs','is_automated','assigned_to','milestone_id','section_id']);
+    if (data.estimate !== undefined) {
+      const estimate = normalizeEstimateHours(data.estimate);
+      if (!estimate.ok) return res.status(400).json({ ok:false, error:'Estimativa deve ser numerica e informada em horas.' });
+      data.estimate = estimate.value;
+    }
     if (data.section_id) {
       const section = await db.get('main', 'SELECT * FROM cqa_sections WHERE id=?', [data.section_id]);
       if (section) {
@@ -2075,7 +2128,7 @@ function installCentralQa(app, deps) {
     if (!row) return res.status(404).json({ ok:false, error:'Caso nao encontrado.' });
     const created = await db.insert('main', 'cqa_test_cases', {
       project_id:row.project_id, suite_id:row.suite_id, section_id:row.section_id,
-      title:`${row.title} (copy)`, type:row.type, priority:row.priority, status:'Draft',
+      title:`${row.title} (copy)`, type:row.type, priority:row.priority, status:'Untested',
       preconditions:row.preconditions, estimate:row.estimate, refs:row.refs, is_automated:row.is_automated,
       assigned_to:row.assigned_to, milestone_id:row.milestone_id, custom_fields:jsonText(row.custom_fields || {}),
       created_by:req.user && req.user.id, updated_by:req.user && req.user.id, created_at:nowIso(), updated_at:nowIso(), is_deleted:0, sort_order:row.sort_order || 999
@@ -2163,7 +2216,7 @@ function installCentralQa(app, deps) {
         title:String(title).trim(),
         type:get('Type', 'Tipo') || 'Functional',
         priority:get('Priority', 'Prioridade') || 'Medium',
-        status:get('Status', 'Case Status', 'Status do Caso') || 'Draft',
+        status:get('Status', 'Case Status', 'Status do Caso') || 'Untested',
         preconditions:get('Preconditions', 'Pre-condicoes', 'Pre Condicoes', 'Prerequisites') || '',
         estimate:get('Estimate', 'Estimativa') || '',
         refs:get('References', 'Refs', 'Referencia', 'Referencias') || '',
@@ -2525,7 +2578,7 @@ function installCentralQa(app, deps) {
     const run = await db.get('main', 'SELECT * FROM cqa_runs WHERE id=?', [runCase.run_id]);
     if (run && run.status === 'Closed') return res.status(409).json({ ok:false, error:'Run fechada nao recebe novos resultados.' });
     const status = b.status || 'Untested';
-    const resultStatuses = await configuredValues(db, 'result_statuses', ['Passed','Failed','Blocked','Skipped','Untested','Retest']);
+      const resultStatuses = await configuredValues(db, 'result_statuses', RESULT_STATUS_DEFAULTS);
     if (!resultStatuses.includes(String(status))) return res.status(400).json({ ok:false, error:'Status de resultado invalido.' });
     if (status === 'Untested') return res.status(400).json({ ok:false, error:'Depois de executar, o teste nao pode voltar para Untested.' });
     if (['Failed','Blocked','Retest'].includes(status) && !String(b.comment || '').trim()) return res.status(400).json({ ok:false, error:'Falha, bloqueio ou reteste exigem comentario.' });
@@ -2562,23 +2615,31 @@ function installCentralQa(app, deps) {
     res.status(201).json({ ok:true, id:resultId });
   });
 
-  app.post(`${api}/results/:id/evidence/upload`, evidenceUpload.single('file'), async (req, res) => {
-    if (!req.file) return res.status(400).json({ ok:false, error:'Arquivo de evidencia obrigatorio.' });
+  app.post(`${api}/results/:id/evidence/upload`, evidenceUpload.any(), async (req, res) => {
+    const uploadedFiles = (req.files && req.files.length ? req.files : (req.file ? [req.file] : []));
+    if (!uploadedFiles.length) return res.status(400).json({ ok:false, error:'Arquivo de evidencia obrigatorio.' });
     const result = await db.get('main', 'SELECT * FROM cqa_results WHERE id=?', [req.params.id]);
     if (!result) return res.status(404).json({ ok:false, error:'Resultado nao encontrado.' });
-    const safeName = safeFileName(req.file.originalname);
     const folder = path.join(CENTRALQA_UPLOAD_ROOT, 'evidencias', String(result.run_id), String(result.case_id));
     await fs.promises.mkdir(folder, { recursive:true });
-    const fileName = `${Date.now()}_${safeName}`;
-    const target = path.join(folder, fileName);
-    await fs.promises.writeFile(target, req.file.buffer);
-    const url = `/uploads/centralqa/evidencias/${result.run_id}/${result.case_id}/${fileName}`;
     const attachments = jsonParse(result.attachments, []);
-    attachments.push({ name:req.file.originalname, type:req.file.mimetype || 'file', url, size:req.file.size });
-    await db.run('main', 'UPDATE cqa_results SET evidence_url=?, attachments=? WHERE id=?', [url, jsonText(attachments), req.params.id]);
-    await db.run('main', 'UPDATE cqa_run_cases SET evidence_url=? WHERE id=?', [url, result.run_case_id]);
-    await addAuditEvent(db, req, 'result', req.params.id, 'evidence_url', '', url);
-    res.status(201).json({ ok:true, url, name:req.file.originalname, size:req.file.size });
+    const savedFiles = [];
+    for (let i = 0; i < uploadedFiles.length; i++) {
+      const uploadedFile = uploadedFiles[i];
+      const safeName = safeFileName(uploadedFile.originalname);
+      const fileName = `${Date.now()}_${i + 1}_${safeName}`;
+      const target = path.join(folder, fileName);
+      await fs.promises.writeFile(target, uploadedFile.buffer);
+      const url = `/uploads/centralqa/evidencias/${result.run_id}/${result.case_id}/${fileName}`;
+      const item = { name:uploadedFile.originalname, type:uploadedFile.mimetype || 'file', url, size:uploadedFile.size };
+      attachments.push(item);
+      savedFiles.push(item);
+    }
+    const mainUrl = savedFiles[0].url;
+    await db.run('main', 'UPDATE cqa_results SET evidence_url=?, attachments=? WHERE id=?', [mainUrl, jsonText(attachments), req.params.id]);
+    await db.run('main', 'UPDATE cqa_run_cases SET evidence_url=? WHERE id=?', [mainUrl, result.run_case_id]);
+    await addAuditEvent(db, req, 'result', req.params.id, 'evidence_url', '', savedFiles.map(file => file.url).join(', '));
+    res.status(201).json({ ok:true, url:mainUrl, files:savedFiles, attachments });
   });
 
   app.get(`${api}/cases/:id/results`, async (req, res) => {
@@ -2946,8 +3007,8 @@ function installCentralQa(app, deps) {
     for (const key of allowed) {
       if (b[key] === undefined) continue;
       let value = b[key];
-      if (key === 'case_statuses') value = [...new Set(['Draft','Review','Approved','Needs Update','Obsolete', ...(Array.isArray(value) ? value : [])])];
-      if (key === 'result_statuses') value = [...new Set(['Passed','Failed','Blocked','Skipped','Untested','Retest', ...(Array.isArray(value) ? value : [])])];
+      if (key === 'case_statuses') value = [...new Set([...CASE_STATUS_DEFAULTS, ...(Array.isArray(value) ? value : [])])];
+      if (key === 'result_statuses') value = [...new Set([...RESULT_STATUS_DEFAULTS, ...(Array.isArray(value) ? value : [])])];
       await db.run('main', 'INSERT OR REPLACE INTO cqa_settings(key,value,updated_at) VALUES(?,?,?)', [key, jsonText(value), now]);
     }
     await logActivity(db, req, { project_id:b.project_id || null, entity_type:'settings', entity_id:null, action:'updated', summary:'Configuracoes do Central QA atualizadas.' });

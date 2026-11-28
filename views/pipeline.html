@@ -303,7 +303,7 @@
     <div class="qa-card-head modal-head">
       <div>
         <h2 id="modalCsvTitle">📁 Importar CSV de execução</h2>
-        <p>Compatível com exportações comuns do TestRail, QMeter e planilhas manuais.</p>
+        <p>Compatível com TestRail, QMeter e planilhas manuais. A nova carga substitui os resultados anteriores do projeto selecionado.</p>
       </div>
       <button class="qa-icon-btn" type="button" onclick="fecharModalCSV()">✕</button>
     </div>
@@ -324,7 +324,7 @@
     </label>
 
     <div class="qa-import-help">
-      Colunas reconhecidas: <b>ID</b>, <b>Title/Título</b>, <b>Status</b>, <b>Section/Módulo</b>, <b>Assigned To/Executor</b>, <b>Executed On/Data</b> e <b>Project/Projeto</b>.
+      Colunas reconhecidas: <b>ID/Test Case ID</b>, <b>Title/Título</b>, <b>Status/Result</b>, <b>Section/Suite/Módulo</b>, <b>Assigned To/Tested By</b>, <b>Executed On/Tested On</b> e <b>Project/Projeto</b>. Linhas vazias são ignoradas.
     </div>
 
     <div class="qa-modal-actions">
@@ -840,7 +840,7 @@ async function importarCSV() {
   fecharModalCSV();
   document.getElementById('arquivoCSV').value = '';
   await carregarTudo();
-  alert(`Importação concluída: ${json.inseridos || 0} registro(s).`);
+  alert(`Importação concluída: ${json.inseridos || 0} registro(s) e ${json.skipped || 0} linha(s) vazia(s) ignorada(s).`);
 }
 async function nullPost(url, body) {
   try {

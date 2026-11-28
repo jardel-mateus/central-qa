@@ -19,7 +19,13 @@
 
   function moduleName() {
     const p = location.pathname;
+    const hash = (location.hash || '').replace('#', '').toLowerCase();
     if (p.startsWith('/qa-center') || p.startsWith('/qa_center')) return 'QA Center';
+    if (p.includes('dashboard') || p === '/') {
+      if (hash === 'glpi') return 'Dashboard GLPI';
+      if (hash === 'projetos') return 'Dashboard Projetos';
+      return 'Dashboard QA';
+    }
     if (p.includes('planner_projetos') || p.includes('planner_portfolio')) return 'Planner Projetos';
     if (p.includes('planner')) return 'Planner QA';
     if (p.includes('pipeline')) return 'Indicadores QA';
@@ -27,9 +33,9 @@
     if (p.includes('alocacao')) return 'Alocacao';
     if (p.includes('roi')) return 'ROI';
     if (p.includes('ia_center')) return 'IA Center';
+    if (p.includes('manuais')) return 'Base de Conhecimento';
     if (p.includes('system_logs') || p.includes('logs')) return 'Suporte';
     if (p.includes('config') || p.includes('usuarios')) return 'Suporte';
-    if (p.includes('dashboard') || p === '/') return 'Dashboard';
     return document.title || 'Central QA';
   }
 
@@ -105,7 +111,8 @@
     const provider = data.configured_provider || 'auto';
     const model = data.model || '';
     const providers = data.providers || [];
-    const usableExternal = providers.find(p => p.provider !== 'local' && p.provider !== 'auto' && p.available && p.last_success);
+    const usableExternal = providers.find(p => p.provider === 'pollinations' && p.available)
+      || providers.find(p => !['local', 'auto'].includes(p.provider) && p.available);
     if (provider === 'auto') return usableExternal ? `Rota IA: ${usableExternal.provider}` : 'IA: proteção interna';
     return `IA: ${provider}${model ? ` / ${model}` : ''}`;
   }
@@ -139,26 +146,28 @@
   }
 
   async function smartContext() {
+    const selectProject = document.getElementById('cqaProjectSelect')?.value || '';
+    const storedProject = localStorage.getItem('centralqa_active_project') || '';
+    const projectId = selectProject || storedProject;
+    const suffix = projectId ? `?project_id=${encodeURIComponent(projectId)}` : '';
+    const chunks = [];
     if (!location.pathname.startsWith('/qa_center')) return '';
     try {
-      const selectProject = document.getElementById('cqaProjectSelect')?.value || '';
-      const storedProject = localStorage.getItem('centralqa_active_project') || '';
-      const projectId = selectProject || storedProject;
-      const suffix = projectId ? `?project_id=${encodeURIComponent(projectId)}` : '';
       const response = await fetch(`/api/centralqa/dashboard${suffix}`);
       const data = await response.json();
       const intel = data.intelligence || {};
       const metrics = intel.metrics || {};
-      return [
+      chunks.push([
         `Cockpit Central QA: ${intel.executiveSummary || 'sem resumo'}`,
         `Saude: ${intel.score || 0}/100 (${intel.level || '-'}) | Etapa: ${intel.stage || '-'}`,
         `Execucao: ${metrics.executionProgress || 0}% | Aprovacao: ${metrics.approvalRate || 0}% | Falhas: ${metrics.failed || 0} | Bloqueios: ${metrics.blocked || 0} | Bugs abertos: ${metrics.bugsOpen || 0}`,
         `Risco principal: ${((intel.risks || [])[0] || {}).title || 'sem risco critico'} - ${((intel.risks || [])[0] || {}).detail || ''}`,
         `Acao recomendada: ${((intel.recommendations || [])[0] || {}).title || 'seguir fluxo'} - ${((intel.recommendations || [])[0] || {}).detail || ''}`
-      ].join('\n');
+      ].join('\n'));
     } catch (error) {
       return '';
     }
+    return chunks.join('\n\n');
   }
 
   async function requestAi() {

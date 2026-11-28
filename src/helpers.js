@@ -18,8 +18,10 @@ function groupObj(rows, key) {
 function toDate(v) {
   if (!v) return null;
   const text = String(v).trim();
-  let m = text.match(/^(\d{2})\/(\d{2})\/(\d{4})/); if (m) return new Date(`${m[3]}-${m[2]}-${m[1]}T00:00:00`);
-  m = text.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return new Date(`${m[1]}-${m[2]}-${m[3]}T00:00:00`);
+  let m = text.match(/^(\d{2})[/-](\d{2})[/-](\d{4})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?/);
+  if (m) return new Date(Number(m[3]), Number(m[2])-1, Number(m[1]), Number(m[4]||0), Number(m[5]||0), Number(m[6]||0));
+  m = text.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?/);
+  if (m) return new Date(Number(m[1]), Number(m[2])-1, Number(m[3]), Number(m[4]||0), Number(m[5]||0), Number(m[6]||0));
   const d = new Date(text); return Number.isNaN(d.getTime()) ? null : d;
 }
 function isPast(v) { const d=toDate(v); if(!d) return false; const t=new Date(new Date().toISOString().slice(0,10)+'T00:00:00'); return d < t; }

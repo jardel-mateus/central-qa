@@ -1,10 +1,10 @@
 {
   "glpi_url": "https://chamados.stara.com.br/front/login.php",
-  "source_query_url": "https://chamados.stara.com.br/front/report.dynamic.php?item_type=Ticket&sort%5B0%5D=15&order%5B0%5D=DESC&start=0&criteria%5B0%5D%5Blink%5D=AND&criteria%5B0%5D%5Bfield%5D=65&criteria%5B0%5D%5Bsearchtype%5D=equals&criteria%5B0%5D%5Bvalue%5D=2&criteria%5B1%5D%5Blink%5D=AND&criteria%5B1%5D%5Bfield%5D=15&criteria%5B1%5D%5Bsearchtype%5D=morethan&criteria%5B1%5D%5Bvalue%5D=-1YEAR&display_type=-3",
+  "source_query_url": "https://chamados.stara.com.br/front/ticket.php?is_deleted=0&as_map=0&browse=0&criteria%5B0%5D%5Blink%5D=AND&criteria%5B0%5D%5Bfield%5D=65&criteria%5B0%5D%5Bsearchtype%5D=equals&criteria%5B0%5D%5Bvalue%5D=2&criteria%5B1%5D%5Blink%5D=AND&criteria%5B1%5D%5Bfield%5D=19&criteria%5B1%5D%5Bsearchtype%5D=morethan&criteria%5B1%5D%5Bvalue%5D=2026-06-05+12%3A00%3A00&criteria%5B2%5D%5Blink%5D=AND&criteria%5B2%5D%5Bfield%5D=19&criteria%5B2%5D%5Bsearchtype%5D=lessthan&criteria%5B2%5D%5Bvalue%5D=2026-06-12+12%3A00%3A00&_select_criteria%5B1%5D%5Bvalue%5D=0&_select_criteria%5B2%5D%5Bvalue%5D=0&savedsearches_id=1889&itemtype=Ticket&start=0&_glpi_csrf_token=6430bc6d26ca2b383008241eda319494db19fe9550a064dabc338fbd50f938b8&sort%5B0%5D=19&order%5B0%5D=DESC",
   "username": "jardel.oliveira",
   "password": "",
-  "updated_at": "2026-05-08T11:58:47",
-  "last_sync_at": "2026-05-08T11:59:27",
-  "last_sync_status": "ok",
+  "updated_at": "2026-07-06 16:39:28",
+  "last_sync_at": "2026-07-06 16:39:23",
+  "last_sync_status": "manual_csv_required",
   "last_sync_message": "4756 chamado(s) importado(s) do GLPI."
 }

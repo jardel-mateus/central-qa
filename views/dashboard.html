@@ -2,7 +2,7 @@
 {% block title %}Dashboard | Central QA{% endblock %}
 {% block page_title %}Dashboard{% endblock %}
 {% block head_extra %}
-<link rel="stylesheet" href="/static/css/v21-dashboard.css?v=39">
+<link rel="stylesheet" href="/static/css/v21-dashboard.css?v=40">
 {% endblock %}
 {% block conteudo %}
 <div class="v21-dashboard" data-module="Dashboard">
@@ -20,8 +20,9 @@
       <div>
         <span>Dashboard QA</span>
         <h2>Saúde da qualidade, execução e riscos de validação</h2>
-        <p></p>
+        <p>Resultados importados do TestRail/Pipeline e organização do QA Center.</p>
       </div>
+      <select id="qaProjectFilter" class="v21-input"><option value="">Todos os projetos QA</option></select>
     </div>
 
     <div class="v21-kpis" id="qaKpis"></div>
@@ -63,6 +64,16 @@
         <div id="qaCenterSummary" class="v21-list"></div>
       </article>
     </div>
+
+    <article class="v21-card">
+      <div class="v21-card-head"><div><span>Projetos QA</span><h3>Execução, qualidade e riscos por projeto</h3></div></div>
+      <div class="v21-table-wrap">
+        <table class="v21-table">
+          <thead><tr><th>Projeto</th><th>Escopo</th><th>Execução</th><th>Qualidade</th><th>Riscos</th></tr></thead>
+          <tbody id="qaProjectRows"></tbody>
+        </table>
+      </div>
+    </article>
   </section>
 
   <section id="tab-projetos" class="v21-tab" data-title="Dashboard Projetos">
@@ -101,7 +112,7 @@
         </div>
         <div class="v21-table-wrap">
           <table class="v21-table">
-            <thead><tr><th>Projeto</th><th>Status</th><th>Responsável</th><th>Prazo</th></tr></thead>
+            <thead><tr><th>Projeto</th><th>Status</th><th>Responsável</th><th>Prazo</th><th>QA</th></tr></thead>
             <tbody id="projectRows"></tbody>
           </table>
         </div>
@@ -146,16 +157,59 @@
       </div>
     </article>
 
-    <div class="v21-filters v21-glpi-filterbar">
+    <div class="v21-glpi-subtabs" role="tablist" aria-label="Visões do Dashboard GLPI">
+      <button id="glpiOverviewTab" class="v21-glpi-subtab active" type="button" data-glpi-view="overview">Visão geral</button>
+      <button id="glpiWeeklyTab" class="v21-glpi-subtab" type="button" data-glpi-view="weekly">Por semana</button>
+    </div>
+
+    <div id="glpiOverviewFilters" class="v21-filters v21-glpi-filterbar">
       <select id="glpiDays" class="v21-input">
-        <option value="today" selected>Hoje / última atualização</option>
+        <option value="today" selected>Chamados abertos hoje</option>
         <option value="7">Últimos 7 dias</option>
         <option value="30">Últimos 30 dias</option>
         <option value="90">Últimos 90 dias</option>
         <option value="365">Últimos 365 dias</option>
+        <option value="all">Todo o período importado</option>
       </select>
+      <span id="glpiCriteria" class="v21-glpi-status">Carregando período...</span>
+    </div>
+    <div id="glpiWeeklyFilters" class="v21-filters v21-glpi-filterbar hidden">
+      <select id="glpiWeek" class="v21-input">
+        <option value="">Selecione uma semana...</option>
+      </select>
+      <span class="v21-glpi-status">Os indicadores abaixo representam somente a semana escolhida.</span>
     </div>
     <div class="v21-kpis v21-glpi-kpis" id="glpiKpis"></div>
+    <article id="glpiIcsCard" class="v21-card v21-glpi-ics-card is-collapsed">
+      <div class="v21-glpi-ics-toggle-row">
+        <div>
+          <span>ICS Geral</span>
+          <h3>Índice da Sustentação</h3>
+          <p id="glpiIcsHint">Resumo executivo do suporte GLPI.</p>
+        </div>
+        <div class="v21-glpi-ics-mini">
+          <strong id="glpiIcsCompactValue">--%</strong>
+          <b id="glpiIcsBadge" class="v21-badge">--</b>
+          <button id="glpiIcsToggle" class="v21-btn ghost" type="button" aria-expanded="false" aria-controls="glpiIcsDetails">Ver detalhes</button>
+        </div>
+      </div>
+      <div id="glpiIcsDetails" class="v21-glpi-ics-details">
+        <div class="v21-glpi-ics-wrap">
+          <div class="v21-glpi-ics-score">
+            <span>ICS Geral</span>
+            <strong id="glpiIcsValue">--%</strong>
+            <small>Suporte GLPI</small>
+          </div>
+          <div id="glpiIcsGauge" class="v21-glpi-ics-meter" style="--score:0">
+            <div class="v21-glpi-ics-arc"></div>
+            <div class="v21-glpi-ics-needle"></div>
+            <div class="v21-glpi-ics-center"><strong id="glpiIcsGaugeValue">--%</strong><span id="glpiIcsGaugeLabel">sem base</span></div>
+            <div class="v21-glpi-ics-scale"><span>0</span><span>100</span></div>
+          </div>
+          <div id="glpiIcsLegend" class="v21-glpi-ics-legend"></div>
+        </div>
+      </div>
+    </article>
 
     <div class="v21-grid v21-grid-3 v21-glpi-main-grid">
       <article class="v21-card">
@@ -221,7 +275,7 @@
         <form id="glpiImportForm" class="v21-import v21-import-modal" enctype="multipart/form-data">
           <div><strong>Arquivo do GLPI</strong><small>CSV ou XLSX exportado do GLPI.</small></div>
           <input type="file" name="arquivo" accept=".csv,.xlsx,.xls">
-          <label class="v21-check small"><input type="checkbox" name="replace_snapshot" value="1"> limpar base antes de importar</label>
+          <small>A nova importação substitui automaticamente a base anterior e não acumula chamados.</small>
           <button class="v21-btn primary" type="submit">Importar arquivo</button>
         </form>
       </div>
@@ -229,4 +283,4 @@
   </section>
 </div>
 {% endblock %}
-{% block scripts %}<script src="/static/js/v21-dashboard.js?v=43" defer></script>{% endblock %}
+{% block scripts %}<script src="/static/js/v21-dashboard.js?v=53" defer></script>{% endblock %}

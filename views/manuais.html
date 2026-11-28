@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Base de Conhecimento | Central QA{% endblock %}
+{% block page_title %}Base de Conhecimento{% endblock %}
+{% block head_extra %}
+<link rel="stylesheet" href="/static/css/manuais.css?v=2">
+<style>
+  @media (min-width: 901px) {
+    .kb-search { grid-template-columns: 20px minmax(260px, 1fr) 210px 230px; }
+  }
+  .kb-query-summary { display:grid;grid-template-columns:minmax(180px,.7fr) minmax(260px,1.3fr) auto;gap:14px;align-items:center;padding:14px;border:1px solid #dbe3ea;border-radius:8px;background:#f6f8fa;margin-bottom:12px; }
+  .kb-query-summary span { display:block;margin-bottom:6px;color:#66768a;font-size:9px;font-weight:800;text-transform:uppercase; }
+  .kb-query-summary p { margin:0;color:#34465b;font-size:10px;line-height:1.5; }
+  .kb-query-tags { display:flex;gap:6px;flex-wrap:wrap; }
+  .kb-query-tags strong { padding:4px 7px;border-radius:5px;background:#dcefe8;color:#176b55;font-size:8px; }
+  .kb-query-tags strong.danger { background:#fee2e2;color:#b42318; }
+  .kb-query-tags em { color:#8291a1;font-size:9px; }
+  .kb-sql { max-height:620px!important;border-color:#243447!important;background:#0b1220!important; }
+  .kb-manual { max-width:980px; }
+  .kb-manual h3 { padding-bottom:10px;border-bottom:1px solid #dbe3ea; }
+  .kb-manual-heading { margin:22px 0 8px;color:#176b55;font-size:12px;line-height:1.4; }
+  .kb-manual-list { margin:8px 0 16px;padding-left:22px;color:#34465b;font-size:11px;line-height:1.7; }
+  @media (max-width: 760px) { .kb-query-summary { grid-template-columns:1fr; } }
+</style>
+{% endblock %}
+{% block conteudo %}
+<div class="kb-app">
+  <header class="kb-header">
+    <div>
+      <span>Suporte e operação</span>
+      <h1>Base de Conhecimento</h1>
+      <p>Procedimentos operacionais, queries documentadas e referências técnicas selecionadas.</p>
+    </div>
+    <div class="kb-header-actions">
+      <span class="kb-source" id="kbStats">Carregando acervo local...</span>
+      <button class="kb-button primary" id="kbAskGeneral" type="button">Perguntar à assistente</button>
+    </div>
+  </header>
+
+  <section class="kb-search">
+    <span data-lucide="search"></span>
+    <input id="kbQuery" type="search" placeholder="Ex.: estornar checklist, erro dosador, configurar TV, SAP...">
+    <select id="kbContentType"><option value="">Todos os tipos</option></select>
+    <select id="kbCategory"><option value="">Todas as áreas</option></select>
+  </section>
+
+  <div class="kb-layout">
+    <aside class="kb-results-panel">
+      <div class="kb-panel-title"><strong>Resultados</strong><span id="kbResultCount">0</span></div>
+      <div id="kbResults" class="kb-results"><div class="kb-empty">Carregando a base selecionada...</div></div>
+    </aside>
+    <main id="kbArticle" class="kb-article">
+      <div class="kb-welcome">
+        <span data-lucide="book-open"></span>
+        <h2>Pesquise um procedimento</h2>
+        <p>Selecione um conteúdo para consultar instruções, descrição, consultas e anexos relacionados.</p>
+      </div>
+    </main>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/manuais.js?v=6" defer></script>
+{% endblock %}

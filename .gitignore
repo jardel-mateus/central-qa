@@ -4,3 +4,7 @@ __pycache__/
 .env
 .venv/
 .kiwi_venv/
+data/support_manuals/
+tmp/
+logs/
+*.db-shm

@@ -28,6 +28,7 @@
     health: null,
     overlay: null,
     topStatus: null,
+    statusInfo: null,
     lastQuery: ''
   };
 
@@ -112,7 +113,6 @@
 
   function records() {
     return [
-      recommendedActionRecord(),
       ...quickActions(),
       ...visibleModules()
     ].filter(Boolean);
@@ -157,6 +157,30 @@
     ];
   }
 
+  function healthBasis() {
+    const health = state.health && state.health.health ? state.health.health : {};
+    if (Array.isArray(health.basis) && health.basis.length) return health.basis;
+    const warnings = state.health && Array.isArray(state.health.warnings) ? state.health.warnings.length : 0;
+    const score = health.score ?? Math.max(0, 100 - warnings * 15);
+    return [
+      { label: 'Pontuacao inicial', value: '100%', detail: 'Base padrao da plataforma quando nao ha alerta critico.' },
+      { label: 'Alertas criticos', value: `-${warnings * 15}%`, detail: 'Cada alerta critico reduz 15 pontos.' },
+      { label: 'Resultado final', value: `${score}%`, detail: 'Valor limitado entre 0% e 100%.' }
+    ];
+  }
+
+  function basisListHtml() {
+    return `<div class="pcmd-basis-list">
+      ${healthBasis().map(item => `
+        <div>
+          <strong>${html(item.value)}</strong>
+          <span>${html(item.label)}</span>
+          <small>${html(item.detail || '')}</small>
+        </div>
+      `).join('')}
+    </div>`;
+  }
+
   function openUrl(url) {
     if (!url) return;
     window.location.href = url;
@@ -187,7 +211,6 @@
     const side = state.overlay && state.overlay.querySelector('[data-pcmd-side]');
     if (!side) return;
     const warnings = state.health && Array.isArray(state.health.warnings) ? state.health.warnings : [];
-    const next = recommendedAction();
     const score = state.health && state.health.health ? Number(state.health.health.score || 0) : 0;
     side.innerHTML = `
       <div class="pcmd-health-card ${healthClass()}">
@@ -198,18 +221,10 @@
         </div>
         <i style="--score:${Math.max(0, Math.min(100, score))}%">${state.health && state.health.health ? html(state.health.health.score) : '--'}</i>
       </div>
-      <div class="pcmd-next-card">
-        <span>Proximo passo</span>
-        <a href="${html(next.url)}">${html(next.label)}</a>
-        <p>${html(next.description)}</p>
-      </div>
-      <div class="pcmd-count-grid">
-        ${countItems().map(([label, value]) => `
-          <div>
-            <span>${html(label)}</span>
-            <strong>${Number(value || 0)}</strong>
-          </div>
-        `).join('')}
+      <div class="pcmd-calc-card">
+        <span>Base de calculo</span>
+        <p>${html((state.health && state.health.health && state.health.health.formula) || '100% - 15 pontos por alerta critico.')}</p>
+        ${basisListHtml()}
       </div>
       <div class="pcmd-warnings">
         <span>Alertas</span>
@@ -227,7 +242,48 @@
     document.body.classList.remove('pcmd-open');
   }
 
+  function closeStatusInfo() {
+    if (!state.statusInfo) return;
+    state.statusInfo.remove();
+    state.statusInfo = null;
+    const status = state.topStatus || document.querySelector('[data-pcmd-status]');
+    if (status) status.setAttribute('aria-expanded', 'false');
+  }
+
+  function toggleStatusInfo(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (state.statusInfo) {
+      closeStatusInfo();
+      return;
+    }
+    closePalette();
+    const status = event.currentTarget;
+    const warnings = state.health && Array.isArray(state.health.warnings) ? state.health.warnings : [];
+    const popover = document.createElement('div');
+    popover.className = `pcmd-status-popover ${healthClass()}`;
+    popover.innerHTML = `
+      <span>Status da plataforma</span>
+      <strong>${html(healthLabel())}</strong>
+      <p>${html((state.health && state.health.health && state.health.health.formula) || '100% - 15 pontos por alerta critico.')}</p>
+      ${basisListHtml()}
+      ${warnings.length
+        ? `<ul>${warnings.slice(0, 4).map(warning => `<li>${html(warning)}</li>`).join('')}</ul>`
+        : '<p class="pcmd-status-ok">Sem alertas criticos agora.</p>'}
+    `;
+    document.body.appendChild(popover);
+    const rect = status.getBoundingClientRect();
+    const width = Math.min(320, window.innerWidth - 24);
+    const left = Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12));
+    popover.style.width = `${width}px`;
+    popover.style.left = `${left}px`;
+    popover.style.top = `${rect.bottom + 8}px`;
+    state.statusInfo = popover;
+    status.setAttribute('aria-expanded', 'true');
+  }
+
   function openPalette(initialQuery) {
+    closeStatusInfo();
     state.lastQuery = initialQuery || state.lastQuery || '';
     if (state.overlay) {
       const input = state.overlay.querySelector('[data-pcmd-search]');
@@ -243,11 +299,11 @@
         <header class="pcmd-head">
           <div>
             <span>Central da plataforma</span>
-            <h2>Buscar modulo, rotina ou proximo passo</h2>
+            <h2>Atalhos da plataforma</h2>
           </div>
           <button class="pcmd-close" type="button" data-pcmd-close aria-label="Fechar">x</button>
         </header>
-        <input class="pcmd-search" data-pcmd-search placeholder="Digite: projeto, run, caso, usuario..." autocomplete="off" value="${html(state.lastQuery)}">
+        <input class="pcmd-search" data-pcmd-search placeholder="Digite: modulo, projeto, dashboard, usuario..." autocomplete="off" value="${html(state.lastQuery)}">
         <div class="pcmd-body">
           <main>
             <div class="pcmd-section-title">
@@ -286,7 +342,10 @@
           openUrl(first.getAttribute('data-pcmd-url'));
         }
       }
-      if (event.key === 'Escape') closePalette();
+      if (event.key === 'Escape') {
+        closePalette();
+        closeStatusInfo();
+      }
     });
   }
 
@@ -297,8 +356,10 @@
     status.type = 'button';
     status.className = `pcmd-status ${healthClass()}`;
     status.setAttribute('data-pcmd-status', '');
-    status.innerHTML = `<span></span><strong>${html(healthLabel())}</strong>`;
-    status.addEventListener('click', () => openPalette('status'));
+    status.setAttribute('aria-label', 'Ver detalhes do status da plataforma');
+    status.setAttribute('aria-expanded', 'false');
+    status.innerHTML = `<span></span><strong>${html(healthLabel())}</strong><em aria-hidden="true">i</em>`;
+    status.addEventListener('click', toggleStatusInfo);
 
     const button = document.createElement('button');
     button.type = 'button';
@@ -324,7 +385,7 @@
     const status = state.topStatus || document.querySelector('[data-pcmd-status]');
     if (!status) return;
     status.className = `pcmd-status ${healthClass()}`;
-    status.innerHTML = `<span></span><strong>${html(healthLabel())}</strong>`;
+    status.innerHTML = `<span></span><strong>${html(healthLabel())}</strong><em aria-hidden="true">i</em>`;
   }
 
   async function loadHealth() {
@@ -357,5 +418,9 @@
       }
       if (event.key === 'Escape') closePalette();
     });
+    document.addEventListener('click', event => {
+      if (!event.target.closest('[data-pcmd-status]') && !event.target.closest('.pcmd-status-popover')) closeStatusInfo();
+    });
+    window.addEventListener('resize', closeStatusInfo);
   });
 })();

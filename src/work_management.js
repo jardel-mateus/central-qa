@@ -195,6 +195,9 @@ function installWorkManagement(app, deps) {
       }
     }
     if (String(req.query.backlog || '') === '1') where.push('p.sprint_id IS NULL');
+    if (String(req.query.open || '') === '1') {
+      where.push("lower(trim(coalesce(p.status,''))) NOT IN ('concluído','concluido','cancelado','congelado')");
+    }
     if (req.query.q) {
       const q = `%${String(req.query.q).toLowerCase()}%`;
       where.push(`(lower(coalesce(p.issue_key,'')) LIKE ? OR lower(coalesce(p.demanda,'')) LIKE ? OR lower(coalesce(p.observacoes,'')) LIKE ? OR lower(coalesce(p.epic,'')) LIKE ?)`);
@@ -202,7 +205,12 @@ function installWorkManagement(app, deps) {
     }
     const pageSize = Math.max(10, Math.min(200, toInt(req.query.page_size, 100)));
     const page = Math.max(1, toInt(req.query.page, 1));
-    const total = await db.scalar('main', `SELECT COUNT(*) FROM projetos p WHERE ${where.join(' AND ')}`, params);
+    const [total, summaryRows] = await Promise.all([
+      db.scalar('main', `SELECT COUNT(*) FROM projetos p WHERE ${where.join(' AND ')}`, params),
+      db.all('main', `SELECT coalesce(nullif(p.status,''),'Backlog') AS status,COUNT(*) AS total
+        FROM projetos p WHERE ${where.join(' AND ')}
+        GROUP BY coalesce(nullif(p.status,''),'Backlog') ORDER BY total DESC`, params)
+    ]);
     const rows = await db.all('main', `SELECT p.*,s.name AS sprint_name,m.name AS milestone_name,parent.issue_key AS parent_key,parent.demanda AS parent_title
       FROM projetos p
       LEFT JOIN work_sprints s ON s.id=p.sprint_id
@@ -212,7 +220,7 @@ function installWorkManagement(app, deps) {
       ORDER BY CASE lower(coalesce(p.prioridade,'')) WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END,
         coalesce(p.updated_at,p.data_final,p.data_inicial) DESC,p.id DESC
       LIMIT ? OFFSET ?`, [...params, pageSize, (page - 1) * pageSize]);
-    res.json({ ok:true, rows:rows.map(mapItem), pagination:{ page, pageSize, total, pages:Math.max(1, Math.ceil(total / pageSize)) } });
+    res.json({ ok:true, rows:rows.map(mapItem), summary:{ total, statuses:summaryRows }, pagination:{ page, pageSize, total, pages:Math.max(1, Math.ceil(total / pageSize)) } });
   });
 
   app.post(`${api}/items`, async (req, res) => {

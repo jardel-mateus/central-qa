@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{% block title %}Assistente IA | Central QA{% endblock %}
+{% block page_title %}Assistente IA{% endblock %}
 {% block conteudo %}
 
 <style>
@@ -31,7 +33,7 @@
   .ia2-sidebar-actions{padding:14px;display:grid;gap:10px;border-bottom:1px solid var(--ia2-border-soft)}
   .ia2-btn{border:0;cursor:pointer;border-radius:14px;padding:10px 13px;font-size:13px;font-weight:800;color:var(--ia2-text);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);transition:.16s ease;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;text-decoration:none}.ia2-btn:hover{transform:translateY(-1px);background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.16)}.ia2-btn:disabled{opacity:.55;cursor:not-allowed;transform:none}.ia2-btn-primary{background:linear-gradient(135deg,#2563eb,#16a34a);border-color:rgba(96,165,250,.35)}.ia2-btn-danger{background:rgba(251,113,133,.14);border-color:rgba(251,113,133,.26);color:#fecdd3}.ia2-btn-soft{background:rgba(89,167,255,.10);border-color:rgba(89,167,255,.22);color:#dbeafe}.ia2-btn-green{background:rgba(38,208,124,.12);border-color:rgba(38,208,124,.24);color:#bbf7d0}.ia2-btn-block{width:100%}
   .ia2-search{width:100%;height:42px;border-radius:14px;background:rgba(2,6,23,.45);border:1px solid rgba(148,163,184,.18);color:var(--ia2-text);padding:0 12px;outline:none}.ia2-search:focus{border-color:rgba(89,167,255,.55);box-shadow:0 0 0 3px rgba(89,167,255,.12)}
-  .ia2-chat-list{padding:12px;overflow:auto;display:flex;flex-direction:column;gap:9px;min-height:0}.ia2-chat-item{padding:12px;border-radius:17px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);cursor:pointer;transition:.15s ease}.ia2-chat-item:hover{background:rgba(255,255,255,.075)}.ia2-chat-item.active{background:linear-gradient(135deg,rgba(89,167,255,.18),rgba(38,208,124,.10));border-color:rgba(89,167,255,.34)}.ia2-chat-title{font-size:13px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ia2-chat-meta{font-size:11px;color:var(--ia2-muted);margin-top:5px;display:flex;justify-content:space-between;gap:8px}
+  .ia2-sidebar-manage{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ia2-btn-small{min-height:34px;padding:7px 9px;border-radius:12px;font-size:11px}.ia2-chat-list{padding:12px;overflow:auto;display:flex;flex-direction:column;gap:9px;min-height:0}.ia2-chat-item{padding:12px;border-radius:17px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);cursor:pointer;transition:.15s ease}.ia2-chat-item:hover{background:rgba(255,255,255,.075)}.ia2-chat-item.active{background:linear-gradient(135deg,rgba(89,167,255,.18),rgba(38,208,124,.10));border-color:rgba(89,167,255,.34)}.ia2-chat-top{display:flex;align-items:center;gap:8px}.ia2-chat-title{font-size:13px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}.ia2-chat-delete{width:30px;height:30px;border-radius:11px;border:1px solid rgba(251,113,133,.20);background:rgba(251,113,133,.10);color:#fecdd3;display:grid;place-items:center;cursor:pointer;opacity:.68;flex:0 0 auto}.ia2-chat-delete:hover{opacity:1;background:rgba(251,113,133,.18);border-color:rgba(251,113,133,.38)}.ia2-chat-delete svg{width:14px;height:14px}.ia2-chat-meta{font-size:11px;color:var(--ia2-muted);margin-top:5px;display:flex;justify-content:space-between;gap:8px}
 
   .ia2-main-head{padding:16px 18px;border-bottom:1px solid var(--ia2-border-soft);display:flex;align-items:center;justify-content:space-between;gap:14px;background:rgba(2,6,23,.22)}
   .ia2-head-left{min-width:0}.ia2-kicker{font-size:11px;text-transform:uppercase;color:var(--ia2-blue);font-weight:900;letter-spacing:.14em}.ia2-head-title{font-size:22px;font-weight:950;margin-top:3px;letter-spacing:-.02em}.ia2-head-sub{font-size:12px;color:var(--ia2-muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:650px}.ia2-head-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.ia2-status{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ia2-muted);background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08);padding:8px 11px;border-radius:999px}.ia2-dot{width:9px;height:9px;border-radius:999px;background:var(--ia2-green);box-shadow:0 0 16px rgba(38,208,124,.7)}.ia2-dot.warn{background:var(--ia2-orange);box-shadow:0 0 16px rgba(245,158,11,.65)}
@@ -61,6 +63,10 @@
       <div class="ia2-sidebar-actions">
         <button class="ia2-btn ia2-btn-primary ia2-btn-block" onclick="novoChat()"><i data-lucide="plus"></i> Nova conversa</button>
         <input id="chatSearch" class="ia2-search" placeholder="Buscar conversa..." oninput="renderChats()">
+        <div class="ia2-sidebar-manage">
+          <button class="ia2-btn ia2-btn-soft ia2-btn-small" onclick="limparChatsVazios()" title="Remove conversas sem mensagens">Limpar vazias</button>
+          <button class="ia2-btn ia2-btn-danger ia2-btn-small" onclick="excluirTodosChats()" title="Apaga todo o histórico de chats">Apagar tudo</button>
+        </div>
       </div>
       <div id="listaChats" class="ia2-chat-list">
         <div class="ia2-chat-item"><div class="ia2-chat-title">Carregando conversas...</div><div class="ia2-chat-meta">Aguarde</div></div>
@@ -72,12 +78,13 @@
         <div class="ia2-head-left">
           <div class="ia2-kicker">Assistente integrado à Central QA</div>
           <div class="ia2-head-title">Central QA IA</div>
-          <div class="ia2-head-sub">Projeto: <b id="iaProjectName">carregando...</b> · Modelo: <b id="modeloAtivo">carregando...</b></div>
+          <div class="ia2-head-sub">Contexto: <b id="iaProjectName">plataforma</b> · Rota: <b id="modeloAtivo">verificando...</b></div>
         </div>
         <div class="ia2-head-actions">
           <div class="ia2-status"><span id="onlineDot" class="ia2-dot"></span><span id="onlineLabel">Roteamento automático</span></div>
           {% if role_has_permission(current_user.role, 'config') %}<button class="ia2-btn ia2-btn-soft" onclick="abrirConfig()"><i data-lucide="settings"></i> Roteamento</button>{% endif %}
           <button class="ia2-btn" onclick="exportarChat()"><i data-lucide="download"></i> Exportar</button>
+          <button class="ia2-btn ia2-btn-danger" onclick="excluirChat(chatAtual)"><i data-lucide="trash-2"></i> Excluir chat</button>
           <button class="ia2-btn ia2-btn-danger" onclick="limparMemoria()"><i data-lucide="plus"></i> Novo</button>
         </div>
       </div>
@@ -87,7 +94,7 @@
           <div class="ia2-empty-card">
             <div class="ia2-orb"><i data-lucide="sparkles"></i></div>
             <h2>Como posso apoiar seu trabalho hoje?</h2>
-            <p>Use o contexto da plataforma para criar testes, analisar riscos, preparar evidências, revisar defeitos e organizar decisões de aceite.</p>
+            <p>Analise projetos, resultados do TestRail, chamados, backlog e riscos. Para geração livre de texto, configure um provedor externo ou um modelo local.</p>
             <div class="ia2-suggestions">
               <button class="ia2-suggestion" onclick="usarPrompt('Crie 20 casos de teste funcionais completos para este fluxo, com pré-condições, passos e resultado esperado.')">Gerar casos de teste completos</button>
               <button class="ia2-suggestion" onclick="usarPrompt('Analise este bug e monte severidade, prioridade, causa provável, impacto e evidências necessárias.')">Analisar um defeito</button>
@@ -102,14 +109,14 @@
         <div id="attachmentRow" class="ia2-attachment-row"></div>
         <div class="ia2-loading" id="loadingIa"><span class="ia2-loader"></span> IA processando resposta...</div>
         <div class="ia2-input-wrap">
-          <textarea id="msgInput" class="ia2-textarea" rows="2" placeholder="Digite o que você precisa: casos de teste, análise de bug, roteiro de validação, memorial, imagem..."></textarea>
+          <textarea id="msgInput" class="ia2-textarea" rows="2" placeholder="Digite o que você precisa: análise do dashboard, casos de teste, bug, backlog, riscos ou memorial..."></textarea>
           <div class="ia2-mini-actions">
             <input id="fileInput" type="file" multiple hidden onchange="enviarArquivos(this.files)">
             <button class="ia2-icon-btn" title="Anexar arquivo" aria-label="Anexar arquivo" onclick="document.getElementById('fileInput').click()"><i data-lucide="paperclip"></i></button>
             <button id="sendBtn" class="ia2-btn ia2-btn-primary ia2-send" onclick="enviar()">Enviar</button>
           </div>
         </div>
-        <div class="ia2-hint"><span><b>Enter</b> envia · <b>Shift + Enter</b> quebra linha</span><span>A IA escolhe o melhor provider automaticamente</span></div>
+        <div class="ia2-hint"><span><b>Enter</b> envia · <b>Shift + Enter</b> quebra linha</span><span id="iaModeHint">Verificando modo de assistência</span></div>
       </div>
     </main>
 
@@ -126,13 +133,9 @@
         </div>
 
         <div class="ia2-tool-card">
-          <div class="ia2-card-title">Gerar imagem</div>
-          <div class="ia2-card-desc">Crie imagens para documentação, mockups, fluxos, cartilhas ou ilustrações.</div>
-          <div class="ia2-field"><label class="ia2-label">Descrição da imagem</label><input id="imagePrompt" class="ia2-input" placeholder="Ex: dashboard QA dark mode..." /></div>
-          <div class="ia2-field"><label class="ia2-label">Tamanho</label><select id="imageSize" class="ia2-select"><option value="1024x1024">1024 x 1024</option><option value="1280x720">1280 x 720</option><option value="720x1280">720 x 1280</option></select></div>
-          <div class="ia2-field"><label class="ia2-label">Modelo</label><select id="imageModel" class="ia2-select"><option value="flux">Flux</option><option value="turbo">Turbo</option></select></div>
-          <button id="imageBtn" class="ia2-btn ia2-btn-green ia2-btn-block" onclick="gerarImagem()">Gerar imagem</button>
-          <div id="imagePreview" class="ia2-preview">A imagem gerada aparece aqui.</div>
+          <div class="ia2-card-title">Estado da assistência</div>
+          <div id="providerExplanation" class="ia2-card-desc">Verificando se existe um modelo generativo disponível.</div>
+          <button class="ia2-btn ia2-btn-soft ia2-btn-block" onclick="diagnosticarRotas()">Verificar conexões</button>
         </div>
 
         <div class="ia2-tool-card">
@@ -163,14 +166,19 @@
     <div class="ia2-modal-head"><strong>Roteamento da IA</strong><button class="ia2-icon-btn" aria-label="Fechar" onclick="fecharModal('modalConfig')"><i data-lucide="x"></i></button></div>
     <div class="ia2-modal-body">
       <div class="ia2-modal-grid">
-        <div class="ia2-field"><label class="ia2-label">Provider</label><select id="cfgProvider" class="ia2-select"><option value="auto">Auto</option><option value="pollinations">Pollinations sem chave</option><option value="ollama">Ollama local</option><option value="lmstudio">LM Studio local</option><option value="openai_compatible">OpenAI-compatible</option><option value="openrouter">OpenRouter</option><option value="groq">Groq</option><option value="together">Together</option><option value="deepinfra">DeepInfra</option><option value="gemini">Gemini</option><option value="huggingface">HuggingFace</option><option value="openai">OpenAI</option><option value="local">Local/Fallback</option></select></div>
-        <div class="ia2-field"><label class="ia2-label">Modelo</label><input id="cfgModel" class="ia2-input" value="openai-fast"></div>
+        <div class="ia2-field"><label class="ia2-label">Provider</label><select id="cfgProvider" class="ia2-select"><option value="auto">Grátis automático</option><option value="pollinations">Pollinations público</option><option value="ollama">Ollama local</option><option value="lmstudio">LM Studio local</option><option value="openai_compatible">OpenAI-compatible</option><option value="openrouter">OpenRouter Free</option><option value="groq">Groq Free</option><option value="gemini">Gemini Free</option><option value="openai">OpenAI</option><option value="local">Local/Fallback</option></select></div>
+        <div class="ia2-field"><label class="ia2-label">Modelo</label><input id="cfgModel" class="ia2-input" value="openai"></div>
         <div class="ia2-field"><label class="ia2-label">Temperatura</label><input id="cfgTemp" class="ia2-input" type="number" step="0.05" min="0" max="1" value="0.35"></div>
         <div class="ia2-field"><label class="ia2-label">Máximo de tokens</label><input id="cfgMaxTokens" class="ia2-input" type="number" value="2000"></div>
         <div class="ia2-field"><label class="ia2-label">API Key opcional</label><input id="cfgApiKey" class="ia2-input" type="password" placeholder="Opcional"></div>
         <div class="ia2-field"><label class="ia2-label">API Base opcional</label><input id="cfgApiBase" class="ia2-input" placeholder="Opcional"></div>
+        <div class="ia2-field"><label class="ia2-label">Chave OpenRouter Free</label><input id="cfgOpenRouterKey" class="ia2-input" type="password" placeholder="sk-or-..."></div>
+        <div class="ia2-field"><label class="ia2-label">Chave Gemini Free</label><input id="cfgGeminiKey" class="ia2-input" type="password" placeholder="Google AI Studio"></div>
+        <div class="ia2-field"><label class="ia2-label">Chave Groq Free</label><input id="cfgGroqKey" class="ia2-input" type="password" placeholder="gsk_..."></div>
       </div>
-      <div class="ia2-field"><label class="ia2-label">Prompt do sistema</label><textarea id="cfgSystemPrompt" class="ia2-input ia2-textarea-config">Você é um assistente especialista em QA, testes funcionais, análise de bugs, relatórios e documentação. Responda em português do Brasil.</textarea></div>
+      <p class="ia2-card-desc">No modo grátis automático, não precisa cadastrar token. A plataforma tenta Pollinations público, depois Ollama/LM Studio locais e, se nada responder, usa o assistente interno com dados da plataforma.</p>
+      <p class="ia2-card-desc">Chaves continuam opcionais para OpenRouter, Gemini, Groq e outros provedores com cota própria.</p>
+      <div class="ia2-field"><label class="ia2-label">Prompt do sistema</label><textarea id="cfgSystemPrompt" class="ia2-input ia2-textarea-config">Você é a assistente da Central QA/Sistemas de Manufatura. Entenda todos os módulos da plataforma, use os dados do contexto e responda em português do Brasil com próximas ações práticas.</textarea></div>
       <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap">
         <button class="ia2-btn" onclick="testarConfig()">Testar rota</button>
         <button class="ia2-btn ia2-btn-primary" onclick="salvarConfig()">Salvar configuração</button>
@@ -194,16 +202,16 @@
   const $ = id => document.getElementById(id);
   const activeProjectId = () => Number(localStorage.getItem('centralqa_active_project') || 0);
   const providerDefaults = {
-    auto:{model:'openai-fast',endpoint:''},
-    pollinations:{model:'openai-fast',endpoint:'https://text.pollinations.ai'},
+    auto:{model:'openai',endpoint:''},
+    pollinations:{model:'openai',endpoint:'https://text.pollinations.ai'},
     ollama:{model:'llama3.1',endpoint:'http://127.0.0.1:11434'},
     lmstudio:{model:'local-model',endpoint:'http://127.0.0.1:1234/v1'},
     openai_compatible:{model:'local-model',endpoint:'http://127.0.0.1:1234/v1'},
-    openrouter:{model:'openai/gpt-4o-mini',endpoint:'https://openrouter.ai/api/v1'},
-    groq:{model:'llama-3.1-8b-instant',endpoint:'https://api.groq.com/openai/v1'},
+    openrouter:{model:'openrouter/free',endpoint:'https://openrouter.ai/api/v1'},
+    groq:{model:'llama-3.3-70b-versatile',endpoint:'https://api.groq.com/openai/v1'},
     together:{model:'meta-llama/Meta-Llama-3.1-8B-Instruct-Turbo',endpoint:'https://api.together.xyz/v1'},
     deepinfra:{model:'meta-llama/Meta-Llama-3.1-8B-Instruct',endpoint:'https://api.deepinfra.com/v1/openai'},
-    gemini:{model:'gemini-1.5-flash',endpoint:''},
+    gemini:{model:'gemini-2.5-flash-lite',endpoint:''},
     huggingface:{model:'mistralai/Mistral-7B-Instruct-v0.3',endpoint:''},
     openai:{model:'gpt-4o-mini',endpoint:'https://api.openai.com/v1'},
     local:{model:'centralqa-local',endpoint:''}
@@ -231,6 +239,25 @@
     enviando = v;
     $('sendBtn').disabled = v;
     $('loadingIa').classList.toggle('show', v);
+  }
+  function refreshIcons(){ window.lucide?.createIcons?.(); }
+  function renderEmptyState(){
+    $('chatArea').innerHTML = `
+      <div class="ia2-empty">
+        <div class="ia2-empty-card">
+          <div class="ia2-orb"><i data-lucide="sparkles"></i></div>
+          <h2>Como posso apoiar seu trabalho hoje?</h2>
+          <p>Analise projetos, resultados do TestRail, chamados, backlog e riscos. Para geração livre de texto, configure um provedor externo ou um modelo local.</p>
+          <div class="ia2-suggestions">
+            <button class="ia2-suggestion" onclick="usarPrompt('Crie 20 casos de teste funcionais completos para este fluxo, com pré-condições, passos e resultado esperado.')">Gerar casos de teste completos</button>
+            <button class="ia2-suggestion" onclick="usarPrompt('Analise este bug e monte severidade, prioridade, causa provável, impacto e evidências necessárias.')">Analisar um defeito</button>
+            <button class="ia2-suggestion" onclick="usarPrompt('Monte um memorial de testes objetivo informando escopo, execução, evidências, riscos, pendências e conclusão.')">Preparar memorial de testes</button>
+            <button class="ia2-suggestion" onclick="usarPrompt('Crie uma estratégia de regressão para esse projeto, separando smoke, regressão crítica e aceite do usuário.')">Planejar uma regressão</button>
+          </div>
+        </div>
+      </div>`;
+    $('attachmentRow').innerHTML = '';
+    refreshIcons();
   }
   function limparBoasVindas(){ const empty = $('chatArea').querySelector('.ia2-empty'); if(empty) empty.remove(); }
 
@@ -273,6 +300,12 @@
       $('cfgApiKey').value = '';
       $('cfgApiKey').placeholder = cfg.has_api_key ? 'Chave configurada; deixe vazio para manter' : 'Opcional';
       $('cfgApiBase').value = cfg.api_base || cfg.endpoint || defaults.endpoint || '';
+      $('cfgOpenRouterKey').value = '';
+      $('cfgGeminiKey').value = '';
+      $('cfgGroqKey').value = '';
+      $('cfgOpenRouterKey').placeholder = cfg.has_openrouter_key ? 'Chave configurada; deixe vazio para manter' : 'sk-or-...';
+      $('cfgGeminiKey').placeholder = cfg.has_gemini_key ? 'Chave configurada; deixe vazio para manter' : 'Google AI Studio';
+      $('cfgGroqKey').placeholder = cfg.has_groq_key ? 'Chave configurada; deixe vazio para manter' : 'gsk_...';
       $('cfgSystemPrompt').value = cfg.system_prompt || $('cfgSystemPrompt').value;
       $('modeloAtivo').textContent = `${$('cfgProvider').value} · ${$('cfgModel').value}`;
       await carregarProviderStatus();
@@ -285,8 +318,13 @@
       const providers = data.providers || [];
       const usableExternal = providers.find(p => p.provider !== 'local' && p.provider !== 'auto' && p.available && p.last_success);
       const unavailable = providers.filter(p => p.provider !== 'local' && p.provider !== 'auto' && p.cooldown_seconds > 0).length;
-      $('onlineLabel').textContent = usableExternal ? `Rota ativa: ${usableExternal.provider}` : `Proteção interna ativa${unavailable ? ' · '+unavailable+' rota(s) em espera' : ''}`;
+      $('onlineLabel').textContent = usableExternal ? `Modelo ativo: ${usableExternal.provider}` : `Assistente interno${unavailable ? ' · conexões externas indisponíveis' : ''}`;
       $('onlineDot').classList.toggle('warn', !usableExternal);
+      $('modeloAtivo').textContent = usableExternal ? `${usableExternal.provider} · ${usableExternal.model || data.model || ''}` : 'interno · análise estruturada';
+      $('iaModeHint').textContent = usableExternal ? 'Respostas generativas conectadas' : 'Modo interno baseado nos dados da plataforma';
+      $('providerExplanation').textContent = usableExternal
+        ? `Respostas generativas disponíveis por ${usableExternal.label || usableExternal.provider}.`
+        : 'Sem modelo generativo conectado. O modo interno usa os números da plataforma e responde com diagnósticos e modelos estruturados.';
     }catch(e){ $('onlineLabel').textContent = 'Status indisponivel'; $('onlineDot').classList.add('warn'); }
   }
   async function carregarStats(){
@@ -307,7 +345,11 @@
     const q = ($('chatSearch').value || '').toLowerCase().trim();
     const rows = chats.filter(c => !q || String(c.title||'').toLowerCase().includes(q));
     if(!rows.length){ $('listaChats').innerHTML = '<div class="ia2-chat-item"><div class="ia2-chat-title">Nenhuma conversa</div><div class="ia2-chat-meta">Clique em nova conversa</div></div>'; return; }
-    $('listaChats').innerHTML = rows.map(c => `<div class="ia2-chat-item ${Number(c.id)===Number(chatAtual)?'active':''}" onclick="abrirChat(${c.id})"><div class="ia2-chat-title">${escapeHTML(c.title || 'Conversa')}</div><div class="ia2-chat-meta"><span>${c.message_count || 0} mensagens</span><span>#${c.id}</span></div></div>`).join('');
+    $('listaChats').innerHTML = rows.map(c => {
+      const id = Number(c.id) || 0;
+      return `<div class="ia2-chat-item ${id===Number(chatAtual)?'active':''}" onclick="abrirChat(${id})"><div class="ia2-chat-top"><div class="ia2-chat-title">${escapeHTML(c.title || 'Conversa')}</div><button type="button" class="ia2-chat-delete" title="Excluir conversa" onclick="excluirChat(${id}, event)"><i data-lucide="trash-2"></i></button></div><div class="ia2-chat-meta"><span>${c.message_count || 0} mensagens</span><span>#${id}</span></div></div>`;
+    }).join('');
+    refreshIcons();
   }
   async function novoChat(){
     try{ const d = await fetchJSON('/api/ia/chats/create', {method:'POST'}); chatAtual = d.chat_id; $('chatArea').innerHTML = ''; adicionarMensagem('assistant','Nova conversa criada. Me mande o fluxo, bug, requisito ou ideia que eu ajudo a transformar em teste, roteiro ou documentação.'); await carregarChats(); await carregarStats(); }catch(e){ toast('Erro ao criar conversa: '+e.message,'error'); }
@@ -326,8 +368,8 @@
       chatAtual = data.chat_id || chatAtual;
       adicionarMensagem('assistant', data.reply || 'Sem resposta retornada.', data.model || '');
       if(data.model) $('modeloAtivo').textContent = data.model;
-      $('onlineDot').classList.toggle('warn', !!data.local_fallback); $('onlineLabel').textContent = data.local_fallback ? 'Proteção interna ativa' : `Rota ativa: ${data.provider || 'IA'}`;
-      if(data.local_fallback && data.fallback_reason) toast('As rotas externas não responderam; a proteção interna manteve o atendimento.');
+      $('onlineDot').classList.toggle('warn', !!data.local_fallback); $('onlineLabel').textContent = data.local_fallback ? 'Assistente interno' : `Modelo ativo: ${data.provider || 'IA'}`;
+      if(data.local_fallback && data.fallback_reason) toast('A resposta foi produzida pelo assistente interno da plataforma.');
       await carregarChats(); await carregarStats();
     }catch(e){
       $('onlineDot').classList.add('warn'); $('onlineLabel').textContent = 'Fallback/erro';
@@ -348,18 +390,25 @@
     const row = $('attachmentRow'); row.innerHTML=''; if(!chatAtual) return;
     try{ const anexos = await fetchJSON('/api/ia/anexos/' + chatAtual); anexos.forEach(a=>{ const link=document.createElement('a'); link.className='ia2-pill'; link.href='/api/ia/download/'+a.id; link.textContent='📎 '+(a.filename||'arquivo'); row.appendChild(link); }); }catch(e){}
   }
-  async function gerarImagem(){
-    const promptImg = $('imagePrompt').value.trim(); if(!promptImg){ toast('Digite a descrição da imagem.','error'); return; }
-    const [width,height] = $('imageSize').value.split('x').map(Number); const btn=$('imageBtn'); const preview=$('imagePreview'); btn.disabled=true; preview.textContent='Gerando imagem...';
-    try{ const data = await fetchJSON('/api/ia/gerar_imagem',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:promptImg,width,height,model:$('imageModel').value})}); if(!data.ok) throw new Error(data.error||'Erro ao gerar imagem'); preview.innerHTML = `<img src="${data.image}" alt="Imagem gerada pela IA">`; toast('Imagem gerada.'); }
-    catch(e){ preview.textContent='Não foi possível gerar imagem agora.'; toast(e.message,'error'); }
-    finally{ btn.disabled=false; }
+  async function diagnosticarRotas(){
+    $('providerExplanation').textContent='Verificando conexões disponíveis...';
+    try{
+      const data=await fetchJSON('/api/ia/auto-diagnose');
+      const ready=(data.results||[]).filter(item=>item.ok && !['auto','local'].includes(item.provider));
+      $('providerExplanation').textContent=ready.length
+        ? `Conexão disponível: ${ready.map(item=>item.provider).join(', ')}.`
+        : 'Nenhum modelo externo ou local foi encontrado. O assistente interno continua disponível.';
+      await carregarProviderStatus();
+    }catch(e){ $('providerExplanation').textContent='Não foi possível concluir o diagnóstico: '+e.message; }
   }
   function abrirConfig(){ $('modalConfig').classList.add('show'); }
   function fecharModal(id){ $(id).classList.remove('show'); }
   async function salvarConfig(){
     const cfg = {provider:$('cfgProvider').value,model:$('cfgModel').value,temp:parseFloat($('cfgTemp').value||'0.35'),max_tokens:parseInt($('cfgMaxTokens').value||'2000'),api_base:$('cfgApiBase').value||'',system_prompt:$('cfgSystemPrompt').value||''};
     if($('cfgApiKey').value.trim()) cfg.api_key = $('cfgApiKey').value.trim();
+    if($('cfgOpenRouterKey').value.trim()) cfg.openrouter_key = $('cfgOpenRouterKey').value.trim();
+    if($('cfgGeminiKey').value.trim()) cfg.gemini_key = $('cfgGeminiKey').value.trim();
+    if($('cfgGroqKey').value.trim()) cfg.groq_key = $('cfgGroqKey').value.trim();
     try{ await fetchJSON('/api/config/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(cfg)}); $('modeloAtivo').textContent = cfg.provider + ' · ' + cfg.model; fecharModal('modalConfig'); toast('Configuração salva.'); await carregarProviderStatus(); }catch(e){ toast('Erro ao salvar: '+e.message,'error'); }
   }
   async function testarConfig(){
@@ -379,6 +428,38 @@
   }
   function limparMemoria(){ if(!confirm('Limpar a tela e começar uma conversa nova?')) return; novoChat(); }
   function exportarChat(){ if(!chatAtual){ toast('Nenhuma conversa selecionada.','error'); return; } window.location.href='/api/ia/exportar/'+chatAtual; }
+  async function excluirChat(id=chatAtual, event=null){
+    if(event) event.stopPropagation();
+    id = Number(id || chatAtual || 0);
+    if(!id){ toast('Nenhuma conversa selecionada para excluir.','error'); return; }
+    const chat = chats.find(c => Number(c.id) === id);
+    const title = chat ? (chat.title || `#${id}`) : `#${id}`;
+    if(!confirm(`Excluir a conversa "${title}"? Esta ação não desfaz.`)) return;
+    try{
+      await fetchJSON('/api/ia/chats/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});
+      if(Number(chatAtual) === id){ chatAtual = null; renderEmptyState(); }
+      await carregarChats(); await carregarStats();
+      toast('Conversa excluída.');
+    }catch(e){ toast('Erro ao excluir conversa: '+e.message,'error'); }
+  }
+  async function limparChatsVazios(){
+    if(!confirm('Remover conversas vazias, sem mensagens?')) return;
+    try{
+      const data = await fetchJSON('/api/ia/chats/delete_empty',{method:'POST'});
+      await carregarChats(); await carregarStats();
+      toast(`${data.deleted || 0} conversa(s) vazia(s) removida(s).`);
+    }catch(e){ toast('Erro ao limpar conversas vazias: '+e.message,'error'); }
+  }
+  async function excluirTodosChats(){
+    if(!chats.length){ toast('Não há conversas para apagar.'); return; }
+    if(!confirm(`Apagar todas as ${chats.length} conversas da IA? Esta ação não desfaz.`)) return;
+    try{
+      const data = await fetchJSON('/api/ia/chats/delete_all',{method:'POST'});
+      chatAtual = null; renderEmptyState();
+      await carregarChats(); await carregarStats();
+      toast(`${data.deleted_chats || 0} conversa(s) apagada(s).`);
+    }catch(e){ toast('Erro ao apagar conversas: '+e.message,'error'); }
+  }
   function autoResize(el){ el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,160)+'px'; }
 
   $('cfgProvider')?.addEventListener('change',()=>{ const d=providerDefaults[$('cfgProvider').value]||providerDefaults.auto; if(!$('cfgModel').value.trim()) $('cfgModel').value=d.model||''; if(!$('cfgApiBase').value.trim()) $('cfgApiBase').value=d.endpoint||''; });
@@ -386,7 +467,7 @@
   $('msgInput').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); void enviar(); }});
   document.addEventListener('keydown', e=>{ if(e.key==='Escape') document.querySelectorAll('.ia2-modal.show').forEach(m=>m.classList.remove('show')); });
 
-  Object.assign(window,{novoChat,abrirChat,enviar,usarPrompt,enviarArquivos,gerarImagem,abrirConfig,fecharModal,salvarConfig,testarConfig,carregarContexto,limparMemoria,exportarChat,renderChats});
+  Object.assign(window,{novoChat,abrirChat,enviar,usarPrompt,enviarArquivos,diagnosticarRotas,abrirConfig,fecharModal,salvarConfig,testarConfig,carregarContexto,limparMemoria,exportarChat,excluirChat,limparChatsVazios,excluirTodosChats,renderChats});
   window.addEventListener('centralqa:project-change', event=>{ const project=event.detail&&event.detail.project; if(project) $('iaProjectName').textContent=String(project.name||'').replace(/^[^-]+ - /,''); });
   document.addEventListener('DOMContentLoaded', async()=>{ await carregarProjetoAtivo(); await carregarConfig(); await carregarStats(); await carregarPrompts(); await carregarChats(); const promptParam=new URLSearchParams(location.search).get('prompt'); if(promptParam){ usarPrompt(promptParam); } window.lucide?.createIcons?.(); setInterval(carregarProviderStatus,60000); });
 })();

@@ -31,6 +31,63 @@
 @media(max-width:1400px){#tab-glpi .v21-glpi-kpis{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}}
 @media(max-width:760px){#tab-glpi .v21-glpi-kpis{grid-template-columns:1fr}#tab-glpi .v21-glpi-filterbar #glpiSearch{min-width:0}}
 
+/* Ajuste v52 - ICS Geral do suporte GLPI */
+#tab-glpi .v21-glpi-topline{display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,440px);gap:12px;align-items:stretch}
+#tab-glpi .v21-glpi-topline .v21-glpi-kpis{align-content:start}
+#tab-glpi .v21-glpi-ics-card{position:relative;overflow:hidden;background:radial-gradient(circle at 85% 0%,rgba(34,197,94,.16),transparent 34%),linear-gradient(180deg,rgba(255,255,255,.052),rgba(255,255,255,.018)),#101827}
+#tab-glpi .v21-glpi-ics-card:before{content:'';position:absolute;inset:auto -40px -80px auto;width:180px;height:180px;border-radius:999px;background:rgba(56,189,248,.08);pointer-events:none}
+#tab-glpi .v21-glpi-ics-card.ok{border-color:rgba(34,197,94,.30)}
+#tab-glpi .v21-glpi-ics-card.warn{border-color:rgba(245,158,11,.34)}
+#tab-glpi .v21-glpi-ics-card.danger{border-color:rgba(239,68,68,.34)}
+#tab-glpi .v21-glpi-ics-wrap{position:relative;display:grid;grid-template-columns:.72fr 1.15fr;gap:12px;align-items:center}
+#tab-glpi .v21-glpi-ics-score{display:grid;gap:3px;align-content:center;min-height:128px;padding:12px;border:1px solid rgba(148,163,184,.12);border-radius:20px;background:rgba(15,23,42,.46)}
+#tab-glpi .v21-glpi-ics-score span{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:#7dd3fc;font-weight:950}
+#tab-glpi .v21-glpi-ics-score strong{font-size:42px;line-height:.95;font-weight:950;color:#22c55e}
+#tab-glpi .v21-glpi-ics-card.warn .v21-glpi-ics-score strong{color:#f59e0b}
+#tab-glpi .v21-glpi-ics-card.danger .v21-glpi-ics-score strong{color:#ef4444}
+#tab-glpi .v21-glpi-ics-score small{color:#94a3b8;font-size:12px;text-transform:uppercase;font-weight:900}
+#tab-glpi .v21-glpi-ics-meter{--score:0;--angle:-90deg;position:relative;width:220px;height:135px;margin:0 auto;overflow:hidden}
+#tab-glpi .v21-glpi-ics-arc{position:absolute;left:8px;right:8px;top:8px;height:108px;border-radius:130px 130px 0 0;background:conic-gradient(from 270deg at 50% 100%,#ef4444 0deg 72deg,#f59e0b 72deg 90deg,#22c55e 90deg 180deg,transparent 180deg);box-shadow:0 18px 40px rgba(0,0,0,.18)}
+#tab-glpi .v21-glpi-ics-arc:after{content:'';position:absolute;left:24px;right:24px;bottom:0;height:78px;border-radius:110px 110px 0 0;background:#101827;border:1px solid rgba(148,163,184,.10);border-bottom:0}
+#tab-glpi .v21-glpi-ics-needle{position:absolute;left:50%;bottom:24px;width:3px;height:74px;border-radius:999px;background:#e5edf8;box-shadow:0 0 16px rgba(226,232,240,.42);transform-origin:50% 100%;transform:translateX(-50%) rotate(var(--angle));transition:transform .45s ease}
+#tab-glpi .v21-glpi-ics-needle:after{content:'';position:absolute;left:50%;bottom:-8px;width:16px;height:16px;border-radius:999px;background:#e5edf8;transform:translateX(-50%);border:3px solid #101827}
+#tab-glpi .v21-glpi-ics-center{position:absolute;left:50%;bottom:13px;transform:translateX(-50%);display:grid;text-align:center;gap:2px;z-index:2}
+#tab-glpi .v21-glpi-ics-center strong{font-size:20px;font-weight:950;color:#e5edf8}
+#tab-glpi .v21-glpi-ics-center span{font-size:10px;text-transform:uppercase;color:#94a3b8;font-weight:950;letter-spacing:.08em}
+#tab-glpi .v21-glpi-ics-scale{position:absolute;left:14px;right:14px;bottom:0;display:flex;justify-content:space-between;color:#94a3b8;font-size:11px;font-weight:900}
+#tab-glpi .v21-glpi-ics-legend{grid-column:1/-1;display:grid;gap:7px;margin-top:2px}
+#tab-glpi .v21-glpi-ics-legend div{display:flex;align-items:center;gap:8px;font-size:12px;color:#cbd5e1}
+#tab-glpi .v21-glpi-ics-legend i{width:9px;height:9px;border-radius:999px;display:inline-block}
+#tab-glpi .v21-glpi-ics-legend i.ok{background:#22c55e}
+#tab-glpi .v21-glpi-ics-legend i.warn{background:#f59e0b}
+#tab-glpi .v21-glpi-ics-legend i.danger{background:#ef4444}
+#tab-glpi .v21-glpi-ics-legend span{color:#94a3b8;min-width:72px}
+#tab-glpi .v21-glpi-ics-legend strong{font-weight:950}
+#tab-glpi .v21-glpi-ics-legend p{margin:0;color:#9fb0c7;font-size:12px;line-height:1.38}
+#tab-glpi .v21-glpi-ics-card .v21-badge{border-color:rgba(125,211,252,.20);color:#dbeafe}
+@media(max-width:1400px){#tab-glpi .v21-glpi-topline{grid-template-columns:1fr}#tab-glpi .v21-glpi-ics-wrap{grid-template-columns:minmax(150px,.45fr) minmax(220px,.55fr) minmax(260px,1fr)}#tab-glpi .v21-glpi-ics-legend{grid-column:auto}}
+@media(max-width:760px){#tab-glpi .v21-glpi-topline{grid-template-columns:1fr}#tab-glpi .v21-glpi-ics-wrap{grid-template-columns:1fr}#tab-glpi .v21-glpi-ics-meter{width:min(220px,100%)}}
+
+/* Ajuste v53 - ICS recolhido para nao quebrar os KPIs */
+#tab-glpi .v21-glpi-ics-card{padding:12px 14px;background:linear-gradient(90deg,rgba(34,197,94,.08),rgba(15,23,42,.70) 42%,rgba(56,189,248,.08));border-style:solid}
+#tab-glpi .v21-glpi-ics-card:before{display:none}
+#tab-glpi .v21-glpi-ics-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:14px;position:relative}
+#tab-glpi .v21-glpi-ics-toggle-row span{font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:#7dd3fc;font-weight:950}
+#tab-glpi .v21-glpi-ics-toggle-row h3{margin:2px 0 0;font-size:17px;font-weight:950}
+#tab-glpi .v21-glpi-ics-toggle-row p{margin:4px 0 0;color:#9fb0c7;font-size:12px;line-height:1.35}
+#tab-glpi .v21-glpi-ics-mini{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+#tab-glpi .v21-glpi-ics-mini strong{font-size:26px;line-height:1;font-weight:950;color:#22c55e}
+#tab-glpi .v21-glpi-ics-card.warn .v21-glpi-ics-mini strong{color:#f59e0b}
+#tab-glpi .v21-glpi-ics-card.danger .v21-glpi-ics-mini strong{color:#ef4444}
+#tab-glpi .v21-glpi-ics-card.is-collapsed{box-shadow:none}
+#tab-glpi .v21-glpi-ics-card.is-collapsed .v21-glpi-ics-details{display:none}
+#tab-glpi .v21-glpi-ics-card:not(.is-collapsed) .v21-glpi-ics-toggle-row{padding-bottom:11px;margin-bottom:12px;border-bottom:1px solid rgba(148,163,184,.13)}
+#tab-glpi .v21-glpi-ics-details{position:relative}
+#tab-glpi .v21-glpi-ics-details .v21-glpi-ics-wrap{grid-template-columns:minmax(150px,.45fr) minmax(220px,.55fr) minmax(260px,1fr)}
+#tab-glpi .v21-glpi-ics-details .v21-glpi-ics-legend{grid-column:auto}
+#tab-glpi .v21-glpi-ics-details .v21-glpi-ics-score{min-height:118px}
+@media(max-width:980px){#tab-glpi .v21-glpi-ics-toggle-row{align-items:flex-start;flex-direction:column}#tab-glpi .v21-glpi-ics-mini{justify-content:flex-start}#tab-glpi .v21-glpi-ics-details .v21-glpi-ics-wrap{grid-template-columns:1fr}}
+
 /* Ajuste v30 — remove marcador/foto decorativa do topo e deixa o GLPI mais direto */
 .v21-view-note{display:none!important}
 .v21-hero{padding:20px 24px;min-height:auto}
@@ -50,6 +107,15 @@
 #tab-glpi .v21-filter-note{margin-left:auto;display:inline-flex;align-items:center;padding:9px 12px;border-radius:999px;background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.18);color:#bbf7d0;font-size:12px;font-weight:800}
 #tab-glpi .v21-list-report{max-height:none;overflow:visible;gap:10px}
 #tab-glpi .v21-list-report .v21-row{background:rgba(15,23,42,.44)}
+#tab-glpi .v21-glpi-subtabs{display:flex;gap:8px;padding:5px;border:1px solid rgba(148,163,184,.14);border-radius:16px;background:rgba(15,23,42,.42);width:max-content;max-width:100%}
+#tab-glpi .v21-glpi-subtab{border:0;border-radius:12px;padding:10px 16px;background:transparent;color:var(--v21-muted);font-weight:900;cursor:pointer}
+#tab-glpi .v21-glpi-subtab.active{background:linear-gradient(135deg,#16a34a,#0891b2);color:#fff;box-shadow:0 8px 20px rgba(8,145,178,.18)}
+#tab-glpi .v21-chart-labels{display:grid;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(148,163,184,.12)}
+#tab-glpi .v21-chart-label-item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:10px;font-size:12px;line-height:1.35;color:#cbd5e1}
+#tab-glpi .v21-chart-label-item span{min-width:0;white-space:normal;overflow-wrap:anywhere}
+#tab-glpi .v21-chart-label-item strong{color:#e5edf8;font-size:12px}
+#tab-glpi .v21-glpi-main-grid .v21-card,
+#tab-glpi .v21-glpi-secondary-grid .v21-card{height:auto}
 .v21-modal{position:fixed;inset:0;z-index:9998;background:rgba(2,6,23,.72);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px}
 .v21-modal.hidden{display:none!important}
 .v21-modal-card{width:min(760px,96vw);background:#081321;border:1px solid rgba(148,163,184,.18);border-radius:24px;box-shadow:0 30px 100px rgba(0,0,0,.52);padding:18px;display:grid;gap:16px}

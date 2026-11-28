@@ -31,11 +31,11 @@
   <link rel="stylesheet" href="/static/css/v16-final.css">
   <link rel="stylesheet" href="/static/css/v17-ready.css">
   <link rel="stylesheet" href="/static/css/v19-dashboard-tabs.css">
-  <link rel="stylesheet" href="/static/css/platform-command.css?v=1">
+  <link rel="stylesheet" href="/static/css/platform-command.css?v=3">
   {% if role_has_permission(current_user.role, 'ia_center') %}<link rel="stylesheet" href="/static/css/module_ai.css?v=2">{% endif %}
   {% block head_extra %}{% endblock %}
-  <link rel="stylesheet" href="/static/css/platform-unified.css?v=4">
-  <link rel="stylesheet" href="/static/css/theme-corporate.css?v=7">
+  <link rel="stylesheet" href="/static/css/platform-unified.css?v=5">
+  <link rel="stylesheet" href="/static/css/theme-corporate.css?v=8">
 </head>
 <body class="cq-shell" data-route="{{ request.endpoint or '' }}">
   <div id="mobileBackdrop" class="cq-backdrop" aria-hidden="true"></div>
@@ -222,10 +222,10 @@
 <script src="/static/js/v7_platform.js" defer></script>
 <script src="/static/js/v8-production.js" defer></script>
 <script src="/static/js/v11-platform.js" defer></script>
-<script src="/static/js/v16-platform.js?v=2" defer></script>
+<script src="/static/js/v16-platform.js?v=4" defer></script>
 <script src="/static/js/platform-context.js?v=1" defer></script>
 <script src="/static/js/platform-theme.js?v=3" defer></script>
-{% if role_has_permission(current_user.role, 'ia_center') %}<script src="/static/js/module_ai.js?v=3" defer></script>{% endif %}
+{% if role_has_permission(current_user.role, 'ia_center') %}<script src="/static/js/module_ai.js?v=5" defer></script>{% endif %}
 <script>
 window.addEventListener('DOMContentLoaded', function () {
   if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();

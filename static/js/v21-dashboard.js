@@ -5,7 +5,7 @@
   const num = v => Number(v || 0);
   const state = {
     access:{tabs:{qa:true,projetos:true,glpi:true,glpi_config:false}},
-    qa:null, projetos:null, glpi:null, glpiConfig:null,
+    qa:null, projetos:null, glpi:null, glpiConfig:null, glpiView:'overview',
     tab:(location.hash || '#qa').replace('#','') || 'qa',
     charts:{}, projectRows:[]
   };
@@ -116,6 +116,23 @@
     const fb=canvas.closest('.v21-chart-wrap')?.querySelector('.v21-chart-fallback');
     if(fb) fb.remove();
   }
+  function renderChartLabels(id,labels=[],values=[]){
+    const canvas=$(id); if(!canvas) return;
+    const card=canvas.closest('.v21-card'); if(!card) return;
+    let list=card.querySelector(`[data-chart-labels="${id}"]`);
+    if(!list){
+      list=document.createElement('div');
+      list.className='v21-chart-labels';
+      list.dataset.chartLabels=id;
+      canvas.closest('.v21-chart-wrap')?.insertAdjacentElement('afterend',list);
+    }
+    list.innerHTML=(labels||[]).map((label,index)=>`
+      <div class="v21-chart-label-item">
+        <span title="${esc(label)}">${esc(label)}</span>
+        <strong>${esc(num((values||[])[index]))}</strong>
+      </div>
+    `).join('');
+  }
   function chart(id,type,labels,data,label,opts={}){
     const canvas=$(id); if(!canvas) return;
     if(state.charts[id]){state.charts[id].destroy(); delete state.charts[id];}
@@ -124,6 +141,11 @@
       return String(value);
     });
     const values=(data||[]).map(num);
+    const showLabels=opts.showLabels===true;
+    const existingLabels=canvas.closest('.v21-card')?.querySelector(`[data-chart-labels="${id}"]`);
+    if(!showLabels && existingLabels) existingLabels.remove();
+    if(showLabels) renderChartLabels(id,labels,values);
+    const chartOpts={...opts}; delete chartOpts.showLabels;
     if(!labels.length || values.reduce((a,b)=>a+b,0)===0){chartFallback(id,[],[],'Sem dados para o filtro atual.');return}
     if(!window.Chart){chartFallback(id,labels,values,'Gráfico indisponível; veja a lista abaixo.');return}
     clearChartFallback(id);
@@ -144,7 +166,7 @@
       state.charts[id]=new Chart(canvas.getContext('2d'),{
         type,
         data:{labels,datasets:[{label:label||'Total',data:values,backgroundColor:type==='doughnut'?commonColors:(type==='line'?theme.fill:theme.line),borderColor:type==='doughnut'?theme.grid:theme.line,borderWidth:type==='line'?2:1,tension:.35,fill:type==='line'}]},
-        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:legendCfg,tooltip:{enabled:true}},scales:type==='doughnut'?{}:{x:{ticks:{color:theme.text},grid:{color:theme.grid}},y:{beginAtZero:true,ticks:{color:theme.text,precision:0},grid:{color:theme.grid}}},...opts},
+        options:{responsive:true,maintainAspectRatio:false,layout:{padding:{left:4,right:14}},plugins:{legend:legendCfg,tooltip:{enabled:true}},scales:type==='doughnut'?{}:{x:{ticks:{color:theme.text,autoSkip:false},grid:{color:theme.grid}},y:{beginAtZero:true,ticks:{color:theme.text,precision:0,autoSkip:false},grid:{color:theme.grid}}},...chartOpts},
         plugins:[chartValuePlugin]
       });
     } catch (error) {
@@ -187,7 +209,8 @@
     if(state.tab==='projetos'&&state.projetos)renderProjetos();
     if(state.tab==='glpi'&&state.glpi)renderGlpi();
   });
-  async function loadTab(tab){try{if(tab==='qa'&&!state.qa){state.qa=await get('/api/v19/dashboard/qa');renderQA()}if(tab==='projetos'&&!state.projetos){state.projetos=await get('/api/v19/dashboard/projetos');renderProjetos()}if(tab==='glpi'&&!state.glpi){await loadGlpi()}}catch(e){toast(e.message,'error')}}
+  async function loadQA(){const p=new URLSearchParams();const project=$('qaProjectFilter')?.value||'';if(project)p.set('projeto',project);state.qa=await get('/api/v19/dashboard/qa?'+p.toString());renderQA()}
+  async function loadTab(tab){try{if(tab==='qa'&&!state.qa){await loadQA()}if(tab==='projetos'&&!state.projetos){state.projetos=await get('/api/v19/dashboard/projetos');renderProjetos()}if(tab==='glpi'&&!state.glpi){await loadGlpi()}}catch(e){toast(e.message,'error')}}
 
   function renderHealth(c){
     const total=num(c.qa_total), exec=num(c.execution), quality=num(c.quality), risks=num(c.risk_total), issues=num(c.issues_open);
@@ -208,6 +231,12 @@
   }
   function renderQA(){
     const d=state.qa||{}, c=d.cards||{};
+    const projectFilter=$('qaProjectFilter');
+    if(projectFilter){
+      const selected=d.selected_project||projectFilter.value||'';
+      projectFilter.innerHTML='<option value="">Todos os projetos QA</option>'+(d.available_projects||[]).map(name=>`<option value="${esc(name)}">${esc(name)}</option>`).join('');
+      projectFilter.value=selected;
+    }
     const healthCls=renderHealth(c);
     $('qaKpis').innerHTML=[
       kpi('Casos QA',c.qa_total||0,'base de execução'),
@@ -235,6 +264,10 @@
       simpleRow('Rodadas de teste',`${c.qacenter_runs||0} rodada(s) de execução cadastrada(s).`,'',c.qacenter_runs||0),
       simpleRow('Leitura recomendada','Usar o QA Center para separar aceite, sistema, regressão e evidências por projeto.')
     ].join('');
+    $('qaProjectRows').innerHTML=(d.project_summary||[]).map(item=>{
+      const riskCls=num(item.risks)>0?'danger':num(item.quality)>=85?'ok':'warn';
+      return `<tr><td><b>${esc(item.projeto)}</b></td><td>${esc(item.total)}</td><td>${esc(item.execution)}%</td><td>${esc(item.quality)}%</td><td class="${riskCls}">${esc(item.risks)}</td></tr>`;
+    }).join('')||'<tr><td colspan="5">Nenhum projeto com resultados QA importados.</td></tr>';
     const plan=[];
     if(num(c.execution)<80) plan.push(['Aumentar execução registrada',`Execução atual em ${c.execution||0}%. Priorizar casos não iniciados e em reteste.`,'warn']);
     if(num(c.quality)<85) plan.push(['Tratar falhas antes do aceite',`Qualidade atual em ${c.quality||0}%. Revisar falhas e validar correções.`,'danger']);
@@ -246,6 +279,7 @@
   }
 
   function flattenProjects(d){
+    if(Array.isArray(d.projects)&&d.projects.length) return d.projects.map(p=>({...p}));
     const out=[];
     (d.tree||[]).forEach(st=>(st.responsaveis||[]).forEach(o=>(o.projetos||[]).forEach(p=>out.push({...p,status:p.status||st.status,responsavel:p.responsavel||o.responsavel}))));
     return out;
@@ -270,8 +304,10 @@
     $('projectRows').innerHTML=rows.map(p=>{
       const cls=isOverdue(p)?'danger':isSoon(p)?'warn':'';
       const prazo=p.data_final||'sem prazo';
-      return `<tr><td><b>${esc(p.nome||'Sem projeto')}</b><br><small>${esc(p.tipo||p.observacoes||'')}</small></td><td><span class="v21-badge">${esc(p.status||'Sem status')}</span></td><td>${esc(p.responsavel||'Sem responsável')}</td><td class="${cls}">${esc(prazo)}</td></tr>`;
-    }).join('') || '<tr><td colspan="4">Nenhuma demanda encontrada.</td></tr>';
+      const qa=p.qa;
+      const qaHtml=qa?`<b>${esc(qa.execution)}% execução</b><br><small>${esc(qa.quality)}% qualidade · ${esc(qa.risks)} risco(s)</small>`:'<span class="v21-muted">Sem dados QA</span>';
+      return `<tr><td><b>${esc(p.nome||'Sem projeto')}</b><br><small>${esc(p.tipo||p.observacoes||'')}</small></td><td><span class="v21-badge">${esc(p.status||'Sem status')}</span></td><td>${esc(p.responsavel||'Sem responsável')}</td><td class="${cls}">${esc(prazo)}</td><td>${qaHtml}</td></tr>`;
+    }).join('') || '<tr><td colspan="5">Nenhuma demanda encontrada.</td></tr>';
   }
   function renderProjetos(){
     const d=state.projetos||{}, c=d.cards||{};
@@ -282,7 +318,9 @@
       kpi('Atrasados',c.atrasados||0,'ativos com data vencida',num(c.atrasados)>0?'danger':'ok'),
       kpi('Sem responsável',c.sem_responsavel||0,'corrigir cadastro',num(c.sem_responsavel)>0?'warn':'ok'),
       kpi('Responsáveis',c.responsaveis||0,'pessoas no planner'),
-      kpi('Próx. 7 dias',state.projectRows.filter(isSoon).length,'prazos próximos','warn')
+      kpi('Projetos com QA',c.qa_projects||0,'resultados vinculados','ok'),
+      kpi('QA com riscos',c.qa_risk_projects||0,'projetos com falha/bloqueio/reteste',num(c.qa_risk_projects)>0?'danger':'ok'),
+      kpi('Em teste sem QA',c.testing_without_qa||0,'sem execução importada',num(c.testing_without_qa)>0?'warn':'ok')
     ].join('');
     const sts=d.status_counts||[], owners=d.responsaveis||[];
     chart('projectStatusChart','bar',sts.slice(0,10).map(s=>s.status),sts.slice(0,10).map(s=>s.total),'Projetos');
@@ -295,6 +333,9 @@
     alerts+=overdue.length?simpleRow('Demandas atrasadas',`${overdue.length} demanda(s) com prazo vencido. Priorizar replanejamento.`, 'danger', overdue.length):simpleRow('Atrasos','Nenhum atraso ativo encontrado nos dados carregados.','ok');
     alerts+=unassigned.length?simpleRow('Demandas sem responsável',`${unassigned.length} demanda(s) precisam de dono definido.`, 'warn', unassigned.length):simpleRow('Responsáveis','Demandas ativas com responsáveis informados.','ok');
     alerts+=soon.length?simpleRow('Prazos nos próximos 7 dias',`${soon.length} demanda(s) próximas do prazo.`, 'warn', soon.length):simpleRow('Prazos próximos','Nenhuma demanda vencendo nos próximos 7 dias.','ok');
+    const qaAlerts=d.qa_alerts||{};
+    if((qaAlerts.risk_projects||[]).length) alerts+=simpleRow('Projetos com risco QA',`${qaAlerts.risk_projects.length} projeto(s) possuem falha, bloqueio ou reteste nos resultados importados.`,'danger',qaAlerts.risk_projects.length);
+    if((qaAlerts.testing_without_qa||[]).length) alerts+=simpleRow('Etapa de teste sem dados QA',`${qaAlerts.testing_without_qa.length} projeto(s) estão em teste sem resultados do Pipeline/TestRail.`,'warn',qaAlerts.testing_without_qa.length);
     alerts+=overdue.slice(0,5).map(p=>simpleRow(p.nome||'Sem projeto',`${p.responsavel||'Sem responsável'} · ${p.status||''} · prazo ${p.data_final||'sem prazo'}`,'danger')).join('');
     $('projectAlerts').innerHTML=alerts;
     renderProjectRows();
@@ -308,9 +349,75 @@
   async function loadGlpiConfig(){if(!state.access.tabs?.glpi_config)return;try{const d=await get('/api/v20/glpi/config');state.glpiConfig=d.config||{};fillGlpiConfig()}catch(e){console.warn(e)}}
   async function saveGlpiConfig(showToast=true){try{const body={glpi_url:$('glpiUrl')?.value||'',source_query_url:$('glpiSourceUrl')?.value||'',username:$('glpiUsername')?.value||'',password:$('glpiPassword')?.value||''};const d=await postJSON('/api/v20/glpi/config',body);state.glpiConfig=d.config||{};if($('glpiPassword'))$('glpiPassword').value='';fillGlpiConfig();if(showToast)toast('Configuração GLPI salva.');return d}catch(e){if(showToast)toast(e.message,'error');throw e}}
   async function syncGlpi(){try{const btn=$('syncGlpi');if(!validateGlpiUrl(false)){toast('Cole a URL da listagem de chamados do GLPI, não de um chamado individual.','error');return}if(btn){btn.disabled=true;btn.textContent='Sincronizando...'}await saveGlpiConfig(false);const d=await postJSON('/api/v20/glpi/sync',{});state.glpiConfig=d.config||state.glpiConfig;updateGlpiConfigStatus(state.glpiConfig);showGlpiAlert(d.result?.message||'Chamados atualizados.','ok');toast(d.result?.message||'Chamados atualizados.');state.glpi=null;await loadGlpi()}catch(e){showGlpiAlert((e.message||'Falha ao sincronizar GLPI.')+'\n\nSe o GLPI bloquear o acesso automático, use o botão Importar CSV como alternativa.','warn');toast(e.message||'Falha ao sincronizar GLPI.','error')}finally{const btn=$('syncGlpi');if(btn){btn.disabled=false;btn.textContent='🔄 Buscar chamados no GLPI'}}}
-  async function loadGlpi(){const p=new URLSearchParams();const period=$('glpiDays')?.value||'today';p.set('days',period);state.glpi=await get('/api/v19/dashboard/glpi?'+p.toString());renderGlpi()}
+  function setGlpiView(view,load=true){
+    state.glpiView=view==='weekly'?'weekly':'overview';
+    document.querySelectorAll('[data-glpi-view]').forEach(btn=>btn.classList.toggle('active',btn.dataset.glpiView===state.glpiView));
+    $('glpiOverviewFilters')?.classList.toggle('hidden',state.glpiView!=='overview');
+    $('glpiWeeklyFilters')?.classList.toggle('hidden',state.glpiView!=='weekly');
+    if(state.glpiView==='weekly' && !$('glpiWeek')?.value){
+      const latest=(state.glpi?.available_weeks||[])[0];
+      if(latest && $('glpiWeek')) $('glpiWeek').value=latest.week;
+    }
+    if(load) loadGlpi();
+  }
+  async function loadGlpi(){
+    const p=new URLSearchParams();
+    if(state.glpiView==='weekly'){
+      const week=$('glpiWeek')?.value||'';
+      p.set('days','all');
+      if(week)p.set('week',week);
+    }else{
+      p.set('days',$('glpiDays')?.value||'today');
+    }
+    state.glpi=await get('/api/v19/dashboard/glpi?'+p.toString());
+    renderGlpi();
+  }
   function formatMaybe(v,suffix=''){return (v===null||v===undefined||v==='')?'--':`${v}${suffix}`}
   function slaClass(state){state=String(state||'').toLowerCase();return state==='vencido'?'danger':state==='risco'?'warn':'ok'}
+  function setGlpiIcsExpanded(expanded){
+    const card=$('glpiIcsCard'), btn=$('glpiIcsToggle');
+    if(!card) return;
+    card.classList.toggle('is-collapsed',!expanded);
+    if(btn){
+      btn.textContent=expanded?'Minimizar':'Ver detalhes';
+      btn.setAttribute('aria-expanded',expanded?'true':'false');
+    }
+    try{localStorage.setItem('centralqa.glpi.ics.expanded',expanded?'1':'0')}catch(e){}
+  }
+  function renderGlpiIcs(ics){
+    ics=ics||{};
+    const score=Math.max(0,Math.min(100,num(ics.score)));
+    const label=ics.label||'Sem base';
+    const cls=ics.class_name||'muted';
+    const scoreText=score?`${score}%`:'--%';
+    const card=$('glpiIcsCard');
+    if(card){
+      card.classList.remove('ok','warn','danger','muted');
+      card.classList.add(cls);
+    }
+    $('glpiIcsCompactValue') && ($('glpiIcsCompactValue').textContent=scoreText);
+    $('glpiIcsValue') && ($('glpiIcsValue').textContent=scoreText);
+    $('glpiIcsGaugeValue') && ($('glpiIcsGaugeValue').textContent=scoreText);
+    $('glpiIcsGaugeLabel') && ($('glpiIcsGaugeLabel').textContent=label);
+    $('glpiIcsBadge') && ($('glpiIcsBadge').textContent=label);
+    const gauge=$('glpiIcsGauge');
+    if(gauge){
+      gauge.style.setProperty('--score',score);
+      gauge.style.setProperty('--angle',`${(score*1.8)-90}deg`);
+      gauge.classList.remove('ok','warn','danger','muted');
+      gauge.classList.add(cls);
+    }
+    const components=ics.components||{};
+    const basis=ics.basis||{};
+    $('glpiIcsHint') && ($('glpiIcsHint').textContent=`Resumo executivo do suporte GLPI: ${label.toLowerCase()} no filtro atual.`);
+    $('glpiIcsLegend') && ($('glpiIcsLegend').innerHTML=[
+      `<div><i class="ok"></i><span>>= 90%</span><strong>Excelente</strong></div>`,
+      `<div><i class="warn"></i><span>80% a 89%</span><strong>Atenção</strong></div>`,
+      `<div><i class="danger"></i><span>< 80%</span><strong>Crítico</strong></div>`,
+      `<p><b>Composição:</b> fechamento ${formatMaybe(components.fechamento,'%')}, SLA ${formatMaybe(components.sla,'%')}, atribuição ${formatMaybe(components.atribuicao,'%')} e estabilidade ${formatMaybe(components.estabilidade,'%')}.</p>`,
+      `<p><b>Base:</b> ${basis.periodo_finalizados||0}/${basis.periodo_total||0} finalizado(s) no período · ${basis.carteira_aberta||0} aberto(s) na carteira atual.</p>`
+    ].join(''));
+  }
   function renderGlpi(){
     const d=state.glpi||{}, c=d.cards||{};
     const totalAtual=num(c.total_atual_glpi ?? c.total_carteira_aberta ?? c.abertos ?? 0);
@@ -330,7 +437,9 @@
 
     const slaResumo = vencidos>0 ? `${vencidos} vencido(s)` : (risco>0 ? `${risco} em risco` : 'OK');
     $('glpiKpis').innerHTML=[
-      kpi('Carteira atual GLPI',totalAtual,'abertos na última carga',totalAtual>0?'warn':'ok'),
+      state.glpiView==='weekly'
+        ? kpi('Abertos da semana',abertosFiltro,'ainda não solucionados',abertosFiltro>0?'warn':'ok')
+        : kpi('Abertos na última importação',totalAtual,'base atual do GLPI',totalAtual>0?'warn':'ok'),
       kpi('Entradas no período',totalFiltro,`${abertosFiltro} ainda aberto(s)`),
       kpi('Finalizados no período',finalizados,'por solução/fechamento','ok'),
       kpi('Média finalizados/dia',mediaFin,`${diasMedia||1} dia(s) analisado(s)`),
@@ -338,6 +447,7 @@
       kpi('Sem técnico',semTec,'abertos sem responsável',semTec>0?'danger':'ok'),
       kpi('SLA',slaResumo,'situação dos chamados abertos',vencidos>0?'danger':risco>0?'warn':'ok')
     ].join('');
+    renderGlpiIcs(c.ics);
 
     const st=d.status_current_open||d.status_open||d.status_period||[];
     // Estes dois gráficos agora acompanham o filtro selecionado.
@@ -347,6 +457,13 @@
     const closedTech=filteredRanking(d.top_closed_technicians||[],1);
     const requesters=filteredRanking(d.top_requesters||d.top_open_requesters||[],0).slice(0,10);
     const monthly=d.monthly_flow||[];
+    const weeks=d.available_weeks||[];
+    const weekSelect=$('glpiWeek');
+    if(weekSelect){
+      const selected=d.selected_week||weekSelect.value||'';
+      weekSelect.innerHTML='<option value="">Selecione uma semana...</option>'+weeks.map(x=>`<option value="${esc(x.week)}">Semana ${x.week_number}/${x.year} · ${esc(x.start)} a ${esc(x.end)}</option>`).join('');
+      weekSelect.value=selected;
+    }
 
     chart('glpiStatusChart','doughnut',st.map(x=>`${statusLabel(x.status_bucket)}`),st.map(x=>x.total),'Status abertos');
     chart('glpiModulesChart','bar',mods.slice(0,10).map(x=>x.module_name||'Outros'),mods.slice(0,10).map(x=>x.total),'Categorias no período',{indexAxis:'y'});
@@ -369,7 +486,9 @@
     if(risco>0) acao.push(`${risco} em risco`);
     if(novos>0) acao.push(`${novos} novo(s)`);
     $('glpiExecutiveSummary').innerHTML=[
-      simpleRow('Carteira atual GLPI',`${totalAtual} chamado(s) abertos na última carga importada.`),
+      state.glpiView==='weekly'
+        ? simpleRow('Semana selecionada',`${totalFiltro} entrada(s), ${finalizados} finalizado(s) e ${abertosFiltro} ainda aberto(s).`)
+        : simpleRow('Base atual do GLPI',`${totalAtual} chamado(s) não solucionado(s) na última importação.`),
       simpleRow('Resumo do filtro',`${totalFiltro} entrada(s) no período · ${abertosFiltro} ainda aberto(s) · ${finalizados} finalizado(s) por solução/fechamento.`),
       simpleRow('Média diária',`${mediaFin} chamado(s) finalizado(s) por dia${inicioMedia?` desde ${inicioMedia}`:''}.`,'ok'),
       simpleRow('Atendimento',`${emAt} em atendimento, ${novos} novos e ${pendentes} pendentes.`,(novos||pendentes)?'warn':'ok'),
@@ -409,9 +528,16 @@
     $('v21Refresh')?.addEventListener('click',()=>{state.qa=state.projetos=state.glpi=null;loadTab(state.tab)});
     $('v21Copy')?.addEventListener('click',copyResumo);
     $('projectSearch')?.addEventListener('input',renderProjectRows);
-    ['glpiDays'].forEach(id=>$(id)?.addEventListener('change',()=>{clearTimeout(window.__glpiT);window.__glpiT=setTimeout(loadGlpi,250)}));
+    $('qaProjectFilter')?.addEventListener('change',()=>{state.qa=null;loadQA().catch(e=>toast(e.message,'error'))});
+    document.querySelectorAll('[data-glpi-view]').forEach(btn=>btn.addEventListener('click',()=>setGlpiView(btn.dataset.glpiView)));
+    $('glpiDays')?.addEventListener('change',()=>{clearTimeout(window.__glpiT);window.__glpiT=setTimeout(loadGlpi,250)});
+    $('glpiWeek')?.addEventListener('change',()=>{clearTimeout(window.__glpiT);window.__glpiT=setTimeout(loadGlpi,250)});
+    let savedIcsExpanded=false;
+    try{savedIcsExpanded=localStorage.getItem('centralqa.glpi.ics.expanded')==='1'}catch(e){}
+    setGlpiIcsExpanded(savedIcsExpanded);
+    $('glpiIcsToggle')?.addEventListener('click',()=>setGlpiIcsExpanded($('glpiIcsCard')?.classList.contains('is-collapsed')));
     $('glpiSourceUrl')?.addEventListener('input',()=>validateGlpiUrl(false));
-    $('glpiImportForm')?.addEventListener('submit',async(e)=>{e.preventDefault();const fd=new FormData(e.currentTarget);try{const d=await postForm('/api/v19/glpi/import',fd);toast((d.imported||0)+' chamado(s) importado(s). '+(d.mode||'Histórico atualizado.'));hide($('glpiImportModal'));e.currentTarget.reset();if($('glpiDays'))$('glpiDays').value='today';state.glpi=null;loadGlpi()}catch(err){toast(err.message,'error')}});
+    $('glpiImportForm')?.addEventListener('submit',async(e)=>{e.preventDefault();const fd=new FormData(e.currentTarget);try{const d=await postForm('/api/v19/glpi/import',fd);toast((d.imported||0)+' chamado(s) importado(s). '+(d.mode||'Base atualizada.'));hide($('glpiImportModal'));e.currentTarget.reset();if($('glpiDays'))$('glpiDays').value='today';if($('glpiWeek'))$('glpiWeek').value='';state.glpiView='overview';state.glpi=null;setGlpiView('overview')}catch(err){toast(err.message,'error')}});
     $('saveGlpiConfig')?.addEventListener('click',()=>saveGlpiConfig(true));
     $('syncGlpi')?.addEventListener('click',syncGlpi);
     $('toggleGlpiConfig')?.addEventListener('click',()=>toggle($('glpiConfigPanel')));

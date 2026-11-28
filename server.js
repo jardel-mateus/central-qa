@@ -25,6 +25,7 @@ const { ALL_PERMISSIONS, hashPassword, verifyPassword, getUserByUsername, permis
 const H = require('./src/helpers');
 const { installCentralQa, ensureCentralQaSchema } = require('./src/centralqa_module');
 const { installWorkManagement, ensureWorkSchema } = require('./src/work_management');
+const { installSupportKnowledge, loadKnowledge, knowledgeContext } = require('./src/support_knowledge');
 const SQLiteSessionStore = require('./src/session_store');
 const { persistentSecret, securityHeaders, sameOriginWriteGuard, safeUploadPath } = require('./src/platform_security');
 
@@ -74,7 +75,7 @@ env.addGlobal('nav_icon', function(endpoint, tab='') {
   const icons = {
     inicio:'house', trabalho:'square-kanban', dashboard:'layout-dashboard',
     planner:'columns-3', planner_projetos:'folder-kanban', planner_classico:'calendar-range',
-    pipeline:'git-merge', qa_center:'flask-conical', ia_center:'sparkles',
+    pipeline:'git-merge', qa_center:'flask-conical', ia_center:'sparkles', manuais:'book-open',
     relatorios:'chart-no-axes-combined', roi:'badge-dollar-sign',
     alocacao:'users', logs:'scroll-text', usuarios:'shield-check', config:'settings'
   };
@@ -85,8 +86,8 @@ env.addGlobal('nav_icon', function(endpoint, tab='') {
 });
 
 const MENU = [
-  { endpoint:'inicio', label:'Visão geral', icon:'⌂' },
-  { endpoint:'trabalho', label:'Trabalho', icon:'▦', permission:'planner' },
+  { endpoint:'inicio', label:'Resumo operacional', icon:'⌂' },
+  { endpoint:'trabalho', label:'Demandas', icon:'▦', permission:'planner' },
   { endpoint:'dashboard', label:'Dashboard QA', icon:'🧪', permission:'dashboard_qa', group:'dashboard', tab:'qa' },
   { endpoint:'dashboard', label:'Dashboard Projetos', icon:'📁', permission:'dashboard_projetos', group:'dashboard', tab:'projetos' },
   { endpoint:'dashboard', label:'Dashboard GLPI', icon:'🎧', permission:'dashboard_glpi', group:'dashboard', tab:'glpi' },
@@ -95,6 +96,7 @@ const MENU = [
   { endpoint:'planner_classico', label:'Planner Tradicional', icon:'🧭', permission:'planner_classico', group:'planner' },
   { endpoint:'pipeline', label:'Automação e Pipeline', icon:'🔁', permission:'pipeline' },
   { endpoint:'qa_center', label:'Qualidade', icon:'✅', permission:'qa_center' },
+  { endpoint:'manuais', label:'Base de Conhecimento', icon:'📚' },
   { endpoint:'ia_center', label:'Assistente IA', icon:'🤖', permission:'ia_center' },
   { endpoint:'relatorios', label:'Relatórios', icon:'📄', permission:'relatorios' },
   { endpoint:'roi', label:'ROI', icon:'💰', permission:'roi' },
@@ -143,7 +145,7 @@ app.use((req, res, next) => {
     const planner_items = menu_items.filter(i => i.group === 'planner');
     const dashboard_items = menu_items.filter(i => i.group === 'dashboard');
     const main_menu_items = menu_items.filter(i => !i.group);
-    const primary_menu_items = main_menu_items.filter(i => ['inicio','trabalho','qa_center','pipeline'].includes(i.endpoint));
+    const primary_menu_items = main_menu_items.filter(i => ['inicio','trabalho','qa_center','pipeline','manuais'].includes(i.endpoint));
     const operations_menu_items = main_menu_items.filter(i => ['alocacao','relatorios','roi','ia_center'].includes(i.endpoint));
     const admin_menu_items = main_menu_items.filter(i => ['logs','usuarios','config'].includes(i.endpoint));
     const current_user = req.user || { username:'', name:'Usuário', role:'viewer' };
@@ -464,6 +466,7 @@ page('/planner_portfolio/cronograma', 'cronograma.html', 'planner_projetos', 'pl
 page('/planner_classico', 'planner_classico.html', 'planner_classico', 'planner_classico');
 page('/trabalho', 'trabalho.html', 'planner', 'trabalho');
 installWorkManagement(app, { db, H, requirePermission, ensureCentralQaSchema });
+installSupportKnowledge(app, { requireLogin, requirePermission });
 installCentralQa(app, { db, H, requirePermission, ensureWorkSchema });
 for (const staticDir of KIWI_STATIC_DIRS.filter(p => fs.existsSync(p))) {
   app.use(`${KIWI_PREFIX}/static`, requirePermission('qa_center'), express.static(staticDir));
@@ -592,6 +595,11 @@ app.get('/api/platform/health', requireLogin, async (req, res) => {
   if (counts.defects_open) warnings.push(`${counts.defects_open} defeito(s) aberto(s).`);
   if (!counts.users) warnings.push('Nenhum usuário ativo encontrado.');
   const healthScore = Math.max(0, 100 - warnings.length * 15);
+  const healthBasis = [
+    { label:'Pontuação inicial', value:'100%', detail:'Base padrão da plataforma quando não há alerta crítico.' },
+    { label:'Alertas críticos', value:`-${warnings.length * 15}%`, detail:'Cada alerta crítico reduz 15 pontos do indicador.' },
+    { label:'Resultado final', value:`${healthScore}%`, detail:'O valor final fica limitado entre 0% e 100%.' }
+  ];
   res.json({
     ok:true,
     generated_at:H.now(),
@@ -599,7 +607,12 @@ app.get('/api/platform/health', requireLogin, async (req, res) => {
     modules,
     counts,
     warnings,
-    health:{ score:healthScore, status:healthScore >= 90 ? 'OK' : healthScore >= 70 ? 'Atenção' : 'Crítico' }
+    health:{
+      score:healthScore,
+      status:healthScore >= 90 ? 'OK' : healthScore >= 70 ? 'Atenção' : 'Crítico',
+      formula:'100% - 15 pontos por alerta crítico.',
+      basis:healthBasis
+    }
   });
 });
 app.get('/api/home/overview', requireLogin, async (req, res) => {
@@ -650,16 +663,35 @@ app.get('/api/home/overview', requireLogin, async (req, res) => {
   ]);
 
   const attention = [];
-  if (qaFailed) attention.push({ severity:'critical', title:`${qaFailed} teste(s) exigem ação`, detail:'Falhas, bloqueios ou retestes aguardam tratamento.', url:'/qa_center/runs' });
-  if (defectsOpen) attention.push({ severity:'high', title:`${defectsOpen} defeito(s) aberto(s)`, detail:'Revise prioridade, responsável e vínculo com a execução.', url:'/qa_center/defects' });
-  if (milestonesOverdue) attention.push({ severity:'high', title:`${milestonesOverdue} entrega(s) vencida(s)`, detail:'Milestones abertas passaram da data planejada.', url:'/qa_center/milestones' });
-  if (qaUntested) attention.push({ severity:'medium', title:`${qaUntested} teste(s) não executados`, detail:'Existem casos pendentes nas execuções abertas.', url:'/qa_center/runs' });
   if (plannerBacklog) attention.push({ severity:'medium', title:`${plannerBacklog} demanda(s) no backlog`, detail:'Itens aguardam priorização, sprint ou responsável.', url:'/trabalho' });
-  if (!attention.length) attention.push({ severity:'ok', title:'Operação sem alertas críticos', detail:'Os indicadores principais não apontam pendências urgentes.', url:'/dashboard' });
 
   const recent = [...recentQa, ...recentLogs]
     .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))
     .slice(0, 10);
+  const [
+    qaImportedTotal, qaImportedPassed, qaImportedRisks, qaImportedUntested,
+    glpiOpen, glpiSlaRisk, glpiUnassigned, glpiLastImport, priorityProjects
+  ] = await Promise.all([
+    db.scalar('main', 'SELECT COUNT(*) FROM qa_execucoes').catch(() => 0),
+    db.scalar('main', "SELECT COUNT(*) FROM qa_execucoes WHERE lower(trim(coalesce(status,''))) IN ('passed','pass','aprovado','aprovada','ok')").catch(() => 0),
+    db.scalar('main', "SELECT COUNT(*) FROM qa_execucoes WHERE lower(trim(coalesce(status,''))) IN ('failed','blocked','retest','falhou','bloqueado','bloqueada')").catch(() => 0),
+    db.scalar('main', "SELECT COUNT(*) FROM qa_execucoes WHERE lower(trim(coalesce(status,''))) IN ('untested','not run','não executado','nao executado','novo')").catch(() => 0),
+    db.scalar('glpi', "SELECT COUNT(*) FROM tickets WHERE status_bucket<>'fechado'").catch(() => 0),
+    db.scalar('glpi', "SELECT COUNT(*) FROM tickets WHERE status_bucket<>'fechado' AND coalesce(is_sla_risk,0)=1").catch(() => 0),
+    db.scalar('glpi', "SELECT COUNT(*) FROM tickets WHERE status_bucket<>'fechado' AND coalesce(is_unassigned,0)=1").catch(() => 0),
+    db.get('glpi', 'SELECT max(imported_at) AS imported_at FROM tickets').catch(() => null),
+    db.all('main', `SELECT id,Projeto_Demanda AS name,Status AS status,Etapa AS stage,
+        Gestor_de_Projetos AS manager,Criticidade_Demanda AS criticality,
+        coalesce(perc_Realizado,0) AS progress
+      FROM planner_portfolio
+      WHERE lower(trim(coalesce(Status,''))) NOT IN ('concluído','concluido','cancelado','congelado')
+      ORDER BY coalesce(Pontuação,0) DESC,id DESC LIMIT 8`).catch(() => [])
+  ]);
+  const qaImportedExecuted = Math.max(0, Number(qaImportedTotal) - Number(qaImportedUntested));
+  const qaImportedQuality = qaImportedExecuted ? Math.round((Number(qaImportedPassed) / qaImportedExecuted) * 100) : 0;
+  const qaImportedExecution = qaImportedTotal ? Math.round((qaImportedExecuted / Number(qaImportedTotal)) * 100) : 0;
+  if (glpiSlaRisk) attention.unshift({ severity:'high', title:`${glpiSlaRisk} chamado(s) em risco de SLA`, detail:'Priorize os chamados abertos próximos ou acima do prazo.', url:'/dashboard#glpi' });
+  if (!attention.length) attention.push({ severity:'ok', title:'Operação sem alertas críticos', detail:'Os indicadores principais não apontam pendências urgentes.', url:'/dashboard' });
   const readinessChecks = [
     { label:'Projetos de QA', ok:qaProjects > 0 },
     { label:'Biblioteca de casos', ok:qaCases > 0 },
@@ -675,6 +707,11 @@ app.get('/api/home/overview', requireLogin, async (req, res) => {
     greeting:{ name:req.user.name || req.user.username, role:req.user.role },
     modules,
     stats:{ plannerTotal, plannerBacklog, portfolioTotal, portfolioActive, qaProjects, qaCases, qaRunsOpen, qaUntested, qaFailed, defectsOpen, milestonesOverdue, activeUsers },
+    operation:{
+      portfolio:{ total:portfolioTotal, active:portfolioActive, priority:priorityProjects },
+      qa:{ total:qaImportedTotal, passed:qaImportedPassed, risks:qaImportedRisks, untested:qaImportedUntested, execution:qaImportedExecution, quality:qaImportedQuality },
+      glpi:{ open:glpiOpen, slaRisk:glpiSlaRisk, unassigned:glpiUnassigned, lastImport:glpiLastImport && glpiLastImport.imported_at || '' }
+    },
     attention,
     recent,
     readiness:{ score:readiness, checks:readinessChecks }
@@ -867,13 +904,15 @@ app.get('/api/v20/dashboard/access', requireLogin, async (req,res)=>{
 app.get('/api/v19/dashboard/access', requireLogin, async (req,res)=>res.redirect(307,'/api/v20/dashboard/access'));
 
 app.get('/api/v19/dashboard/qa', requirePermission('dashboard_qa'), async (req,res)=>{
-  const qaRows = await db.all('main','SELECT * FROM qa_execucoes');
+  const allQaRows = await db.all('main','SELECT * FROM qa_execucoes');
+  const selectedProject = String(req.query.projeto || '').trim();
+  const qaRows = selectedProject ? allQaRows.filter(r => H.normalizeText(projectOf(r)) === H.normalizeText(selectedProject)) : allQaRows;
   const cases = await db.scalar('main','SELECT COUNT(*) FROM qa_cases').catch(()=>0);
   const runs = await db.scalar('main','SELECT COUNT(*) FROM qa_runs').catch(()=>0);
   const issues = await db.all('main','SELECT * FROM qa_issues WHERE coalesce(status,\'\') NOT IN (\'Fechado\',\'Concluído\',\'Concluido\')').catch(()=>[]);
   const status_counts = {};
   for (const r of qaRows) status_counts[H.qaStatusKey(r.status)] = (status_counts[H.qaStatusKey(r.status)]||0)+1;
-  const total = qaRows.length + cases;
+  const total = qaRows.length;
   const pass = status_counts.pass || 0;
   const fail = status_counts.fail || 0;
   const blocked = status_counts.blocked || 0;
@@ -883,8 +922,26 @@ app.get('/api/v19/dashboard/qa', requirePermission('dashboard_qa'), async (req,r
   for (const r of qaRows) { const mod = H.cleanName(r.modulo || r.section, ''); if(!mod){semModulo++; continue;} const o=moduleMap.get(mod)||{modulo:mod,total:0,pass:0}; o.total++; if(H.qaStatusKey(r.status)==='pass') o.pass++; moduleMap.set(mod,o); }
   const module_progress = Array.from(moduleMap.values()).sort((a,b)=>b.total-a.total).slice(0,20);
   const critical = qaRows.filter(r => ['fail','blocked','retest'].includes(H.qaStatusKey(r.status))).slice(0,30).map(r=>({titulo:r.titulo, status:r.status, projeto:r.projeto_nome||r.projeto, modulo:r.modulo||r.section}));
+  const projectMap = new Map();
+  for (const row of allQaRows) {
+    const name=H.cleanName(projectOf(row),'Sem projeto');
+    const item=projectMap.get(name)||{projeto:name,total:0,executed:0,pass:0,risks:0};
+    const bucket=H.qaStatusKey(row.status);
+    item.total++;
+    if(bucket!=='untested') item.executed++;
+    if(bucket==='pass') item.pass++;
+    if(['fail','blocked','retest'].includes(bucket)) item.risks++;
+    projectMap.set(name,item);
+  }
+  const project_summary=Array.from(projectMap.values()).map(item=>Object.assign(item,{
+    execution:H.pct(item.executed,item.total),
+    quality:H.pct(item.pass,Math.max(1,item.executed))
+  })).sort((a,b)=>b.total-a.total);
   res.json({
     ok:true,
+    selected_project:selectedProject,
+    available_projects:project_summary.map(item=>item.projeto),
+    project_summary,
     cards:{ qa_total: total, execution:H.pct(executed, Math.max(total, qaRows.length)), quality:H.pct(pass, Math.max(1, executed || total)), risk_total: fail+blocked+retest, issues_open: issues.length, qacenter_cases: cases, qacenter_runs: runs },
     status_counts,
     module_progress,
@@ -906,58 +963,160 @@ function mapPortfolioRow(r){
 app.get('/api/v19/dashboard/projetos', requirePermission('dashboard_projetos'), async (req,res)=>{
   const rowsRaw = await db.all('main','SELECT * FROM planner_portfolio ORDER BY id DESC');
   const rows = rowsRaw.map(mapPortfolioRow);
-  const active = rows.filter(r => !['concluído','concluido','cancelado','congelado'].includes(H.normalizeText(r.status_texto)) && !['Concluído'].includes(r.etapa));
+  const qaRows = await db.all('main','SELECT * FROM qa_execucoes').catch(()=>[]);
+  const qaMap = new Map();
+  for (const qa of qaRows) {
+    const name=H.cleanName(projectOf(qa),'');
+    if(!name) continue;
+    const key=H.normalizeText(name);
+    const item=qaMap.get(key)||{projeto:name,total:0,executed:0,pass:0,risks:0};
+    const bucket=H.qaStatusKey(qa.status);
+    item.total++;
+    if(bucket!=='untested') item.executed++;
+    if(bucket==='pass') item.pass++;
+    if(['fail','blocked','retest'].includes(bucket)) item.risks++;
+    qaMap.set(key,item);
+  }
+  function qaForProject(name) {
+    const key=H.normalizeText(name);
+    let item=qaMap.get(key);
+    if(!item && key.length>=6) {
+      const matches=Array.from(qaMap.entries()).filter(([qaKey])=>qaKey.includes(key)||key.includes(qaKey));
+      if(matches.length===1) item=matches[0][1];
+    }
+    return item ? Object.assign({},item,{execution:H.pct(item.executed,item.total),quality:H.pct(item.pass,Math.max(1,item.executed))}) : null;
+  }
+  for (const row of rows) row.qa=qaForProject(row.nome);
+  const active = rows.filter(r => !['concluido','cancelado','congelado'].includes(H.normalizeText(r.status_texto)) && H.normalizeText(r.etapa)!=='concluido');
   const atrasados = rows.filter(r => H.isPast(r.data_final) && !H.normalizeText(r.status_texto).includes('concl'));
   const sem = rows.filter(r => !r.responsavel);
   const status_counts = H.groupCount(rows, r => r.status_texto || r.etapa, 'status');
   const responsaveis = H.groupCount(rows, r => r.responsavel || 'Sem responsável', 'nome');
   const tree = status_counts.map(st => ({ status: st.status, total: st.total, responsaveis: responsaveis.map(o => ({ responsavel:o.nome, total:o.total, projetos: rows.filter(r => (r.status_texto||r.etapa||'Sem valor')===st.status && (r.responsavel||'Sem responsável')===o.nome).slice(0,20) })).filter(o=>o.projetos.length) }));
-  res.json({ ok:true, cards:{ total:rows.length, ativos:active.length, atrasados:atrasados.length, sem_responsavel:sem.length, responsaveis:responsaveis.filter(x=>x.nome!=='Sem responsável').length }, status_counts, responsaveis, tree });
+  const qaProjects=rows.filter(r=>r.qa);
+  const qaRiskProjects=qaProjects.filter(r=>r.qa.risks>0);
+  const testingWithoutQa=active.filter(r=>H.normalizeText(r.etapa).includes('test')&&!r.qa);
+  res.json({ ok:true, cards:{ total:rows.length, ativos:active.length, atrasados:atrasados.length, sem_responsavel:sem.length, responsaveis:responsaveis.filter(x=>x.nome!=='Sem responsável').length, qa_projects:qaProjects.length, qa_risk_projects:qaRiskProjects.length, testing_without_qa:testingWithoutQa.length }, status_counts, responsaveis, tree, projects:rows, qa_alerts:{risk_projects:qaRiskProjects.slice(0,20),testing_without_qa:testingWithoutQa.slice(0,20)} });
 });
 
 function dateFieldExpr(field){ return `date(substr(${field},7,4)||'-'||substr(${field},4,2)||'-'||substr(${field},1,2))`; }
 function ticketIsOpenWhere(alias='') { const p = alias ? alias + '.' : ''; return `coalesce(${p}status_bucket,'') NOT IN ('fechado','resolvido','finalizado') AND lower(coalesce(${p}status,'')) NOT LIKE '%fech%' AND lower(coalesce(${p}status,'')) NOT LIKE '%soluc%'`; }
-async function glpiData(days='today') {
+function isoWeekInfo(date) {
+  const local = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const day = local.getDay() || 7;
+  local.setDate(local.getDate() + 4 - day);
+  const year = local.getFullYear();
+  const yearStart = new Date(year, 0, 1);
+  const number = Math.ceil((((local - yearStart) / 86400000) + 1) / 7);
+  const start = new Date(local); start.setDate(local.getDate() - 3); start.setHours(0,0,0,0);
+  const end = new Date(start); end.setDate(start.getDate() + 6); end.setHours(23,59,59,999);
+  return { value:`${year}-W${String(number).padStart(2,'0')}`, year, number, start, end };
+}
+function parseIsoWeek(value) {
+  const match = String(value || '').match(/^(\d{4})-W(\d{2})$/);
+  if (!match) return null;
+  const year = Number(match[1]), number = Number(match[2]);
+  const jan4 = new Date(year, 0, 4);
+  const day = jan4.getDay() || 7;
+  const start = new Date(jan4); start.setDate(jan4.getDate() - day + 1 + ((number - 1) * 7)); start.setHours(0,0,0,0);
+  const end = new Date(start); end.setDate(start.getDate() + 6); end.setHours(23,59,59,999);
+  return { value, year, number, start, end };
+}
+function brDate(date) {
+  return new Intl.DateTimeFormat('pt-BR').format(date);
+}
+function glpiScore(value) {
+  const n = Number(value);
+  return Math.max(0, Math.min(100, Number.isFinite(n) ? Math.round(n) : 0));
+}
+function glpiIcsStatus(score, hasData=true) {
+  if (!hasData) return { label:'Sem base', status:'sem_base', className:'muted' };
+  if (score >= 90) return { label:'Excelente', status:'excelente', className:'ok' };
+  if (score >= 80) return { label:'Atenção', status:'atencao', className:'warn' };
+  return { label:'Crítico', status:'critico', className:'danger' };
+}
+async function glpiData(days='today', week='') {
   const all = await db.all('glpi','SELECT * FROM tickets ORDER BY imported_at DESC, opened_at DESC LIMIT 10000').catch(()=>[]);
   const latest = await db.get('glpi','SELECT * FROM snapshots ORDER BY id DESC LIMIT 1').catch(()=>null);
   let filtered = all;
   const now = new Date();
-  if (days && days !== 'all') {
+  const selectedWeek = parseIsoWeek(week);
+  let periodDays = 1;
+  if (selectedWeek) {
+    filtered = all.filter(t => {
+      const d = H.toDate(t.opened_at || t.opening_date || t.imported_at);
+      return d && d >= selectedWeek.start && d <= selectedWeek.end;
+    });
+    periodDays = 7;
+  } else if (days && days !== 'all') {
     const n = days === 'today' ? 1 : Number(days || 7);
     const start = H.addDays(now, -(n-1)); start.setHours(0,0,0,0);
     filtered = all.filter(t => { const d = H.toDate(t.opened_at || t.opening_date || t.imported_at); return d && d >= start; });
+    periodDays = n;
+  } else {
+    const dates = all.map(t => H.toDate(t.opened_at || t.opening_date)).filter(Boolean);
+    if (dates.length) periodDays = Math.max(1, Math.round((Math.max(...dates)-Math.min(...dates))/86400000)+1);
   }
   const open = all.filter(t => ticketOpen(t));
   const filteredOpen = filtered.filter(t => ticketOpen(t));
   const closed = filtered.filter(t => !ticketOpen(t));
   const by = (arr, fn, label) => H.groupCount(arr, fn, label);
   const totalAtual = open.length;
-  const slaVenc = open.filter(t => H.normalizeText(t.sla_state).includes('venc') || Number(t.is_overdue)===1).length;
-  const slaRisk = open.filter(t => H.normalizeText(t.sla_state).includes('risco') || Number(t.is_sla_risk)===1).length;
-  const semTec = open.filter(t => !t.technician || H.normalizeText(t.technician).includes('sem')).length;
-  const critical = open.filter(t => Number(t.is_overdue)||Number(t.is_sla_risk)||!t.technician||H.normalizeText(t.priority).includes('alta')).slice(0,30);
+  const currentSlaVenc = open.filter(t => H.normalizeText(t.sla_state).includes('venc') || Number(t.is_overdue)===1).length;
+  const currentSlaRisk = open.filter(t => H.normalizeText(t.sla_state).includes('risco') || Number(t.is_sla_risk)===1).length;
+  const currentSemTec = open.filter(t => !t.technician || H.normalizeText(t.technician).includes('sem')).length;
+  const currentNovos = open.filter(t=>H.statusBucket(t.status_bucket||t.status)==='novo').length;
+  const currentPendentes = open.filter(t=>H.statusBucket(t.status_bucket||t.status)==='pendente').length;
+  const slaVenc = filteredOpen.filter(t => H.normalizeText(t.sla_state).includes('venc') || Number(t.is_overdue)===1).length;
+  const slaRisk = filteredOpen.filter(t => H.normalizeText(t.sla_state).includes('risco') || Number(t.is_sla_risk)===1).length;
+  const semTec = filteredOpen.filter(t => !t.technician || H.normalizeText(t.technician).includes('sem')).length;
+  const critical = filteredOpen.filter(t => Number(t.is_overdue)||Number(t.is_sla_risk)||!t.technician||H.normalizeText(t.priority).includes('alta')).slice(0,30);
   const monthlyMap = new Map();
   for (const t of filtered) {
-    const d = H.toDate(t.opened_at || t.opening_date || t.imported_at); const k = d ? d.toISOString().slice(0,7) : 'Sem mês';
+    const d = H.toDate(t.opened_at || t.opening_date || t.imported_at); const k = d ? `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}` : 'Sem mês';
     const o = monthlyMap.get(k) || { month:k, opened:0, closed:0 }; o.opened++; if(!ticketOpen(t)) o.closed++; monthlyMap.set(k,o);
   }
+  const weeklyMap = new Map();
+  for (const t of all) {
+    const d = H.toDate(t.opened_at || t.opening_date || t.imported_at);
+    if (!d) continue;
+    const info = isoWeekInfo(d);
+    const item = weeklyMap.get(info.value) || { week:info.value, week_number:info.number, year:info.year, start:brDate(info.start), end:brDate(info.end), opened:0, closed:0, open_now:0 };
+    item.opened++;
+    if (ticketOpen(t)) item.open_now++; else item.closed++;
+    weeklyMap.set(info.value,item);
+  }
+  const weeklyFlow = Array.from(weeklyMap.values()).sort((a,b)=>a.week.localeCompare(b.week));
+  const hasIcsData = all.length > 0;
+  const closureScore = filtered.length ? glpiScore(H.pct(closed.length, filtered.length)) : (totalAtual ? 70 : 100);
+  const currentBase = Math.max(1, totalAtual);
+  const slaPenalty = (H.pct(currentSlaVenc, currentBase) * 1.25) + (H.pct(currentSlaRisk, currentBase) * 0.65);
+  const slaScore = totalAtual ? glpiScore(100 - slaPenalty) : 100;
+  const assignedScore = totalAtual ? glpiScore(100 - H.pct(currentSemTec, currentBase)) : 100;
+  const stabilityPenalty = totalAtual ? H.pct(currentNovos + currentPendentes, currentBase) * 0.65 : 0;
+  const stabilityScore = totalAtual ? glpiScore(100 - stabilityPenalty) : 100;
+  const icsScore = hasIcsData ? glpiScore((closureScore * 0.35) + (slaScore * 0.30) + (assignedScore * 0.20) + (stabilityScore * 0.15)) : 0;
+  const icsState = glpiIcsStatus(icsScore, hasIcsData);
   return {
     ok:true,
-    criterio: days==='today' ? 'Hoje/última carga' : (days==='all' ? 'Todos os registros importados' : `Últimos ${days} dias`),
-    cards:{ total_atual_glpi:totalAtual, total_carteira_aberta:totalAtual, total_periodo:filtered.length, abertos:filteredOpen.length, finalizados:closed.length, media_finalizados_dia: days==='all'?closed.length: Math.round((closed.length/Math.max(1, Number(days==='today'?1:days||7)))*10)/10, dias_base_media:days==='today'?1:Number(days||7), taxa_resolucao:H.pct(closed.length, filtered.length), sem_tecnico:semTec, sla_vencido:slaVenc, sla_risco:slaRisk, em_atendimento_abertos:open.filter(t=>H.statusBucket(t.status)==='andamento').length, novos_abertos:open.filter(t=>H.statusBucket(t.status)==='novo').length, pendentes_abertos:open.filter(t=>H.statusBucket(t.status)==='pendente').length },
-    status_current_open: by(open, t=>H.statusBucket(t.status_bucket||t.status), 'status_bucket'),
+    criterio: selectedWeek ? `Semana ${selectedWeek.number}/${selectedWeek.year}: ${brDate(selectedWeek.start)} a ${brDate(selectedWeek.end)}` : (days==='today' ? `Abertos em ${brDate(now)}` : (days==='all' ? 'Todo o período da última importação' : `Últimos ${days} dias`)),
+    selected_week:selectedWeek?.value || '',
+    cards:{ total_atual_glpi:totalAtual, total_carteira_aberta:totalAtual, total_periodo:filtered.length, abertos:filteredOpen.length, finalizados:closed.length, media_finalizados_dia:Math.round((closed.length/Math.max(1,periodDays))*10)/10, dias_base_media:periodDays, taxa_resolucao:H.pct(closed.length, filtered.length), sem_tecnico:semTec, sla_vencido:slaVenc, sla_risco:slaRisk, em_atendimento_abertos:filteredOpen.filter(t=>H.statusBucket(t.status)==='andamento').length, novos_abertos:filteredOpen.filter(t=>H.statusBucket(t.status)==='novo').length, pendentes_abertos:filteredOpen.filter(t=>H.statusBucket(t.status)==='pendente').length, current_sla_vencido:currentSlaVenc, current_sla_risco:currentSlaRisk, current_sem_tecnico:currentSemTec, current_novos:currentNovos, current_pendentes:currentPendentes, ics:{ score:icsScore, label:icsState.label, status:icsState.status, class_name:icsState.className, formula:'35% fechamento do período + 30% SLA da carteira atual + 20% chamados atribuídos + 15% estabilidade da fila', components:{ fechamento:closureScore, sla:slaScore, atribuicao:assignedScore, estabilidade:stabilityScore }, weights:{ fechamento:35, sla:30, atribuicao:20, estabilidade:15 }, basis:{ periodo_total:filtered.length, periodo_finalizados:closed.length, carteira_aberta:totalAtual, carteira_sla_vencido:currentSlaVenc, carteira_sla_risco:currentSlaRisk, carteira_sem_tecnico:currentSemTec, carteira_novos:currentNovos, carteira_pendentes:currentPendentes } } },
+    status_current_open: by(filteredOpen, t=>H.statusBucket(t.status_bucket||t.status), 'status_bucket'),
     modules_open: by(filteredOpen, t=>t.module_name||t.system_name||t.category_short||'Outros', 'module_name'),
     top_open_technicians: by(filteredOpen, t=>H.cleanName(t.technician,'Sem técnico'), 'technician_clean'),
     top_closed_technicians: by(closed, t=>H.cleanName(t.technician,'Sem técnico'), 'technician_clean'),
     top_requesters: by(filtered, t=>H.cleanName(t.requester,'Sem requerente'), 'requester'),
     monthly_flow: Array.from(monthlyMap.values()).sort((a,b)=>String(a.month).localeCompare(String(b.month))),
+    weekly_flow: weeklyFlow,
+    available_weeks: weeklyFlow.slice().reverse(),
     critical_current: critical,
     snapshots: latest ? [latest] : [],
     recent: filtered.slice(0,150)
   };
 }
 function ticketOpen(t) { return !['fechado','resolvido','finalizado'].includes(H.statusBucket(t.status_bucket||t.status)); }
-app.get('/api/v19/dashboard/glpi', requirePermission('dashboard_glpi'), async (req,res)=>res.json(await glpiData(req.query.days || 'today')));
+app.get('/api/v19/dashboard/glpi', requirePermission('dashboard_glpi'), async (req,res)=>res.json(await glpiData(req.query.days || 'today', req.query.week || '')));
 
 async function readGlpiConfig(){
   const p=path.join(db.DATA_DIR,'glpi_config.json');
@@ -978,34 +1137,48 @@ app.post('/api/v20/glpi/sync', requirePermission('glpi_config'), async (req,res)
   const c=await writeGlpiConfig({ last_sync_at:H.now(), last_sync_status:'manual_csv_required' });
   res.json({ok:true, config:c, result:{message:'Configuração salva. No backend Node atual, use Importar CSV/XLSX para alimentar o GLPI mantendo o mesmo banco.'}});
 });
-function normalizeImportedTicket(row, idx) {
+function normalizeImportedDate(value) {
+  const text = String(value || '').trim();
+  const match = text.match(/^(\d{2})-(\d{2})-(\d{4})(.*)$/);
+  return match ? `${match[1]}/${match[2]}/${match[3]}${match[4]}` : text;
+}
+function normalizeImportedTicket(row, idx, importStamp=H.now()) {
   const keys=Object.keys(row); const get=(names)=>{ for(const n of names){ const k=keys.find(x=>H.normalizeText(x)===H.normalizeText(n)); if(k) return row[k]; } return ''; };
   const id=String(get(['ID','Chamado','ticket_id','Número']) || idx+1);
   const title=String(get(['Título','Titulo','title','Descrição']) || 'Chamado importado');
   const status=get(['Status','Situação','status_bucket']) || 'Novo';
-  const opened=get(['Data de abertura','Abertura','opened_at','opening_date','Criado em']) || H.now();
-  const tech=get(['Técnico','Tecnico','Atribuído para','technician']) || '';
-  const req=get(['Requerente','Solicitante','requester']) || '';
+  const opened=normalizeImportedDate(get(['Data de abertura','Abertura','opened_at','opening_date','Criado em']) || H.now());
+  const tech=get(['Técnico','Tecnico','Atribuído para','Atribuído - Técnico','technician']) || '';
+  const req=get(['Requerente','Solicitante','Requerente - Requerente','requester']) || '';
   const module=get(['Módulo','Modulo','Categoria','module_name','Sistema']) || '';
-  return { ticket_id:id, title, title_short:title.slice(0,120), status, status_bucket:H.statusBucket(status), opened_at:opened, opening_date:opened, updated_at:get(['Última atualização','last_update'])||'', technician:tech, requester:req, priority:get(['Prioridade','priority'])||'', category:get(['Categoria','category'])||'', module_name:module, system_name:get(['Sistema','system_name'])||module, sla_state:get(['SLA','sla_state'])||'', sla_progress:Number(get(['Progresso SLA','sla_progress'])||0), imported_at:H.now(), snapshot_source:'node_import' };
+  return { ticket_id:id, title, title_short:title.slice(0,120), status, status_bucket:H.statusBucket(status), opened_at:opened, opening_date:opened, updated_at:get(['Última atualização','last_update'])||'', technician:tech, requester:req, priority:get(['Prioridade','priority'])||'', category:get(['Categoria','category'])||'', module_name:module, system_name:get(['Sistema','system_name'])||module, sla_state:get(['SLA','sla_state'])||'', sla_progress:Number(get(['Progresso SLA','sla_progress'])||0), imported_at:importStamp, snapshot_source:'node_import' };
 }
-app.post('/api/v19/glpi/import', requirePermission('glpi_config'), upload.single('file'), async (req,res)=>{
-  if(!req.file) return res.status(400).json({error:'Envie um arquivo CSV ou XLSX'});
+app.post('/api/v19/glpi/import', requirePermission('glpi_config'), upload.fields([{name:'file',maxCount:1},{name:'arquivo',maxCount:1}]), async (req,res)=>{
+  const file=req.files?.file?.[0] || req.files?.arquivo?.[0];
+  if(!file) return res.status(400).json({error:'Envie um arquivo CSV ou XLSX'});
   let rows=[];
-  const name=req.file.originalname.toLowerCase();
+  const name=file.originalname.toLowerCase();
   if (name.endsWith('.csv')) {
-    const text=req.file.buffer.toString('utf8');
-    const wb=XLSX.read(text,{type:'string', raw:false}); rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
+    const text=file.buffer.toString('utf8').replace(/^\uFEFF/,'');
+    const wb=XLSX.read(text,{type:'string', raw:true}); rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:'',raw:true});
   } else {
-    const wb=XLSX.read(req.file.buffer,{type:'buffer', cellDates:false}); rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
+    const wb=XLSX.read(file.buffer,{type:'buffer', cellDates:false}); rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
   }
+  if (!rows.length) return res.status(400).json({error:'O arquivo não possui chamados para importar'});
   const imported=[];
+  const importStamp=H.now();
   for (let i=0;i<rows.length;i++) {
-    const t=normalizeImportedTicket(rows[i],i); imported.push(t);
-    await db.run('glpi', `INSERT OR REPLACE INTO tickets(ticket_id,title,title_short,status,status_bucket,opened_at,opening_date,updated_at,technician,requester,priority,category,module_name,system_name,sla_state,sla_progress,imported_at,snapshot_source) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, [t.ticket_id,t.title,t.title_short,t.status,t.status_bucket,t.opened_at,t.opening_date,t.updated_at,t.technician,t.requester,t.priority,t.category,t.module_name,t.system_name,t.sla_state,t.sla_progress,t.imported_at,t.snapshot_source]);
+    imported.push(normalizeImportedTicket(rows[i],i,importStamp));
   }
-  await db.run('glpi','INSERT INTO snapshots(source_name,row_count,imported_at) VALUES(?,?,?)',[req.file.originalname, imported.length, H.now()]).catch(()=>{});
-  ok(res,{imported:imported.length, mode:'SQLite mantido'});
+  await db.transaction('glpi', async tx => {
+    await tx.run('DELETE FROM tickets');
+    for (const t of imported) {
+      await tx.run(`INSERT INTO tickets(ticket_id,title,title_short,status,status_bucket,opened_at,opening_date,updated_at,technician,requester,priority,category,module_name,system_name,sla_state,sla_progress,imported_at,snapshot_source) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, [t.ticket_id,t.title,t.title_short,t.status,t.status_bucket,t.opened_at,t.opening_date,t.updated_at,t.technician,t.requester,t.priority,t.category,t.module_name,t.system_name,t.sla_state,t.sla_progress,t.imported_at,t.snapshot_source]);
+    }
+    await tx.run('INSERT INTO snapshots(source_name,row_count,imported_at) VALUES(?,?,?)',[file.originalname, imported.length, importStamp]);
+    await tx.run('DELETE FROM snapshots WHERE id NOT IN (SELECT id FROM snapshots ORDER BY id DESC LIMIT 50)');
+  });
+  ok(res,{imported:imported.length, open:imported.filter(ticketOpen).length, mode:'Base atual substituída'});
 });
 
 // Planner simples
@@ -2662,7 +2835,69 @@ async function projectCatalogPayload(){ const projects=await allProjectCatalog()
 app.post('/api/qa/reset', requirePermission('pipeline'), async (req,res)=>{ await db.run('main','DELETE FROM qa_execucoes'); ok(res); });
 app.get('/api/qa/indicadores', requirePermission('pipeline'), async (req,res)=>res.json(await qaRowsWithBucket()));
 app.get('/api/qa/overview', requirePermission('pipeline'), async (req,res)=>res.json(qaOverviewFromRows(await qaRowsWithBucket(), req.query)));
-app.post('/api/qa/importar', requirePermission('pipeline'), upload.fields([{name:'file',maxCount:1},{name:'arquivo',maxCount:1}]), async (req,res)=>{ const file=(req.files&&((req.files.file||[])[0]||(req.files.arquivo||[])[0]))||null; if(!file) return res.status(400).json({error:'Envie uma planilha'}); const wb=XLSX.read(file.buffer,{type:'buffer'}); const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''}); let c=0; for(const r of rows){ await db.insert('main','qa_execucoes',{id_ct:r.ID||r.id_ct||r.Caso||r['ID CT']||'',titulo:r.Título||r.Titulo||r.titulo||r.Title||'',projeto:r.Projeto||r.projeto||req.body.projeto_nome||'',projeto_id:req.body.projeto_id||'',projeto_nome:r.Projeto||r.projeto_nome||req.body.projeto_nome||'',executor:r.Executor||r.executor||req.user.username,status:r.Status||r.status||'Não iniciado',data_exec:H.now(),data_execucao:r.Data||r.data_execucao||H.now(),modulo:r.Módulo||r.Modulo||r.modulo||r.Section||''}).catch(()=>{}); c++; } ok(res,{imported:c}); });
+function qaImportValue(row, aliases) {
+  const keys=Object.keys(row||{});
+  for (const alias of aliases) {
+    const key=keys.find(item=>H.normalizeText(item)===H.normalizeText(alias));
+    if(key!==undefined && row[key]!==null && row[key]!==undefined) return String(row[key]).trim();
+  }
+  return '';
+}
+async function ensureQaImportHistory() {
+  await db.run('main',`CREATE TABLE IF NOT EXISTS qa_imports (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    source_name TEXT,
+    projeto_nome TEXT,
+    imported_rows INTEGER DEFAULT 0,
+    skipped_rows INTEGER DEFAULT 0,
+    imported_by TEXT,
+    imported_at TEXT
+  )`).catch(()=>{});
+}
+app.post('/api/qa/importar', requirePermission('pipeline'), upload.fields([{name:'file',maxCount:1},{name:'arquivo',maxCount:1}]), async (req,res)=>{
+  const file=(req.files&&((req.files.file||[])[0]||(req.files.arquivo||[])[0]))||null;
+  if(!file) return res.status(400).json({error:'Envie um arquivo CSV ou XLSX'});
+  let workbook;
+  if(file.originalname.toLowerCase().endsWith('.csv')) {
+    const text=file.buffer.toString('utf8').replace(/^\uFEFF/,'');
+    workbook=XLSX.read(text,{type:'string',raw:true});
+  } else {
+    workbook=XLSX.read(file.buffer,{type:'buffer',cellDates:false});
+  }
+  const sourceRows=XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]],{defval:'',raw:true});
+  const selectedProject=String(req.body.projeto_nome||'').trim();
+  const importStamp=H.now();
+  const normalized=[]; let skipped=0;
+  for(const row of sourceRows) {
+    const id=qaImportValue(row,['ID','ID CT','Test Case ID','Case ID','Caso','Test ID']);
+    const title=qaImportValue(row,['Título','Titulo','Title','Test Case','Test Case Title','Caso de teste']);
+    if(!id&&!title){skipped++;continue;}
+    const project=selectedProject||qaImportValue(row,['Projeto','Project','Project Name','Suite Project'])||'Sem Projeto';
+    normalized.push({
+      id_ct:id,
+      titulo:title||`Caso ${id}`,
+      projeto:project,
+      projeto_id:String(req.body.projeto_id||''),
+      projeto_nome:project,
+      executor:qaImportValue(row,['Executor','Assigned To','AssignedTo','Tested By','Executed By','Responsável','Responsavel']),
+      status:qaImportValue(row,['Status','Resultado','Result'])||'Untested',
+      data_exec:importStamp,
+      data_execucao:qaImportValue(row,['Data','Executed On','Tested On','Execution Date','Data de execução','Data de execucao'])||importStamp,
+      section:qaImportValue(row,['Section','Section Hierarchy','Suite','Test Suite']),
+      modulo:qaImportValue(row,['Módulo','Modulo','Module','Section','Section Hierarchy','Suite','Test Suite'])
+    });
+  }
+  if(!normalized.length) return res.status(400).json({error:'Nenhum caso válido encontrado. Verifique as colunas ID/Title do arquivo.'});
+  const projects=[...new Set(normalized.map(row=>row.projeto_nome).filter(Boolean))];
+  await ensureQaImportHistory();
+  await db.transaction('main',async tx=>{
+    for(const project of projects) await tx.run('DELETE FROM qa_execucoes WHERE lower(trim(coalesce(projeto_nome,projeto)))=lower(trim(?))',[project]);
+    for(const row of normalized) await tx.insert('qa_execucoes',row);
+    await tx.insert('qa_imports',{source_name:file.originalname,projeto_nome:projects.join(', '),imported_rows:normalized.length,skipped_rows:skipped,imported_by:req.user.username,imported_at:importStamp});
+  });
+  ok(res,{imported:normalized.length,inseridos:normalized.length,skipped,projects,mode:'Dados do projeto substituídos'});
+});
+app.get('/api/qa/imports', requirePermission('pipeline'), async (req,res)=>{ await ensureQaImportHistory(); rows(res,await db.all('main','SELECT * FROM qa_imports ORDER BY id DESC LIMIT 30')); });
 app.get('/api/projetos/catalogo', requireLogin, async (req,res)=>res.json(await projectCatalogPayload()));
 app.get('/api/projetos/rapido', requireLogin, async (req,res)=>res.json(await projectCatalogPayload()));
 app.post('/api/projetos/rapido', requireLogin, async (req,res)=>{ const nome=(req.body.nome||req.body.projeto||'').trim(); if(!nome) return res.status(400).json({ok:false,error:'Nome do projeto obrigatorio'}); const existing=await db.get('main','SELECT id FROM planner_portfolio WHERE Projeto_Demanda=?',[nome]).catch(()=>null); if(existing) return ok(res,{id:existing.id}); const r=await db.insert('main','planner_portfolio',{Projeto_Demanda:nome,Status:'Em andamento',Etapa:'Backlog'}).catch(()=>({lastID:''})); ok(res,{id:r.lastID}); });
@@ -2677,8 +2912,15 @@ app.get('/api/roi/exportar', requirePermission('roi'), async (req,res)=>{ const 
 // IA Center providers
 async function ensureIaConfigSchema() {
   const columns = await db.columns('ia','config').catch(()=>[]);
-  if (columns.length && !columns.some(column => column.name === 'credential_provider')) {
-    await db.run('ia','ALTER TABLE config ADD COLUMN credential_provider TEXT').catch(()=>{});
+  for (const [column, definition] of [
+    ['credential_provider','TEXT'],
+    ['openrouter_key','TEXT'],
+    ['gemini_key','TEXT'],
+    ['groq_key','TEXT']
+  ]) {
+    if (columns.length && !columns.some(item => item.name === column)) {
+      await db.run('ia',`ALTER TABLE config ADD COLUMN ${column} ${definition}`).catch(()=>{});
+    }
   }
 }
 async function readIaConfig(overrides={}) {
@@ -2686,10 +2928,10 @@ async function readIaConfig(overrides={}) {
   const saved = await db.get('ia','SELECT * FROM config ORDER BY id LIMIT 1').catch(()=>({}));
   const config = Object.assign({
     provider:'auto',
-    model:'openai-fast',
+    model:'openai',
     temp:0.35,
     max_tokens:2000,
-    system_prompt:'Voce e um assistente especialista em QA, testes funcionais, bugs, evidencias e relatorios. Responda em portugues do Brasil.'
+    system_prompt:'Voce e a assistente da Central QA/Sistemas de Manufatura. Entenda todos os modulos da plataforma: Inicio, Trabalho, Dashboard QA, Dashboard Projetos, Dashboard GLPI, Planner, Pipeline, QA Center, Base de Conhecimento, Relatorios, ROI, Alocacao, Usuarios, Logs e Configuracoes. Use os dados fornecidos no contexto, consulte mentalmente os manuais retornados na Base de Conhecimento, nao invente numeros e responda em portugues do Brasil com proximas acoes praticas.'
   }, saved || {}, overrides || {});
   const configured = iaProviderKey(config);
   const meta = IA_PROVIDER_CATALOG.find(item => item.key === configured);
@@ -2700,20 +2942,25 @@ async function readIaConfig(overrides={}) {
     if (saved && saved.id) await db.updateById('ia','config',saved.id,healed).catch(()=>{});
     Object.assign(config, healed);
   }
+  if (!Object.keys(overrides || {}).length && iaProviderKey(config) === 'pollinations' && /gen\.pollinations\.ai/i.test(String(config.api_base || config.endpoint || '')) && !iaApiKey(config, 'pollinations')) {
+    const healed = { api_base:'', endpoint:'', model:'openai' };
+    if (saved && saved.id) await db.updateById('ia','config',saved.id,healed).catch(()=>{});
+    Object.assign(config, healed);
+  }
   return config;
 }
 const IA_PROVIDER_CATALOG = [
-  { key:'auto', label:'Auto', type:'roteador', default_model:'openai-fast', requires_key:false, note:'Prioriza opções online, usa integrações configuradas e mantém fallback interno.' },
-  { key:'pollinations', label:'Pollinations', type:'online sem chave', default_model:'openai-fast', default_base:'https://text.pollinations.ai', requires_key:false, note:'Opcao online sem chave configurada no app.' },
+  { key:'auto', label:'Grátis automático', type:'roteador', default_model:'free-router', requires_key:false, note:'Tenta Pollinations publico, IAs locais e mantém fallback interno.' },
+  { key:'pollinations', label:'Pollinations público', type:'online sem chave', default_model:'openai', default_base:'https://text.pollinations.ai', requires_key:false, note:'Endpoint publico sem token; pode ter limite/instabilidade e cair no assistente interno.' },
   { key:'ollama', label:'Ollama local', type:'local', default_model:'llama3.1', default_base:'http://127.0.0.1:11434', requires_key:false, note:'Roda na sua maquina quando o Ollama estiver instalado.' },
   { key:'lmstudio', label:'LM Studio local', type:'local', default_model:'local-model', default_base:'http://127.0.0.1:1234/v1', requires_key:false, note:'Usa endpoint local OpenAI-compatible.' },
   { key:'openai_compatible', label:'OpenAI-compatible', type:'custom', default_model:'local-model', default_base:'', requires_key:false, note:'Para qualquer endpoint /v1/chat/completions.' },
   { key:'openai', label:'OpenAI', type:'online com chave', default_model:'gpt-4o-mini', default_base:'https://api.openai.com/v1', requires_key:true, note:'Usa API key quando configurada.' },
-  { key:'openrouter', label:'OpenRouter', type:'online com chave', default_model:'openai/gpt-4o-mini', default_base:'https://openrouter.ai/api/v1', requires_key:true, note:'Roteador externo com chave.' },
-  { key:'groq', label:'Groq', type:'online com chave', default_model:'llama-3.1-8b-instant', default_base:'https://api.groq.com/openai/v1', requires_key:true, note:'OpenAI-compatible com chave.' },
+  { key:'openrouter', label:'OpenRouter Free', type:'gratuito com chave', default_model:'openrouter/free', default_base:'https://openrouter.ai/api/v1', requires_key:true, note:'Roteia automaticamente entre modelos gratuitos disponíveis.' },
+  { key:'groq', label:'Groq Free', type:'gratuito com chave', default_model:'llama-3.3-70b-versatile', default_base:'https://api.groq.com/openai/v1', requires_key:true, note:'Plano gratuito sujeito aos limites da conta.' },
   { key:'together', label:'Together', type:'online com chave', default_model:'meta-llama/Meta-Llama-3.1-8B-Instruct-Turbo', default_base:'https://api.together.xyz/v1', requires_key:true, note:'OpenAI-compatible com chave.' },
   { key:'deepinfra', label:'DeepInfra', type:'online com chave', default_model:'meta-llama/Meta-Llama-3.1-8B-Instruct', default_base:'https://api.deepinfra.com/v1/openai', requires_key:true, note:'OpenAI-compatible com chave.' },
-  { key:'gemini', label:'Gemini', type:'online com chave', default_model:'gemini-1.5-flash', default_base:'', requires_key:true, note:'Usa chave Google AI Studio.' },
+  { key:'gemini', label:'Gemini Free', type:'gratuito com chave', default_model:'gemini-2.5-flash-lite', default_base:'', requires_key:true, note:'Usa a cota gratuita do Google AI Studio.' },
   { key:'huggingface', label:'HuggingFace', type:'online com chave', default_model:'mistralai/Mistral-7B-Instruct-v0.3', default_base:'', requires_key:true, note:'Usa Inference API com token.' },
   { key:'local', label:'Local seguro', type:'fallback', default_model:'centralqa-local', default_base:'', requires_key:false, note:'Assistente interno de QA sem internet.' }
 ];
@@ -2738,9 +2985,14 @@ function iaApiKey(cfg, provider='') {
     gemini:process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY,
     huggingface:process.env.HUGGINGFACE_API_KEY || process.env.HF_TOKEN
   };
+  const savedByProvider = {
+    openrouter:cfg.openrouter_key,
+    gemini:cfg.gemini_key,
+    groq:cfg.groq_key
+  };
   const saved = String(cfg.api_key || cfg.chave_api || cfg.hf_key || '').trim();
   const canUseSaved = (configured === key && configured !== 'auto') || (configured === 'auto' && credentialProvider === key);
-  return String((canUseSaved ? saved : '') || envByProvider[key] || '').trim();
+  return String(savedByProvider[key] || (canUseSaved ? saved : '') || envByProvider[key] || '').trim();
 }
 function iaProviderState(provider) {
   return IA_PROVIDER_STATE.get(iaProviderKey({ provider })) || {};
@@ -2859,6 +3111,115 @@ function modelsUrlForOpenAiCompatible(base='') {
   if (clean.endsWith('/v1')) return `${clean}/models`;
   return `${clean}/v1/models`;
 }
+function iaListTop(rows, labelKey='nome', valueKey='total', limit=5) {
+  return (rows || []).slice(0, limit).map(item => `${item[labelKey] || item.name || item.status || item.modulo || 'Sem nome'} (${item[valueKey] ?? item.total ?? 0})`).join(', ') || 'sem dados';
+}
+function iaModuleMapSummary() {
+  return [
+    'Mapa dos modulos da plataforma:',
+    '- Inicio: resumo operacional e leitura rapida do que precisa de atencao.',
+    '- Trabalho/Demandas: kanban operacional, backlog, bloqueios, responsaveis e proximas acoes.',
+    '- Dashboard QA: indicadores de execucao, qualidade, falhas, bloqueios, reteste e progresso por modulo.',
+    '- Dashboard Projetos: portfolio, atrasos, responsaveis, etapas, projetos em teste sem QA e riscos cruzados.',
+    '- Dashboard GLPI: carteira atual aberta, chamados por periodo/semana, SLA, tecnico, categoria e recorrencia.',
+    '- Planner/Projetos: planejamento legado e portfolio de demandas.',
+    '- Automacao e Pipeline: importacao CSV/TestRail, indicadores de casos importados e saude da massa QA.',
+    '- Qualidade/QA Center: projetos, milestones, planos, suites, casos, runs, evidencias, bugs e relatorios.',
+    '- Base de Conhecimento: manuais, procedimentos, queries curadas e midias de suporte.',
+    '- Relatorios/ROI/Alocacao: memorial de testes, capacidade, custo/beneficio e distribuicao de trabalho.',
+    '- Configuracoes/Usuarios/Logs: acessos, permissoes, auditoria e diagnostico de ambiente.'
+  ].join('\n');
+}
+async function iaKnowledgeSummary() {
+  const data = await loadKnowledge().catch(() => ({ articles:[] }));
+  const byType = {};
+  const bySource = {};
+  for (const item of data.articles || []) {
+    byType[item.contentType || 'Conteudo'] = (byType[item.contentType || 'Conteudo'] || 0) + 1;
+    bySource[item.source || 'Fonte'] = (bySource[item.source || 'Fonte'] || 0) + 1;
+  }
+  const types = Object.entries(byType).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${k}: ${v}`).slice(0,5).join('; ') || 'sem itens';
+  const sources = Object.entries(bySource).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${k}: ${v}`).slice(0,5).join('; ') || 'sem fontes';
+  return `Base de Conhecimento: ${(data.articles || []).length} item(ns) pesquisaveis. Tipos: ${types}. Fontes principais: ${sources}.`;
+}
+async function iaGlpiSummary() {
+  const payload = await glpiData('all', '').catch(() => null);
+  if (!payload || !payload.cards) return 'Dashboard GLPI: sem importacao disponivel.';
+  const c = payload.cards;
+  const ics = c.ics || {};
+  return [
+    `Dashboard GLPI: ICS ${ics.score || 0}% (${ics.label || 'sem base'}), carteira atual ${c.total_atual_glpi || 0} aberto(s), periodo ${c.total_periodo || 0} chamado(s), ${c.finalizados || 0} finalizado(s), resolucao ${c.taxa_resolucao || 0}%.`,
+    `GLPI risco: ${c.sla_vencido || 0} SLA vencido(s), ${c.sla_risco || 0} em risco, ${c.sem_tecnico || 0} sem tecnico, ${c.novos_abertos || 0} novo(s), ${c.pendentes_abertos || 0} pendente(s).`,
+    `GLPI modulos impactados: ${iaListTop(payload.modules_open, 'module_name', 'total', 5)}.`,
+    `GLPI tecnicos abertos: ${iaListTop(payload.top_open_technicians, 'technician_clean', 'total', 5)}.`,
+    `GLPI semanas disponiveis: ${(payload.available_weeks || []).slice(0,4).map(w => `${w.week} ${w.opened || 0} aberto(s), ${w.closed || 0} fechado(s)`).join('; ') || 'sem semanas'}.`
+  ].join('\n');
+}
+async function iaPipelineSummary() {
+  const qa = qaOverviewFromRows(await qaRowsWithBucket(), {});
+  const t = qa.totals || {};
+  return [
+    `Pipeline/QA importado: ${t.total || 0} registro(s), execucao ${t.execution_progress || 0}%, qualidade ${t.quality || 0}%.`,
+    `Status QA: aprovados ${t.pass || 0}, falhas ${t.fail || 0}, bloqueados ${t.blocked || 0}, reteste ${t.retest || 0}, nao executados ${t.untested || 0}.`,
+    `Modulos com mais testes: ${iaListTop(qa.module_progress, 'modulo', 'total', 6)}.`
+  ].join('\n');
+}
+async function iaPortfolioSummary() {
+  const rows = (await db.all('main','SELECT * FROM planner_portfolio ORDER BY id DESC').catch(()=>[])).map(mapPortfolioRow);
+  const active = rows.filter(r => !['concluido','cancelado','congelado'].includes(H.normalizeText(r.status_texto)) && H.normalizeText(r.etapa)!=='concluido');
+  const atrasados = rows.filter(r => H.isPast(r.data_final) && !H.normalizeText(r.status_texto).includes('concl'));
+  const sem = rows.filter(r => !r.responsavel);
+  const status = H.groupCount(rows, r => r.status_texto || r.etapa || 'Sem status', 'status');
+  const resp = H.groupCount(rows, r => r.responsavel || 'Sem responsavel', 'nome');
+  return [
+    `Dashboard Projetos: ${rows.length} projeto(s), ${active.length} ativo(s), ${atrasados.length} atrasado(s), ${sem.length} sem responsavel.`,
+    `Projetos por status: ${iaListTop(status, 'status', 'total', 6)}.`,
+    `Carga por responsavel: ${iaListTop(resp, 'nome', 'total', 6)}.`
+  ].join('\n');
+}
+async function iaWorkSummary(projectId=0) {
+  const params = [];
+  let where = 'WHERE coalesce(is_archived,0)=0';
+  if (Number(projectId || 0)) {
+    where += ' AND project_id=?';
+    params.push(Number(projectId));
+  }
+  const rows = await db.all('main', `SELECT status,responsavel,prioridade,demanda,projeto,observacoes FROM projetos ${where} ORDER BY id DESC LIMIT 500`, params).catch(()=>[]);
+  const byStatus = H.groupCount(rows, r => r.status || 'Sem status', 'status');
+  const byResp = H.groupCount(rows, r => r.responsavel || 'Sem responsavel', 'nome');
+  const blocked = rows.filter(r => /bloq|imped|aguard/i.test(H.normalizeText([r.status,r.observacoes].join(' ')))).length;
+  return [
+    `Trabalho/Demandas: ${rows.length} item(ns) aberto(s), ${blocked} com indicio de bloqueio/aguardo.`,
+    `Trabalho por status: ${iaListTop(byStatus, 'status', 'total', 6)}.`,
+    `Trabalho por responsavel: ${iaListTop(byResp, 'nome', 'total', 6)}.`
+  ].join('\n');
+}
+async function iaQaCenterSummary(projectId=0) {
+  const projectClause = Number(projectId || 0) ? ' AND project_id=?' : '';
+  const params = Number(projectId || 0) ? [Number(projectId)] : [];
+  const [cases, plans, runs, defects, runStatus] = await Promise.all([
+    db.scalar('main', `SELECT COUNT(*) FROM cqa_test_cases WHERE is_deleted=0${projectClause}`, params).catch(()=>0),
+    db.scalar('main', `SELECT COUNT(*) FROM cqa_test_plans WHERE coalesce(is_archived,0)=0${projectClause}`, params).catch(()=>0),
+    db.scalar('main', `SELECT COUNT(*) FROM cqa_runs WHERE status<>'Closed'${projectClause}`, params).catch(()=>0),
+    db.scalar('main', `SELECT COUNT(*) FROM cqa_defects WHERE status NOT IN ('Closed','Cancelled')${projectClause}`, params).catch(()=>0),
+    db.all('main', `SELECT status,COUNT(*) AS total FROM cqa_run_cases WHERE 1=1${projectClause} GROUP BY status ORDER BY total DESC`, params).catch(()=>[])
+  ]);
+  return [
+    `QA Center: ${cases} caso(s), ${plans} plano(s) ativo(s), ${runs} run(s) aberto(s), ${defects} defeito(s) aberto(s).`,
+    `QA Center status de execucao: ${iaListTop(runStatus, 'status', 'total', 6)}.`
+  ].join('\n');
+}
+async function iaOperationalContext(user, projectId=0) {
+  const parts = await Promise.all([
+    iaKnowledgeSummary(),
+    iaGlpiSummary(),
+    iaPipelineSummary(),
+    iaPortfolioSummary(),
+    iaWorkSummary(projectId),
+    iaQaCenterSummary(projectId)
+  ]);
+  return [iaModuleMapSummary(), '', ...parts].join('\n');
+}
 async function iaPlatformSummary(user, projectId=0) {
   await ensureWorkSchema(db).catch(()=>{});
   const selectedProject = Number(projectId || 0)
@@ -2866,7 +3227,7 @@ async function iaPlatformSummary(user, projectId=0) {
     : null;
   const [planner, portfolioOpen, qaExec, cases, runs, activeProjects, defectsOpen, users, logs] = await Promise.all([
     db.scalar('main','SELECT COUNT(*) FROM planner_portfolio').catch(()=>0),
-    db.scalar('main',"SELECT COUNT(*) FROM planner_portfolio WHERE coalesce(Status,'') NOT IN ('Concluido','Cancelado')").catch(()=>0),
+    db.scalar('main',"SELECT COUNT(*) FROM planner_portfolio WHERE lower(coalesce(Status,'')) NOT LIKE '%conclu%' AND lower(coalesce(Status,'')) NOT LIKE '%cancel%'").catch(()=>0),
     db.scalar('main','SELECT COUNT(*) FROM qa_execucoes').catch(()=>0),
     db.scalar('main','SELECT COUNT(*) FROM cqa_test_cases WHERE is_deleted=0').catch(()=>0),
     db.scalar('main',"SELECT COUNT(*) FROM cqa_runs WHERE status<>'Closed'").catch(()=>0),
@@ -2905,13 +3266,122 @@ async function iaPlatformSummary(user, projectId=0) {
       releases.length ? `Entregas recentes: ${releases.map(item => `${item.name} (${item.is_completed ? 'concluida' : 'aberta'}, ${item.runs || 0} execucao(oes), prazo ${item.due_on || 'nao definido'})`).join('; ')}.` : 'Entregas recentes: nenhuma cadastrada.'
     );
   }
+  const operationalContext = await iaOperationalContext(user, projectId).catch(error => `Contexto operacional ampliado indisponivel: ${error.message}`);
+  lines.push('', operationalContext);
   return lines.join('\n');
+}
+function contextMetric(context, pattern, fallback='0') {
+  const match = String(context || '').match(pattern);
+  return match ? match[1] : fallback;
 }
 function localQaAssistant(message, context='') {
   const text = String(message || '').trim();
-  const n = H.normalizeText(text);
-  const prefix = '';
-  if (n.includes('caso') || n.includes('test rail') || n.includes('testrail') || n.includes('qmeter')) {
+  const currentModule = contextMetric(text, /Modulo atual:\s*([^\n]+)/i, '');
+  const moduleKey = H.normalizeText(currentModule);
+  const userRequest = contextMetric(text, /Pedido do usuario:\s*([^\n]+)/i, text);
+  const requestKey = H.normalizeText(userRequest);
+  const intentKey = H.normalizeText([currentModule, userRequest].filter(Boolean).join(' '));
+  const explicitKnowledgeIntent = (
+    requestKey.includes('manual') || requestKey.includes('manuais') ||
+    requestKey.includes('base de conhecimento') || requestKey.includes('conhecimento') ||
+    requestKey.includes('procedimento') || requestKey.includes('documentacao') ||
+    requestKey.includes('documentação') || requestKey.includes('query') ||
+    requestKey.includes('consulta') || requestKey.includes('sql') ||
+    moduleKey.includes('base de conhecimento') || moduleKey.includes('suporte')
+  );
+  const manualMatches = [...String(context || '').matchAll(
+    /Manual \d+:\s*([^\n]+)\nCategoria:\s*([^\n]+)\nConteudo:\s*([\s\S]*?)(?:\nCodigo\/consulta principal:\n[\s\S]*?)?\nReferencia:\s*([^\n]+)/g
+  )].slice(0, 3);
+  const portfolio = contextMetric(context, /Planner\/portfolio:\s*(\d+)/i);
+  const portfolioOpen = contextMetric(context, /Planner\/portfolio:\s*\d+\s+demanda\(s\),\s*(\d+)/i);
+  const qaImported = contextMetric(context, /Pipeline QA legado:\s*(\d+)/i);
+  const cases = contextMetric(context, /Central QA:.*?(\d+)\s+caso/i);
+  const runs = contextMetric(context, /Central QA:.*?\d+\s+caso\(s\),\s*(\d+)\s+run/i);
+  const defects = contextMetric(context, /Central QA:.*?(\d+)\s+defeito/i);
+  const project = contextMetric(context, /Projeto ativo:\s*([^\n.]+)/i, '');
+  const snapshot = [
+    `Portfólio: ${portfolio} item(ns), ${portfolioOpen} aberto(s).`,
+    `QA importado: ${qaImported} resultado(s).`,
+    `QA Center: ${cases} caso(s), ${runs} execução(ões) aberta(s), ${defects} defeito(s) aberto(s).`,
+    project ? `Projeto em contexto: ${project}.` : ''
+  ].filter(Boolean).join('\n');
+  const prefix = `Leitura atual da plataforma:\n${snapshot}\n\n`;
+  if (moduleKey.includes('dashboard glpi') || requestKey.includes('glpi') || requestKey.includes('chamado') || requestKey.includes('sla')) {
+    return prefix + [
+      'Triagem recomendada para chamados:',
+      '1. Atacar primeiro chamados vencidos ou em risco de SLA.',
+      '2. Distribuir itens sem técnico ou concentrados em uma só pessoa.',
+      '3. Separar incidentes recorrentes por sistema, módulo e categoria.',
+      '4. Comparar a semana/último import com a carteira atual para não confundir histórico com pendência aberta.',
+      '5. Transformar recorrências críticas em demanda de projeto e caso de regressão.'
+    ].join('\n');
+  }
+  if (moduleKey.includes('dashboard projetos') || moduleKey.includes('planner projetos') || requestKey.includes('portfolio') || requestKey.includes('projeto') || requestKey.includes('projetos')) {
+    return prefix + [
+      'Leitura para Projetos:',
+      '1. Separar projetos atrasados, sem responsável e em teste sem vínculo QA.',
+      '2. Para cada projeto ativo, manter etapa, responsável, prazo, risco e próxima ação.',
+      '3. Projetos em teste precisam ter casos/runs ou evidência de validação no QA Center.',
+      '4. Se houver falha ou bloqueio, registrar owner e critério claro para destravar.',
+      '',
+      'Sugestão prática: use o Dashboard Projetos para priorizar atraso/risco e depois abra o QA Center para amarrar casos, execução e evidências.'
+    ].join('\n');
+  }
+  if (moduleKey.includes('indicadores qa') || moduleKey.includes('pipeline') || requestKey.includes('pipeline') || requestKey.includes('test rail') || requestKey.includes('testrail')) {
+    return prefix + [
+      'Leitura para Automação e Pipeline:',
+      '1. Confirme se o CSV importado representa substituição da massa do projeto, não acúmulo histórico.',
+      '2. Avalie execução, qualidade, falhas, bloqueios e não executados antes de gerar memorial.',
+      '3. Transforme falhas recorrentes em bugs com evidência e caso de regressão.',
+      '4. Se o projeto existir no QA Center, vincule a importação aos planos/runs atuais para não perder rastreabilidade.'
+    ].join('\n');
+  }
+  if (moduleKey.includes('ia center') || requestKey.includes('assistente') || /\bia\b/.test(requestKey) || requestKey.includes('inteligencia artificial') || requestKey.includes('inteligência artificial')) {
+    return prefix + [
+      'Como a IA está operando:',
+      '1. O roteador tenta primeiro opções gratuitas sem chave quando disponíveis.',
+      '2. Se nenhuma rota externa/local responder, o assistente interno usa os dados da plataforma e a Base de Conhecimento.',
+      '3. Para respostas melhores, cite módulo, projeto, erro, chamado, run ou manual desejado.',
+      '4. Use o botão IA nas telas para enviar automaticamente o contexto do módulo atual.'
+    ].join('\n');
+  }
+  if (manualMatches.length && explicitKnowledgeIntent) {
+    return [
+      'Encontrei estas informações na Base de Conhecimento do Suporte:',
+      '',
+      ...manualMatches.flatMap((match, index) => [
+        `${index + 1}. ${match[1]} (${match[2]})`,
+        String(match[3]).replace(/\s+/g, ' ').slice(0, 900),
+        `Abrir manual: ${match[4]}`,
+        ''
+      ]),
+      'Use o manual completo para conferir imagens, códigos e vídeos antes de executar alterações em produção.'
+    ].join('\n');
+  }
+  if ((intentKey.includes('dashboard') || requestKey.includes('diagnost') || requestKey.includes('decis') || requestKey.includes('prioridade') || requestKey.includes('hoje')) && !moduleKey.includes('dashboard projetos') && !moduleKey.includes('dashboard glpi')) {
+    return prefix + [
+      'Prioridades recomendadas:',
+      '1. Revisar falhas, bloqueios e retestes no Dashboard QA.',
+      '2. Conferir projetos em etapa de teste sem evidência QA vinculada.',
+      '3. Tratar chamados GLPI em risco de SLA e sem técnico.',
+      '4. Manter no Trabalho apenas demandas acionáveis; concluídos ficam disponíveis no filtro.',
+      '',
+      'Decisão sugerida: não liberar uma entrega com risco QA aberto ou execução incompleta sem registrar a ressalva e o responsável.'
+    ].join('\n');
+  }
+  if (moduleKey.includes('trabalho') || moduleKey.includes('planner qa') || requestKey.includes('trabalho') || requestKey.includes('backlog') || requestKey.includes('sprint') || requestKey.includes('demanda')) {
+    return prefix + [
+      'Organização sugerida para o Trabalho:',
+      '- Backlog: itens ainda não priorizados.',
+      '- Em execução: demandas com responsável e próximo passo.',
+      '- Bugs: defeitos que exigem correção e regressão.',
+      '- Bloqueados: sempre registrar motivo, responsável e data de revisão.',
+      '- Concluídos: manter fora da visão inicial para não esconder o trabalho pendente.',
+      '',
+      'Para cada item aberto, defina responsável, prioridade, prazo e vínculo com entrega ou evidência de teste.'
+    ].join('\n');
+  }
+  if (moduleKey.includes('qa center') || requestKey.includes('caso') || requestKey.includes('test rail') || requestKey.includes('testrail') || requestKey.includes('qmeter')) {
     return prefix + [
       'Sugestao no padrao TestRail:',
       '',
@@ -2933,7 +3403,7 @@ function localQaAssistant(message, context='') {
       '- Resultado esperado: evidencia fica ligada ao caso/run e pode ser exportada.'
     ].join('\n');
   }
-  if (n.includes('bug') || n.includes('erro') || n.includes('falha')) {
+  if (requestKey.includes('bug') || requestKey.includes('erro') || requestKey.includes('falha')) {
     return prefix + [
       'Analise inicial do bug:',
       '',
@@ -2944,7 +3414,7 @@ function localQaAssistant(message, context='') {
       '- Risco: verificar se o mesmo componente aparece em outros projetos/modulos.'
     ].join('\n');
   }
-  if (n.includes('regress')) {
+  if (requestKey.includes('regress')) {
     return prefix + [
       'Plano de regressao sugerido:',
       '',
@@ -2955,7 +3425,7 @@ function localQaAssistant(message, context='') {
       '5. Saida: run 100% executado, falhas classificadas e riscos comunicados.'
     ].join('\n');
   }
-  if (n.includes('memorial') || n.includes('relatorio') || n.includes('status')) {
+  if (requestKey.includes('memorial') || requestKey.includes('relatorio') || requestKey.includes('relatório') || requestKey.includes('status')) {
     return prefix + [
       'Modelo de memorial:',
       '',
@@ -2970,7 +3440,9 @@ function localQaAssistant(message, context='') {
     ].join('\n');
   }
   return prefix + [
-    'Me mande o fluxo, requisito, bug ou tela que voce quer validar. Eu posso devolver em um destes formatos:',
+    `Pedido recebido: ${text || 'sem descrição detalhada'}.`,
+    '',
+    'Para uma resposta específica, informe o fluxo, requisito, bug, projeto ou tela. Posso devolver em um destes formatos:',
     '',
     '- Casos de teste no padrao TestRail',
     '- Plano de regressao por risco',
@@ -2983,33 +3455,54 @@ function iaAutoCandidates(cfg) {
   const out = [];
   const base = String(cfg.api_base || cfg.endpoint || '').trim();
   if (base) out.push('openai_compatible');
-  for (const provider of ['openai','openrouter','groq','together','deepinfra','gemini','huggingface']) {
+  out.push('pollinations', 'ollama', 'lmstudio');
+  for (const provider of ['openrouter','gemini','groq','openai','together','deepinfra','huggingface']) {
     if (iaApiKey(cfg, provider)) out.push(provider);
   }
-  out.push('pollinations', 'ollama', 'lmstudio', 'local');
+  out.push('local');
   return [...new Set(out)];
+}
+function compactMessagesForProvider(provider, messages=[]) {
+  if (provider !== 'pollinations') return messages;
+  const system = messages.find(item => item.role === 'system');
+  const tail = messages.filter(item => item.role !== 'system').slice(-5);
+  const compact = [];
+  if (system) {
+    compact.push({
+      role:'system',
+      content:trimForIa(system.content, 5200)
+    });
+  }
+  for (const item of tail) {
+    compact.push({
+      role:item.role,
+      content:trimForIa(item.content, item.role === 'user' ? 3200 : 1200)
+    });
+  }
+  return compact;
 }
 async function callSingleIaProvider(provider, cfg, messages) {
   const model = iaProviderModel(provider, cfg);
   const temperature = Number(cfg.temp ?? 0.35);
   const maxTokens = Number(cfg.max_tokens || 2000);
+  const providerMessages = compactMessagesForProvider(provider, messages);
   if (provider === 'local' || provider === 'fallback') return { text:localQaAssistant((messages[messages.length-1]||{}).content || '', (messages[0]||{}).content || ''), provider:'local', model:'local-qa', local_fallback:true };
   if (provider === 'ollama') {
     const base = iaProviderBase(provider, cfg).replace(/\/+$/,'');
-    const data = await postJson(`${base}/api/chat`, { model, messages, stream:false, options:{ temperature } }, {}, 7000);
+    const data = await postJson(`${base}/api/chat`, { model, messages:providerMessages, stream:false, options:{ temperature } }, {}, 7000);
     return { text:(data.message && data.message.content) || data.response || '', provider:'ollama', model };
   }
   if (provider === 'gemini') {
     const key = iaApiKey(cfg, provider);
     if (!key) throw new Error('API key obrigatoria para Gemini');
-    const prompt = messages.map(m=>`${m.role}: ${m.content}`).join('\n\n');
+    const prompt = providerMessages.map(m=>`${m.role}: ${m.content}`).join('\n\n');
     const data = await postJson(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model || 'gemini-1.5-flash')}:generateContent?key=${encodeURIComponent(key)}`, { contents:[{ parts:[{ text:prompt }] }], generationConfig:{ temperature, maxOutputTokens:maxTokens } });
     return { text:(((data.candidates||[])[0]||{}).content||{}).parts?.map(p=>p.text).join('\n') || '', provider:'gemini', model };
   }
   if (provider === 'huggingface') {
     const key = iaApiKey(cfg, provider);
     if (!key) throw new Error('API key obrigatoria para HuggingFace');
-    const prompt = messages.map(m=>`${m.role}: ${m.content}`).join('\n\n');
+    const prompt = providerMessages.map(m=>`${m.role}: ${m.content}`).join('\n\n');
     const data = await postJson(`https://api-inference.huggingface.co/models/${encodeURIComponent(model)}`, { inputs:prompt, parameters:{ temperature, max_new_tokens:maxTokens } }, { Authorization:`Bearer ${key}` }, 60000);
     const first = Array.isArray(data) ? data[0] : data;
     return { text:first.generated_text || first.summary_text || JSON.stringify(data).slice(0,2000), provider:'huggingface', model };
@@ -3025,8 +3518,8 @@ async function callSingleIaProvider(provider, cfg, messages) {
     headers['HTTP-Referer'] = 'http://localhost';
     headers['X-Title'] = 'Central QA';
   }
-  const timeout = provider === 'pollinations' ? 15000 : provider === 'lmstudio' ? 8000 : 45000;
-  const data = await postJson(url, { model, messages, temperature, max_tokens:maxTokens, stream:false }, headers, timeout);
+  const timeout = provider === 'pollinations' ? 30000 : provider === 'lmstudio' ? 8000 : 45000;
+  const data = await postJson(url, { model, messages:providerMessages, temperature, max_tokens:maxTokens, stream:false }, headers, timeout);
   const answer = (((data.choices||[])[0]||{}).message||{}).content || ((data.choices||[])[0]||{}).text || data.output || '';
   return { text:answer, provider, model };
 }
@@ -3130,7 +3623,8 @@ async function autoDiagnoseIa(cfg) {
 async function generateIaReply({ chat_id, message, user, project_id=0, overrides={}, extra_context='' }) {
   const cfg = await readIaConfig(overrides);
   const context = await iaPlatformSummary(user, project_id);
-  const system = `${cfg.system_prompt || ''}\n\n${context}\n\n${extra_context || ''}`.trim();
+  const manuals = await knowledgeContext(message, 4).catch(() => '');
+  const system = `${cfg.system_prompt || ''}\n\n${context}\n\n${manuals ? `Base de Conhecimento do Suporte:\n${manuals}` : ''}\n\n${extra_context || ''}`.trim();
   let history = [];
   if (chat_id) history = await db.all('ia','SELECT role,text FROM messages WHERE chat_id=? ORDER BY id DESC LIMIT 12',[chat_id]).catch(()=>[]);
   history = history.reverse().filter(m => ['user','assistant','system'].includes(String(m.role)));
@@ -3141,7 +3635,7 @@ async function generateIaReply({ chat_id, message, user, project_id=0, overrides
     if (!result.text) throw new Error('Resposta vazia do provider');
     return Object.assign({ text:result.text }, result);
   } catch(e) {
-    return { text:localQaAssistant(message, context), provider:'local', model:'local-qa', local_fallback:true, error:e.message, fallback_reason:e.message, attempts:[] };
+    return { text:localQaAssistant(message, manuals ? `${context}\n\n${manuals}` : context), provider:'local', model:'local-qa', local_fallback:true, error:e.message, fallback_reason:e.message, attempts:[] };
   }
 }
 function trimForIa(value, max=4500) {
@@ -3169,7 +3663,9 @@ function buildModuleIaPrompt(body={}) {
     '',
     'Responda em portugues do Brasil, de forma objetiva e pratica.',
     'Quando fizer sentido, organize em: leitura do cenario, riscos, proximas acoes e sugestoes de QA.',
-    'Se a tela indicar cadastro, execucao, relatorio, usuario ou configuracao, recomende a acao correta dentro da Central QA.'
+    'Se a tela indicar cadastro, execucao, relatorio, usuario ou configuracao, recomende a acao correta dentro da Central QA.',
+    'Use os dados do contexto da plataforma e nao invente numeros. Quando citar suporte, indique buscar/abrir o manual correspondente na Base de Conhecimento.',
+    'Quando a resposta for de projeto ou QA, indique o modulo de destino: Dashboard, Trabalho, QA Center, Pipeline, GLPI, Relatorios ou Base de Conhecimento.'
   ].filter(Boolean).join('\n');
 }
 function modulePromptCatalog() {
@@ -3178,6 +3674,21 @@ function modulePromptCatalog() {
       {id:'resumo',label:'Resumo executivo',prompt:'Leia o cockpit atual como gestor de qualidade e devolva status, risco principal, decisao e proximas acoes.'},
       {id:'riscos',label:'Riscos do dia',prompt:'Liste os principais riscos do dia com impacto, urgencia, evidencia necessaria e responsavel sugerido.'},
       {id:'prioridades',label:'Prioridades',prompt:'Monte uma lista priorizada do que precisa de atencao agora, separando P0, P1 e P2.'}
+    ],
+    'Dashboard QA':[
+      {id:'qa_status',label:'Saude QA',prompt:'Leia os indicadores QA da tela e entregue execucao, qualidade, riscos, falhas, bloqueios e decisao sugerida.'},
+      {id:'qa_risco',label:'Risco por modulo',prompt:'Aponte os modulos de maior risco e diga que evidencias ou retestes preciso priorizar.'},
+      {id:'qa_acao',label:'Plano de acao',prompt:'Monte um plano P0/P1/P2 para corrigir falhas, destravar bloqueios e concluir nao executados.'}
+    ],
+    'Dashboard Projetos':[
+      {id:'projetos_status',label:'Status executivo',prompt:'Transforme o portfolio atual em um status executivo para lideranca: saude, atrasos, responsaveis e decisao.'},
+      {id:'projetos_risco',label:'Riscos do portfolio',prompt:'Identifique projetos atrasados, sem responsavel, em teste sem QA e com risco de entrega.'},
+      {id:'projetos_qa',label:'Amarrar QA',prompt:'Mostre quais projetos precisam de plano, casos, run ou evidencia no QA Center antes de liberar.'}
+    ],
+    'Dashboard GLPI':[
+      {id:'glpi_carteira',label:'Carteira GLPI',prompt:'Leia a carteira GLPI atual e diga o que atacar primeiro por SLA, tecnico, categoria e recorrencia.'},
+      {id:'glpi_semana',label:'Semana GLPI',prompt:'Compare o periodo/semana visivel e gere leitura de volume, finalizados, abertos atuais e gargalos.'},
+      {id:'glpi_recorrencia',label:'Recorrencias',prompt:'Aponte categorias/modulos recorrentes e diga quando virar demanda de projeto ou caso de regressao.'}
     ],
     'QA Center':[
       {id:'diagnostico',label:'Diagnostico QA',prompt:'Atue como QA Lead senior. Use a saude do projeto, a tela atual e os dados visiveis para diagnosticar maturidade, riscos e proxima acao.'},
@@ -3194,9 +3705,31 @@ function modulePromptCatalog() {
       {id:'kanban',label:'Organizar kanban',prompt:'Analise o kanban e sugira reorganizacao por prioridade e risco.'},
       {id:'mensagem',label:'Mensagem Teams',prompt:'Crie uma mensagem objetiva para Teams explicando o que precisa ser feito.'}
     ],
+    'Indicadores QA':[
+      {id:'pipeline_saude',label:'Saude do CSV',prompt:'Analise a massa importada do TestRail/CSV e diga qualidade, execucao, falhas, bloqueios e proximas acoes.'},
+      {id:'pipeline_casos',label:'Gerar casos',prompt:'A partir da tela atual, sugira casos de teste complementares para cobrir os riscos que a importacao mostrou.'},
+      {id:'pipeline_memorial',label:'Memorial rapido',prompt:'Gere um resumo para memorial de testes com numeros, riscos, evidencias pendentes e recomendacao de aceite.'}
+    ],
+    'Base de Conhecimento':[
+      {id:'kb_achar',label:'Achar manual',prompt:'Use a Base de Conhecimento para localizar o procedimento mais provavel e explique quando usar cada material encontrado.'},
+      {id:'kb_resumir',label:'Resumir manual',prompt:'Resuma o manual aberto em objetivo, passos, cuidados, riscos e quando escalar.'},
+      {id:'kb_query',label:'Explicar query',prompt:'Se o item for uma query/intervencao, explique objetivo, tabelas, risco, parametros e cuidados antes de executar.'}
+    ],
+    'IA Center':[
+      {id:'ia_rota',label:'Diagnosticar IA',prompt:'Explique qual rota de IA esta ativa, quais opcoes gratuitas/locais existem e como melhorar a resposta sem chave API.'},
+      {id:'ia_prompt',label:'Melhorar prompt',prompt:'Reescreva meu pedido para a assistente usar melhor os dados da plataforma e a Base de Conhecimento.'}
+    ],
     Relatorios:[
       {id:'memorial',label:'Memorial',prompt:'Monte um memorial executivo com escopo, status, evidencias, riscos e recomendacao.'},
       {id:'csv',label:'Resumo exportavel',prompt:'Resuma os dados para exportacao executiva em topicos claros.'}
+    ],
+    ROI:[
+      {id:'roi_leitura',label:'Leitura ROI',prompt:'Interprete os dados de ROI/custo de qualidade e diga onde o ganho esperado justifica priorizacao.'},
+      {id:'roi_argumento',label:'Argumento executivo',prompt:'Crie uma justificativa executiva curta para investir na correcao/teste com base em risco e economia.'}
+    ],
+    Alocacao:[
+      {id:'alocacao_capacidade',label:'Capacidade',prompt:'Analise a alocacao visivel e sugira redistribuicao por capacidade, urgencia e risco.'},
+      {id:'alocacao_gargalo',label:'Gargalos',prompt:'Identifique gargalos de pessoas/responsaveis e proponha proxima acao objetiva.'}
     ],
     Suporte:[
       {id:'logs',label:'Analisar logs',prompt:'Analise os logs ou erros visiveis e sugira causa provavel, impacto e correcao.'},
@@ -3204,7 +3737,7 @@ function modulePromptCatalog() {
     ]
   };
 }
-const IA_CONFIG_FIELDS = ['provider','model','temp','max_tokens','api_base','endpoint','api_key','hf_key','system_prompt','fallback_provider','fallback_model','credential_provider'];
+const IA_CONFIG_FIELDS = ['provider','model','temp','max_tokens','api_base','endpoint','api_key','hf_key','openrouter_key','gemini_key','groq_key','system_prompt','fallback_provider','fallback_model','credential_provider'];
 function safeIaConfigPayload(body={}) {
   const payload = {};
   for (const field of IA_CONFIG_FIELDS) {
@@ -3219,6 +3752,9 @@ function safeIaConfigPayload(body={}) {
   if (payload.endpoint !== undefined) payload.endpoint = String(payload.endpoint || '').trim().slice(0, 500);
   if (payload.api_key !== undefined && !String(payload.api_key || '').trim()) delete payload.api_key;
   if (payload.hf_key !== undefined && !String(payload.hf_key || '').trim()) delete payload.hf_key;
+  for (const field of ['openrouter_key','gemini_key','groq_key']) {
+    if (payload[field] !== undefined && !String(payload[field] || '').trim()) delete payload[field];
+  }
   if (payload.temp !== undefined) payload.temp = Math.max(0, Math.min(2, Number(payload.temp) || 0));
   if (payload.max_tokens !== undefined) payload.max_tokens = Math.max(64, Math.min(16000, Number(payload.max_tokens) || 2000));
   if (payload.system_prompt !== undefined) payload.system_prompt = String(payload.system_prompt || '').trim().slice(0, 12000);
@@ -3226,10 +3762,16 @@ function safeIaConfigPayload(body={}) {
 }
 function publicIaConfig(config={}) {
   const cfg = Object.assign({}, config || {});
-  const hasSavedKey = !!String(cfg.api_key || cfg.hf_key || cfg.chave_api || '').trim();
+  const hasSavedKey = !!String(cfg.api_key || cfg.hf_key || cfg.chave_api || cfg.openrouter_key || cfg.gemini_key || cfg.groq_key || '').trim();
+  cfg.has_openrouter_key = !!String(cfg.openrouter_key || '').trim();
+  cfg.has_gemini_key = !!String(cfg.gemini_key || '').trim();
+  cfg.has_groq_key = !!String(cfg.groq_key || '').trim();
   delete cfg.api_key;
   delete cfg.hf_key;
   delete cfg.chave_api;
+  delete cfg.openrouter_key;
+  delete cfg.gemini_key;
+  delete cfg.groq_key;
   return Object.assign(cfg, { has_api_key:hasSavedKey || iaHasAnyApiKey(config || {}) });
 }
 app.get('/api/config/get', requireLogin, async (req,res)=>{ const c=await readIaConfig(); res.json(publicIaConfig(c)); });
@@ -3262,7 +3804,7 @@ app.get('/api/ia/providers', requirePermission('ia_center'), async (req,res)=>{
 app.post('/api/ia/auto-configure', requirePermission('config'), async (req,res)=>{
   const payload = {
     provider:'auto',
-    model:'openai-fast',
+    model:'openai',
     temp:0.35,
     max_tokens:2000,
     fallback_provider:'local',
@@ -3284,9 +3826,26 @@ app.get('/api/config', requireLogin, async (req,res)=>res.json(await db.get('mai
 app.post('/api/ia/chats/create', requirePermission('ia_center'), async (req,res)=>{ const r=await db.insert('ia','chats',{title:(req.body&&req.body.title)||'Nova conversa',created_at:H.now()}); ok(res,{chat_id:r.lastID,id:r.lastID}); });
 app.get('/api/ia/chats', requirePermission('ia_center'), async (req,res)=>rows(res,await db.all('ia','SELECT c.*, (SELECT COUNT(*) FROM messages m WHERE m.chat_id=c.id) message_count FROM chats c ORDER BY c.id DESC')));
 app.post('/api/ia/chats/rename', requirePermission('ia_center'), async (req,res)=>{ await db.run('ia','UPDATE chats SET title=? WHERE id=?',[req.body.title,req.body.id]); ok(res); });
-app.post('/api/ia/chats/delete', requirePermission('ia_center'), async (req,res)=>{ await db.run('ia','DELETE FROM messages WHERE chat_id=?',[req.body.id]); await db.run('ia','DELETE FROM chats WHERE id=?',[req.body.id]); ok(res); });
-app.post('/api/ia/chats/delete_empty', requirePermission('ia_center'), async (req,res)=>{ const r=await db.run('ia','DELETE FROM chats WHERE id NOT IN (SELECT DISTINCT chat_id FROM messages)'); ok(res,{deleted:r.changes}); });
-app.post('/api/ia/chats/delete_all', requirePermission('ia_center'), async (req,res)=>{ const c=await db.scalar('ia','SELECT COUNT(*) FROM chats'); await db.run('ia','DELETE FROM messages'); await db.run('ia','DELETE FROM chats'); ok(res,{deleted_chats:c}); });
+app.post('/api/ia/chats/delete', requirePermission('ia_center'), async (req,res)=>{
+  const id = Number(req.body && req.body.id || 0);
+  if (!id) return res.status(400).json({ok:false,error:'Chat inválido.'});
+  await db.run('ia','DELETE FROM messages WHERE chat_id=?',[id]);
+  await db.run('ia','DELETE FROM anexos WHERE chat_id=?',[id]);
+  const r = await db.run('ia','DELETE FROM chats WHERE id=?',[id]);
+  ok(res,{deleted:r.changes});
+});
+app.post('/api/ia/chats/delete_empty', requirePermission('ia_center'), async (req,res)=>{
+  await db.run('ia','DELETE FROM anexos WHERE chat_id IN (SELECT id FROM chats WHERE id NOT IN (SELECT DISTINCT chat_id FROM messages))');
+  const r=await db.run('ia','DELETE FROM chats WHERE id NOT IN (SELECT DISTINCT chat_id FROM messages)');
+  ok(res,{deleted:r.changes});
+});
+app.post('/api/ia/chats/delete_all', requirePermission('ia_center'), async (req,res)=>{
+  const c=await db.scalar('ia','SELECT COUNT(*) FROM chats');
+  await db.run('ia','DELETE FROM messages');
+  await db.run('ia','DELETE FROM anexos');
+  await db.run('ia','DELETE FROM chats');
+  ok(res,{deleted_chats:c});
+});
 app.get('/api/ia/messages/:chat_id', requirePermission('ia_center'), async (req,res)=>rows(res,await db.all('ia','SELECT * FROM messages WHERE chat_id=? ORDER BY id',[req.params.chat_id])));
 app.post('/api/ia/send', requirePermission('ia_center'), async (req,res)=>{
   let {chat_id,message}=req.body||{};
@@ -3345,7 +3904,6 @@ app.post('/api/ia/modulo', requirePermission('ia_center'), async (req,res)=>{
 });
 app.get('/api/v16/ia/provider_status', requirePermission('ia_center'), async (req,res)=>{
   const c=await readIaConfig();
-  if (iaProviderKey(c) === 'auto') await autoDiagnoseIa(c).catch(()=>[]);
   res.json({ok:true,configured_provider:iaProviderKey(c),model:iaProviderModel(iaProviderKey(c), c),has_api_key:iaHasAnyApiKey(c),api_base:c.api_base||'',providers:iaProviderRows(c),auto_order:iaAutoCandidates(c)});
 });
 app.get('/api/v8/ia/prompts', requireLogin, (req,res)=>res.json({prompts:modulePromptCatalog()}));
